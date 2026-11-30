@@ -60,7 +60,6 @@ const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
     grade: new GradeEffect(GRADES.day, GRADE_STRENGTH.day),
     grain: new GrainEffect({ amount: 0.025, cellPx: 1.5 }), // film grain, OFF by default (inputProps post.grain): the reference measures no grain and it quadruples the file size
   }), [camera, scene]);
-  useEffect(() => () => fx.ink.dispose(), [fx]);
   const post = useMemo(() => {
     const effects: ReactElement[] = [];
     if (on.ink) effects.push(<primitive key="ink" object={fx.ink} dispose={null} />);
