@@ -120,16 +120,14 @@ jobs:
           path: out/bridge/frames-test
           retention-days: 5
 
-  # ---- Mode full: 13 job paralel, 2025 frame (0..2024) ----
+  # ---- Mode full: 13 job paralel, 2025 frame (0..2024), dua gelombang ----
   # chunk_set waves keep peak artifact storage under the 500 MB free quota
   # (repo is PRIVATE; 2K frames total ~770 MB). 'all' runs every chunk.
-  render:
-    if: |
-      inputs.mode == 'full' && (
-        inputs.chunk_set == 'all' ||
-        (inputs.chunk_set == 'a' && contains(fromJSON('["c01","c02","c03","c04","c05","c06","c07"]'), matrix.chunk)) ||
-        (inputs.chunk_set == 'b' && contains(fromJSON('["c08","c09","c10","c11","c12","c13"]'), matrix.chunk))
-      )
+  # Dua job (a/b), bukan satu matrix dengan job-level `if`: konteks `matrix`
+  # TIDAK tersedia di job-level `if` (dispatch 422). Langkah render dibagi
+  # lewat YAML anchor &render_steps / *render_steps.
+  render_a:
+    if: inputs.mode == 'full' && (inputs.chunk_set == 'all' || inputs.chunk_set == 'a')
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     strategy:
@@ -150,19 +148,7 @@ jobs:
             range: "780-935"
           - chunk: "c07"
             range: "936-1091"
-          - chunk: "c08"
-            range: "1092-1247"
-          - chunk: "c09"
-            range: "1248-1403"
-          - chunk: "c10"
-            range: "1404-1559"
-          - chunk: "c11"
-            range: "1560-1715"
-          - chunk: "c12"
-            range: "1716-1871"
-          - chunk: "c13"
-            range: "1872-2024"
-    steps:
+    steps: &render_steps
       - uses: actions/checkout@v4
       - name: Setup Node 22
         uses: actions/setup-node@v4
@@ -195,3 +181,25 @@ jobs:
           name: bridge-${{ matrix.chunk }}
           path: out/bridge/frames-${{ matrix.chunk }}
           retention-days: 5
+
+  render_b:
+    if: inputs.mode == 'full' && (inputs.chunk_set == 'all' || inputs.chunk_set == 'b')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chunk: "c08"
+            range: "1092-1247"
+          - chunk: "c09"
+            range: "1248-1403"
+          - chunk: "c10"
+            range: "1404-1559"
+          - chunk: "c11"
+            range: "1560-1715"
+          - chunk: "c12"
+            range: "1716-1871"
+          - chunk: "c13"
+            range: "1872-2024"
+    steps: *render_steps
