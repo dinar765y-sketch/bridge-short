@@ -24,6 +24,15 @@
 #   4. Download 13 artifact bridge-c01..c13, gabung jadi 2025 frame,
 #      mux lokal dengan mix.wav jadi bridge-short-1080p.mp4.
 #
+# 2K (1440x2560, scale 1.3333): sama seperti di atas dengan scale: 1.3333.
+# Repo ini PRIVATE, jadi jatah artifact akun Free 500 MB berlaku — frame 2K
+# total ~770 MB, MELEBIHI jatah. Karena itu mode full dipecah gelombang
+# via input chunk_set: 'a' = c01-c07 (0-1091), 'b' = c08-c13 (1092-2024).
+# Alur 2K: test (scale 1.3333) -> full chunk_set=a -> download 7 artifact ->
+# HAPUS artifact gelombang A dari GitHub -> full chunk_set=b -> download 6
+# artifact -> hapus lagi -> rakit + mux lokal dengan mix-id.wav.
+# 'all' = 13 chunk sekaligus (hanya untuk 1080p; JANGAN untuk 2K).
+#
 # Kualitas: FULL (dpr 1) dulu — di runner Actions 6 dtk/frame masih murah;
 # job terbesar (156f) ~16 mnt, jauh di bawah timeout 330 mnt. Artifact
 # total ~2025 JPEG, di bawah jatah 500 MB akun Free.
@@ -50,6 +59,23 @@ on:
         options:
           - "1"
           - "0.5"
+      scale:
+        description: "Skala ukuran output: 1 = 1080x1920; 1.3333 = 1440x2560 (2K)"
+        required: true
+        default: "1"
+        type: choice
+        options:
+          - "1"
+          - "1.3333"
+      chunk_set:
+        description: "Gelombang chunk mode full: all = 13 chunk (1080p saja); a = c01-c07; b = c08-c13 (2K: jalankan a lalu b, hapus artifact tiap gelombang)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - "all"
+          - "a"
+          - "b"
 
 permissions:
   contents: read
@@ -86,8 +112,8 @@ jobs:
         run: |
           PROPS='{}'
           if [ "${{ inputs.dpr }}" = "0.5" ]; then PROPS='{"post":{"dpr":0.5}}'; fi
-          echo "props: $PROPS"
-          node scripts/render-frames-bridge.mjs out/bridge/frames-test "95-104" "$PROPS"
+          echo "props: $PROPS scale: ${{ inputs.scale }}"
+          node scripts/render-frames-bridge.mjs out/bridge/frames-test "95-104" "$PROPS" "${{ inputs.scale }}"
       - uses: actions/upload-artifact@v4
         with:
           name: bridge-test
@@ -95,8 +121,15 @@ jobs:
           retention-days: 5
 
   # ---- Mode full: 13 job paralel, 2025 frame (0..2024) ----
+  # chunk_set waves keep peak artifact storage under the 500 MB free quota
+  # (repo is PRIVATE; 2K frames total ~770 MB). 'all' runs every chunk.
   render:
-    if: inputs.mode == 'full'
+    if: |
+      inputs.mode == 'full' && (
+        inputs.chunk_set == 'all' ||
+        (inputs.chunk_set == 'a' && contains(fromJSON('["c01","c02","c03","c04","c05","c06","c07"]'), matrix.chunk)) ||
+        (inputs.chunk_set == 'b' && contains(fromJSON('["c08","c09","c10","c11","c12","c13"]'), matrix.chunk))
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     strategy:
@@ -155,8 +188,8 @@ jobs:
         run: |
           PROPS='{}'
           if [ "${{ inputs.dpr }}" = "0.5" ]; then PROPS='{"post":{"dpr":0.5}}'; fi
-          echo "props: $PROPS"
-          node scripts/render-frames-bridge.mjs out/bridge/frames-${{ matrix.chunk }} "${{ matrix.range }}" "$PROPS"
+          echo "props: $PROPS scale: ${{ inputs.scale }}"
+          node scripts/render-frames-bridge.mjs out/bridge/frames-${{ matrix.chunk }} "${{ matrix.range }}" "$PROPS" "${{ inputs.scale }}"
       - uses: actions/upload-artifact@v4
         with:
           name: bridge-${{ matrix.chunk }}
