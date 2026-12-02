@@ -76,7 +76,7 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 4: break; // the biggest blast: no people in frame, the volcano alone
     case 5: { // tsunami: villagers flee inland along the beach
       for (let i = 0; i < 4; i++) {
-        const z = 26 - ((t - 27.38) * 1.1 + i * 4.5) % 16;
+        const z = 26 - ((t - 27.01) * 1.1 + i * 4.5) % 16;
         put({ i: 50 + i, o: FOLK[i % 6], okey: `f${i % 6}` },
           34 + i * 4.5 + (hh(i) - 0.5), 0, z,
           { mode: "stroll", phase: q(((t * 1.1 + i * 0.31) % 1), 120), expr: "shock" });

@@ -279,7 +279,7 @@ export class KrakatauWorld {
       this.sunHalo.position.copy(this.sunDisc.position); this.sunHalo.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(24)));
       (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(ashShot ? 0.5 : 1.3);
     }
-    const cloudT = t * 1.5 + (id === 3 || id === 4 ? (t - 12.87) * 10 : 0);
+    const cloudT = t * 1.5 + (id === 3 || id === 4 ? (t - 13.07) * 10 : 0);
     const ash = ashAt(t);
     for (let i = 0; i < this.clouds.length; i++) {
       const m = this.clouds[i], mat = m.material as THREE.MeshBasicMaterial;
@@ -305,7 +305,7 @@ export class KrakatauWorld {
       b.position.y += 0; // static stack; scale carries the growth
     }
     // the island itself shrinks a touch as it collapses (shot 4): cone sinks + tilts
-    const collapse = id === 4 ? smooth((t - 20) / 7.38) : id > 4 && id <= 6 ? 1 : 0;
+    const collapse = id === 4 ? smooth((t - 19.83) / 7.17) : id > 4 && id <= 6 ? 1 : 0;
     this.volcano.position.y = -7 * collapse;
     this.volcano.rotation.z = -0.03 * collapse;
     // ---- Anak Krakatau grows in shot 9 ----
@@ -330,7 +330,7 @@ export class KrakatauWorld {
         let y = 0.12 * Math.sin(0.08 * x + t * 0.9) * Math.cos(0.06 * z - t * 0.7);
         if (ts > 0.001) {
           // wave front racing in from the +z sea toward the island, crest near shore
-          const front = 320 - (t - 27.38) * 42;
+          const front = 320 - (t - 27.01) * 42;
           const band = Math.exp(-(((z - front) / 26) ** 2));
           const shore = smooth((120 - d) / 60);
           y += ts * 3.2 * band * (0.4 + 0.6 * shore) * Math.sin(0.1 * x + t * 2.0);

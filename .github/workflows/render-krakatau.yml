@@ -10,7 +10,7 @@
 #   - Test = 10 frame di sekitar frame 100 (shot 1: gunung Krakatau tenang, push-in).
 #   - Full = 13 job paralel, rentang genap ~156 frame (total 2025 frame).
 #   - Output = frame JPEG per chunk (bukan mp4); mux + audio dilakukan
-#     lokal dengan work/audio/mix-krakatau.wav (67,5 dtk).
+#     lokal dengan work/audio/mix-krakatau-v2.wav (67,5 dtk).
 #
 # Cara pakai:
 #   1. Push repo ini (termasuk src/videos/krakatau/ + workflow ini) ke main.
@@ -21,7 +21,7 @@
 #   3. Kalau test lolos, Run workflow > mode: full, dpr: sama seperti test
 #      yang lolos — 13 job paralel, total dinding ~20-30 menit.
 #   4. Download 13 artifact krakatau-c01..c13, gabung jadi 2025 frame,
-#      mux lokal dengan mix-krakatau.wav jadi krakatau-short-1080p.mp4.
+#      mux lokal dengan mix-krakatau-v2.wav jadi bridge-short-krakatau-1080p.mp4.
 #
 # 2K (1440x2560, scale 1.3333): sama seperti di atas dengan scale: 1.3333.
 # Repo ini PRIVATE, jadi jatah artifact akun Free 500 MB berlaku — frame 2K
@@ -29,7 +29,7 @@
 # via input chunk_set: 'a' = c01-c07 (0-1091), 'b' = c08-c13 (1092-2024).
 # Alur 2K: test (scale 1.3333) -> full chunk_set=a -> download 7 artifact ->
 # HAPUS artifact gelombang A dari GitHub -> full chunk_set=b -> download 6
-# artifact -> hapus lagi -> rakit + mux lokal dengan mix-id.wav.
+# artifact -> hapus lagi -> rakit + mux lokal dengan mix-krakatau-v2.wav.
 # 'all' = 13 chunk sekaligus (hanya untuk 1080p; JANGAN untuk 2K).
 #
 # Kualitas: FULL (dpr 1) dulu — di runner Actions 6 dtk/frame masih murah;
@@ -80,7 +80,7 @@ permissions:
   contents: read
 
 jobs:
-  # ---- Mode test: 1 job, frame 95-104 (shot tentara di jembatan) ----
+  # ---- Mode test: 1 job, frame 95-104 (shot 1: Krakatau tenang di Selat Sunda) ----
   test:
     if: inputs.mode == 'test'
     runs-on: ubuntu-24.04
