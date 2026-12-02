@@ -12,7 +12,7 @@ import { LIGHTS, LOOK, LightPreset } from "../bridge/lights";
 import { TONE, CHAR, untone } from "../bridge/shade";
 import { NOINK, noInkFallback } from "../bridge/ink";
 import { Pool, Actor, Fx, pisaStage } from "./cast";
-import { FPS, SHOTS, camAt, leanAt, bananaAt, swayAt, quakeAt, smooth, V3, ShotDef } from "./story";
+import { FPS, SHOTS, camAt, leanAt, bananaAt, swayAt, quakeAt, towerFloors, nightAt, smooth, V3, ShotDef } from "./story";
 
 const KENNEY = ["tree_oak", "tree_default", "tree_detailed", "tree_cone", "tree_fat", "plant_bushDetailed", "plant_bush", "lantern", "cart"];
 let kitP: Promise<Kit> | null = null;
@@ -28,6 +28,9 @@ export const loadKit = () => {
 const TOWER_H = 56.5;
 const FLOOR_Y = [0, 4, 11, 18, 25, 32, 39, 46]; // base + 6 arcade floors + belfry
 const bananaOff = (y: number, banana: number) => -banana * 1.4 * Math.sin((Math.PI * y) / TOWER_H);
+// night palette for the shot 4 day/night cycle (same 5 sky stops as LOOK.day)
+const NIGHT_SKY = ["#232f52", "#2c3c66", "#27345a", "#1d2745", "#121a30"];
+const NIGHT_FOG = "#2a3450";
 
 const discTex = () => ctex("sunDisc", 128, 128, (g) => {
   const gr = g.createRadialGradient(64, 64, 58, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
@@ -53,8 +56,11 @@ export class PisaWorld {
   private hemi: THREE.HemisphereLight; private sun: THREE.DirectionalLight; private fill: THREE.DirectionalLight;
   private sky: THREE.Mesh; private skyMat: THREE.ShaderMaterial;
   private fog = new THREE.Fog("#bccbec", 25, 420);
-  private sunDisc: THREE.Sprite; private sunHalo: THREE.Sprite;
+  private sunDisc: THREE.Sprite; private sunHalo: THREE.Sprite; private moonDisc: THREE.Sprite;
   private sunCache = new Map<number, THREE.Vector3>();
+  private tmpC = new THREE.Color(); private tmpC2 = new THREE.Color();
+  private tv1 = new THREE.Vector3();
+  private topV = new THREE.Vector3(); private anchV = new THREE.Vector3();
   private cloudMaps: Record<"day" | "golden", THREE.Texture[]>;
   private clouds: THREE.Mesh[] = [];
   private tower = new THREE.Group();
@@ -62,9 +68,13 @@ export class PisaWorld {
   private pit = new THREE.Group();
   private scaffold = new THREE.Group();
   private fence = new THREE.Group();
+  private barrier = new THREE.Group(); // crossed planks on the door + sawhorses (shot 5: closed 1990)
   private excavator = new THREE.Group();
   private arm = new THREE.Group();
   private pile = new THREE.Mesh();
+  private cables = new THREE.Group(); // holding cables + lead counterweights (shots 5-6)
+  private cableA!: THREE.Mesh; private cableB!: THREE.Mesh;
+  private cracks = new THREE.Group(); // ground cracks radiating from the base (shots 7-8)
   private piazza: THREE.Mesh;
   private piazzaBase: Float32Array;
   private piazzaDirty = false;
@@ -95,6 +105,9 @@ export class PisaWorld {
       transparent: true, blending: THREE.AdditiveBlending }));
     this.sunDisc.renderOrder = -0.5; this.sunHalo.renderOrder = 5;
     for (const m of [this.sunDisc, this.sunHalo]) { m.frustumCulled = false; m.layers.set(NOINK); R.add(m); }
+    // pale moon for the shot 4 night phases (sun/moon swap 3x while time passes)
+    this.moonDisc = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex(), color: new THREE.Color(0.85, 0.9, 1.0), fog: false, depthWrite: false }));
+    this.moonDisc.renderOrder = -0.5; this.moonDisc.frustumCulled = false; this.moonDisc.layers.set(NOINK); R.add(this.moonDisc);
     this.hemi = new THREE.HemisphereLight("#cfe6ff", "#6c5c8c", 1.1);
     this.sun = new THREE.DirectionalLight("#fff0d6", 2.6);
     this.sun.castShadow = true;
@@ -127,6 +140,7 @@ export class PisaWorld {
     M.sand = new THREE.MeshBasicMaterial({ map: stoneHD("sandHD", ["#e8c87e", "#dfba6e", "#f0d08e", "#d0a862"], "#a8894e") });
     M.mud = new THREE.MeshBasicMaterial({ map: stoneHD("mudHD", ["#7a6248", "#6b543a", "#866b4d", "#5d4a33"], "#4a3823") });
     M.soil = lam("soilPisa", () => ({ color: "#7a5a38" }));
+    M.water = new THREE.MeshBasicMaterial({ color: "#33505e" }); // groundwater glint at the pit bottom
     M.red = lam("redPisa", () => ({ color: "#c0353a" }));
     M.white = lam("whitePisa", () => ({ color: "#f1efe6" }));
     // ground textures cover hundreds of metres: tile them so cobbles/grass read at real scale
@@ -227,6 +241,9 @@ export class PisaWorld {
         }
       }
       const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.15, L), M.mud); floor.position.set(px, -D, pz); this.pit.add(floor);
+      // groundwater strip at the very bottom — the pit is dug into the water table
+      const water = new THREE.Mesh(new THREE.BoxGeometry(W - 0.3, 0.08, L - 0.3), M.water);
+      water.position.set(px, -D + 0.12, pz); this.pit.add(water);
       // foundation stones at the tower base + dug-out pile
       for (let k = 0; k < 5; k++) {
         const st = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.9), M.marbleDark);
@@ -267,6 +284,25 @@ export class PisaWorld {
     }
     R.add(this.fence);
 
+    // ---- 1990 closure barriers (shot 5): crossed planks over the door + sawhorses ----
+    {
+      for (const s of [-1, 1]) { // X across the door (+z face, door at z 7.95)
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.4, 0.12), M.wood);
+        plank.position.set(0, 1.7, 8.25); plank.rotation.z = s * 0.62; plank.castShadow = true; this.barrier.add(plank);
+      }
+      for (const sx of [-3.6, 3.6]) { // sawhorse flanking the door
+        const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 0.14), M.red);
+        top.position.set(sx, 1.05, 10.5); top.castShadow = true; this.barrier.add(top);
+        const topW = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.32, 0.15), M.white);
+        topW.position.set(sx - 0.5, 1.05, 10.5); this.barrier.add(topW);
+        for (const dx of [-0.8, 0.8]) for (const dz of [-0.35, 0.35]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), M.wood);
+          leg.position.set(sx + dx, 0.55, 10.5 + dz); leg.rotation.z = -dx * 0.18; this.barrier.add(leg);
+        }
+      }
+    }
+    R.add(this.barrier);
+
     // ---- excavator (shot 5) on the high side (-x), arm swings as it digs ----
     {
       const tracks = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.8, 1.4), M.dark); tracks.position.y = 0.4; this.excavator.add(tracks);
@@ -284,6 +320,47 @@ export class PisaWorld {
     this.pile = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.9, 14), M.soil);
     this.pile.position.set(-14, 0.95, 11); this.pile.castShadow = true;
     R.add(this.pile);
+
+    // ---- holding cables + lead counterweights (shots 5-6): steel cables from the
+    // belfry down to ground anchors on the high (-x) side; re-spanned every frame
+    // in update() so they track the tower top as the lean changes 5.5 -> 4 deg ----
+    {
+      const cableGeo = new THREE.CylinderGeometry(0.09, 0.09, 1, 6);
+      this.cableA = new THREE.Mesh(cableGeo, M.iron); this.cableB = new THREE.Mesh(cableGeo, M.iron);
+      this.cables.add(this.cableA, this.cableB);
+      for (const az of [-5, 5]) {
+        const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.9), M.dark);
+        anchor.position.set(-20, 0.25, az); anchor.castShadow = true; this.cables.add(anchor);
+      }
+      for (let k = 0; k < 3; k++) { // stacked lead ingots at the base, high side
+        const ingot = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 1.4), M.iron);
+        ingot.position.set(-9, 0.35 + k * 0.72, -5); ingot.rotation.y = (k % 2 ? -1 : 1) * 0.06; ingot.castShadow = true;
+        this.cables.add(ingot);
+      }
+    }
+    R.add(this.cables);
+
+    // ---- quake cracks (shots 7-8): dark fissures radiating from the tower base ----
+    {
+      const crackDefs: [number, number, number][] = [ // [angle, length, radius]
+        [0.4, 6.5, 10.5], [1.2, 5.0, 10], [2.4, 7.5, 11], [3.6, 5.5, 10], [5.1, 6.0, 10.5],
+      ];
+      for (const [a, len, r] of crackDefs) {
+        const crack = new THREE.Mesh(new THREE.BoxGeometry(len, 0.03, 0.22), M.dark);
+        crack.position.set(Math.sin(a) * r, 0.03, Math.cos(a) * r);
+        crack.rotation.y = a + Math.PI / 2; this.cracks.add(crack);
+      }
+    }
+    R.add(this.cracks);
+  }
+
+  /** stretch a unit-height cylinder between two world points (holding cables) */
+  private spanCable(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const len = d.length();
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.scale.set(1, len, 1);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   }
 
   private shotSun(id: number, s: ShotDef, L: LightPreset) {
@@ -325,23 +402,55 @@ export class PisaWorld {
     this.fill.intensity = 0;
     TONE.uLitCol.value.set(...L.lit); TONE.uShadeCol.value.set(...L.shade); TONE.uShadeLift.value.set(...L.lift);
     TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(...LOOK[s.light].bounce); TONE.uSat.value = LOOK[s.light].sat;
+    // v2: warm the shaded side — v1 day shade [0.30,0.29,0.36] + lift [0.05,0.06,0.11]
+    // are blue-heavy, so shaded marble read cold grey-blue. Rebalance toward warm
+    // cream (red > green > blue) so shade reads as shaded marble. Day shots only;
+    // golden already leans warm. Shared LIGHTS (bridge/krakatau) untouched.
+    if (s.light === "day") {
+      TONE.uShadeCol.value.set(L.shade[0] * 1.12, L.shade[1] * 1.02, L.shade[2] * 0.72);
+      TONE.uShadeLift.value.set(L.lift[0] * 1.6, L.lift[1] * 1.2, L.lift[2] * 0.45);
+    }
+    // shot 4 night phases: dim sun/hemi and the two-tone response with nightAt
+    const night = nightAt(t);
+    if (night > 0) {
+      this.sun.intensity = L.sunI * (1 - 0.8 * night);
+      this.hemi.intensity = L.hemiI * (1 - 0.55 * night);
+      TONE.uLitCol.value.multiplyScalar(1 - 0.55 * night);
+      TONE.uShadeCol.value.multiplyScalar(1 - 0.3 * night);
+    }
     CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
-    // ---- sky, fog, sun disc + halo, clouds (shot 4: clouds race — time passing) ----
+    // ---- sky, fog, sun disc + halo, moon, clouds (shot 4: clouds race + sun/moon swap — time passing) ----
     const su = this.skyMat.uniforms;
-    K.sky.c.forEach((h, i) => untone(h, su["c" + i].value));
+    if (night > 0) { // shot 4: sky stops + fog lerp day -> night with nightAt
+      for (let i = 0; i < 5; i++) {
+        this.tmpC.set(K.sky.c[i]).lerp(this.tmpC2.set(NIGHT_SKY[i]), night);
+        untone(this.tmpC, su["c" + i].value);
+      }
+      this.tmpC.set(L.fog).lerp(this.tmpC2.set(NIGHT_FOG), night);
+      untone(this.tmpC, this.fog.color);
+    } else {
+      K.sky.c.forEach((h, i) => untone(h, su["c" + i].value));
+      untone(L.fog, this.fog.color);
+    }
     const e = K.sky.e.map((deg) => THREE.MathUtils.degToRad(deg));
     su.e.value.set(e[1], e[2], e[3], e[4]);
     this.sky.position.copy(cam.position);
-    untone(L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar;
+    this.fog.near = L.fogNear; this.fog.far = L.fogFar;
     scene.fog = this.fog; scene.background = null;
-    const showSun = s.light === "golden";
+    const showSun = s.light === "golden" || (id === 4 && night < 0.5);
     this.sunDisc.visible = this.sunHalo.visible = showSun;
+    this.moonDisc.visible = id === 4 && night >= 0.5;
     if (showSun) {
       this.sunDisc.position.copy(cam.position).addScaledVector(sunDir, 900);
       this.sunDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(1.7)));
       this.sunHalo.position.copy(this.sunDisc.position); this.sunHalo.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(24)));
       (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(1.3);
+    }
+    if (this.moonDisc.visible) {
+      this.tv1.set(-sunDir.x, Math.abs(sunDir.y), -sunDir.z).normalize();
+      this.moonDisc.position.copy(cam.position).addScaledVector(this.tv1, 900);
+      this.moonDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(1.2)));
     }
     const cloudT = t * 1.5 + (id === 4 ? (t - 21.19) * 14 : 0);
     for (let i = 0; i < this.clouds.length; i++) {
@@ -351,17 +460,29 @@ export class PisaWorld {
       const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
       m.position.set(Math.cos(a) * d + cloudT * 8 - 160, 120 + (i % 4) * 38, Math.sin(a) * d);
     }
-    // ---- tower pose: lean + banana curve + quake sway ----
+    // ---- tower pose: lean + banana curve + quake sway + construction stage ----
     const lean = THREE.MathUtils.degToRad(leanAt(t) + swayAt(t));
     const banana = bananaAt(t);
     this.tower.rotation.z = -lean;
     for (const fl of this.floors) fl.g.position.x = bananaOff(fl.yMid, banana);
+    const nFl = towerFloors(id); // shot 2 = 3 floors, shot 3 = 6, rest = full 8
+    this.floors.forEach((fl, i) => { fl.g.visible = i < nFl; });
     // ---- per-shot set dressing ----
-    this.pit.visible = id === 2;
-    this.scaffold.visible = id === 3 || id === 4;
+    this.pit.visible = id === 2 || id === 3; // trench + soil layers: dig (2) and cross-section hero (3)
+    this.scaffold.visible = id === 2 || id === 3 || id === 4; // wooden scaffold while building / paused
     this.fence.visible = id === 5;
     this.excavator.visible = id === 5;
     this.pile.visible = id === 5;
+    this.barrier.visible = id === 5; // crossed planks on the door + sawhorses: closed 1990
+    this.cables.visible = id === 5 || id === 6; // holding cables + lead counterweights
+    this.cracks.visible = id === 7 || id === 8; // ground cracks from the quake
+    if (this.cables.visible) {
+      // cables track the leaning tower top (lean changes 5.5 -> 4 deg across shots 5-6)
+      this.tower.updateMatrixWorld(true);
+      const top = this.tower.localToWorld(this.topV.set(bananaOff(49.5, banana), 52, 0));
+      this.spanCable(this.cableA, top, this.anchV.set(-20, 0, -5));
+      this.spanCable(this.cableB, top, this.anchV.set(-20, 0, 5));
+    }
     if (id === 5) {
       this.arm.rotation.z = 0.25 * Math.sin(t * 1.4);
       const u = (t - 27.1) / 9.33; // pile shrinks as soil is removed
@@ -372,7 +493,7 @@ export class PisaWorld {
     // (a static depression would leak into every other shot) ----
     const q = quakeAt(t);
     const pos = this.piazza.geometry.attributes.position as THREE.BufferAttribute;
-    const depress = id === 2;
+    const depress = id === 2 || id === 3;
     if (depress || q > 0.001 || this.piazzaDirty) {
       for (let i = 0; i < pos.count; i++) {
         const x = this.piazzaBase[i * 3], z = this.piazzaBase[i * 3 + 2];

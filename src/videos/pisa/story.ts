@@ -1,7 +1,12 @@
-// Timeline of the Pisa short: 10 shots timed to the VO lines (FINAL boundaries
-// from work/voice/words-pisa.json — line starts 0 / 6.17 / 14.28 / 21.19 / 27.10 /
-// 36.43 / 42.96 / 49.93 / 56.33 / 62.16 s; voice-pisa.wav 67.500 s, 149 words).
-// continuous slow push-ins; big reframes are cuts; no hand-held float.
+// Timeline of the Pisa short v2: 10 shots timed to the VO lines. v2 redesign
+// (L feedback 2 Des 14:40: v1 was "just the tower from different angles —
+// boring"): every shot is now a DIFFERENT scene — construction site, soil
+// cross-section, time-lapse day/night, 1990 closure, cables + counterweights,
+// quake, an animated absorption diagram, golden close — not ten tower wides.
+// Shot boundaries are the v1 values (f0/185/428/636/813/1093/1289/1498/1690/
+// 1865) because the VO agent is re-recording; they are ONE array below so a
+// timing shift is a single patch. Total stays 2025 frames @30fps, 1080x1920.
+// Hard cuts only (no crossfades): one layer per frame.
 // NO text/caption/label anywhere in the video — the story is VO + visuals only.
 export const FPS = 30;
 export const TOTAL = 2025;
@@ -21,13 +26,17 @@ const lin = (pts: [number, number][], x: number) => {
 
 // ---------------- tower physics (degrees of lean; tau = story time in seconds) ----------------
 // Present-day lean 4 deg; 1173 it starts straight and tips to ~1 deg in 5 years;
-// the correction attempt bends it (banana = 1); 1990 it peaks at 5.5 deg;
-// soil removal brings it back to 4 deg. The banana curve is the built shape:
-// 0 while the tower is young, growing to 1 as the upper floors are corrected.
+// the correction attempt bends it (banana = 1); the war pause lets it creep to
+// 3 deg; 1990 it peaks at 5.5 deg; soil removal brings it back to 4 deg.
+// v2 FIX vs v1: v1 peaked at 5.5 deg during shot 6 and only returned to 4 deg
+// in shot 8 — one shot late vs the VO (line 5 = 1990 peak, line 6 = back to
+// 4 deg + reopened 2001). v2 peaks at the END of shot 5 and is back to 4 deg
+// by the end of shot 6. The banana curve is the built shape: 0 while the
+// tower is young, growing to 1 as the corrected upper floors go up (shot 3).
 export const leanAt = (t: number) =>
-  lin([[0, 4], [6.17, 4], [6.18, 0], [14.28, 1], [21.19, 1], [27.10, 3], [36.43, 3], [42.96, 5.5], [49.93, 5.5], [56.33, 4], [67.5, 4]], t);
+  lin([[0, 4], [6.17, 4], [6.18, 0], [14.28, 1], [21.19, 1], [27.10, 3], [36.43, 5.5], [42.96, 4], [67.5, 4]], t);
 export const bananaAt = (t: number) =>
-  lin([[0, 1], [6.17, 1], [6.18, 0], [21.19, 0], [27.10, 1], [67.5, 1]], t);
+  lin([[0, 1], [6.17, 1], [6.18, 0], [14.28, 0], [21.19, 1], [67.5, 1]], t);
 // earthquake sway (shots 7-8): slow rocking on top of the 4 deg lean, ±0.35 deg
 export const swayAt = (t: number) => {
   if (t < 42.96 || t >= 56.33) return 0;
@@ -39,21 +48,32 @@ export const quakeAt = (t: number) => {
   if (t < 42.96 || t >= 56.33) return 0;
   return smooth((t - 42.96) / 1.2) * (1 - smooth((t - 54.8) / 1.5));
 };
+// day/night cycle (shot 4 only, 0 = day, 1 = night): three full alternations
+// across the war pause so "time passes fast" reads as sun/moon swapping while
+// the clouds race. 0 at both shot edges so the cuts in/out are clean daylight.
+export const nightAt = (t: number) => {
+  if (t < 21.19 || t >= 27.10) return 0;
+  return (1 - Math.cos(2 * Math.PI * 3 * (t - 21.19) / 5.91)) / 2;
+};
+// construction stage: how many of the 8 tower floors exist yet (world.ts hides
+// the rest). Shot 2 = young tower (base + 2 arcade floors), shot 3 = 6 floors
+// with the bend going in, shot 4 onward = the full tower.
+export const towerFloors = (id: number) => (id === 2 ? 3 : id === 3 ? 6 : 8);
 
 // ---------------- shots ----------------
 export type Light = "day" | "golden";
 export type ShotDef = { id: number; a: number; b: number; light: Light };
 export const SHOTS: ShotDef[] = [
-  { id: 1, a: 0, b: 185, light: "day" },      // hook: the leaning tower, push-in
-  { id: 2, a: 185, b: 428, light: "day" },    // 1173: foundation dug, soft soil layers
-  { id: 3, a: 428, b: 636, light: "day" },    // builders correct it — it bends instead
-  { id: 4, a: 636, b: 813, light: "day" },    // war pauses: time passes, soil settles
-  { id: 5, a: 813, b: 1093, light: "day" },   // 1990: fenced off, engineers remove soil
-  { id: 6, a: 1093, b: 1289, light: "day" },  // back to 4 deg, reopened 2001, visitors
-  { id: 7, a: 1289, b: 1498, light: "day" },  // earthquake: ground ripples, tower rocks
-  { id: 8, a: 1498, b: 1690, light: "day" },  // soft soil absorbs the shaking
-  { id: 9, a: 1690, b: 1865, light: "golden" }, // twist: the mistake that saved it
-  { id: 10, a: 1865, b: TOTAL, light: "golden" }, // golden close, visitors, CTA (no text)
+  { id: 1, a: 0, b: 185, light: "day" },      // hook: the leaning tower, push-in (kept from v1)
+  { id: 2, a: 185, b: 428, light: "day" },    // 1173: builders dig the foundation, young 3-floor tower + scaffold
+  { id: 3, a: 428, b: 636, light: "day" },    // soil cross-section in the pit -> the bent top (banana curve)
+  { id: 4, a: 636, b: 813, light: "day" },    // war pause: sun/moon cycle 3x, clouds race, soil settles
+  { id: 5, a: 813, b: 1093, light: "day" },   // 1990: fenced off, barriers at the door, excavator removes soil
+  { id: 6, a: 1093, b: 1289, light: "day" },  // cables + lead counterweights, back to 4 deg, visitors return
+  { id: 7, a: 1289, b: 1498, light: "day" },  // earthquake: ground ripples, tower rocks, soil dust (not bubbles)
+  { id: 8, a: 1498, b: 1690, light: "day" },  // diagram: quake waves die out in the soft soil
+  { id: 9, a: 1690, b: 1865, light: "golden" }, // twist: golden tower, same 3 characters, slow cut to the far side
+  { id: 10, a: 1865, b: TOTAL, light: "golden" }, // golden close, same trio waving, crane up (CTA, no text)
 ];
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
 /** hard cuts only (no crossfades): one layer per frame */
@@ -89,33 +109,35 @@ const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
 const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}): Shot =>
   ({ pos, look, fov: (360 / Math.PI) * Math.atan(Math.tan((fov * Math.PI) / 360) * k), ...rest });
 
-// The tower stands at the origin leaning toward +x, ~56 m tall. Vertical FOV 40 deg
-// shows 0.73 x distance of height, so wides sit ~95 m out; detail shots move in close.
-// shot 1: wide 3/4 -> closer on the lean
+// The tower stands at the origin leaning toward +x, ~56 m tall (young: ~18 m in
+// shot 2, ~46 m in shot 3). Vertical FOV 40 deg shows 0.73 x distance of
+// height, so wides sit ~95 m out; detail shots move in close.
+// shot 1: wide 3/4 -> closer on the lean (kept from v1 — the f100 hook verified well)
 const S1a = (f: number) => dolly([16, 18, 105], [2, 26, 0], pushK(f, 0, 0.002), { fov: 46 });
 const S1b = (f: number) => dolly([12, 16, 92], [2, 26, 0], pushK(f, 105, 0.002), { fov: 46 });
-// shot 2: the soil pit at the base -> wide of the young straight tower
-const S2a = (f: number) => dolly([24, 9, 40], [7, 1.5, 7], pushK(f, 185, 0.002), { fov: 44 });
-const S2b = (f: number) => dolly([24, 16, 82], [0, 24, 0], pushK(f, 310, 0.002), { fov: 46 });
-// shot 3: scaffold mid-height -> the bent top (banana curve)
-const S3a = (f: number) => dolly([20, 15, 48], [0, 17, 0], pushK(f, 428, 0.002), { fov: 42 });
-const S3b = (f: number) => dolly([17, 31, 62], [1, 31, 0], pushK(f, 535, 0.002), { fov: 46 });
-// shot 4: wide, time passing (clouds race, light holds)
+// shot 2: diggers + soil pit close -> wide of the young 3-floor tower + scaffold
+const S2a = (f: number) => dolly([26, 7, 30], [10, 0.5, 9], pushK(f, 185, 0.002), { fov: 46 });
+const S2b = (f: number) => dolly([20, 12, 58], [0, 9, 0], pushK(f, 310, 0.002), { fov: 46 });
+// shot 3: LOW into the pit — the soil cross-section fills the frame -> the bent top
+const S3a = (f: number) => dolly([24, 2.5, 24], [11, -1.5, 10], pushK(f, 428, 0.002), { fov: 44 });
+const S3b = (f: number) => dolly([18, 30, 60], [0, 30, 0], pushK(f, 535, 0.002), { fov: 46 });
+// shot 4: wide, time passing (clouds race + sun/moon cycle 3x, light holds)
 const S4a = (f: number) => dolly([-34, 15, 88], [0, 26, 0], pushK(f, 636, 0.0015), { fov: 46 });
-// shot 5: engineers + excavator on the high side -> fenced wide
-const S5a = (f: number) => dolly([-20, 11, 38], [-7, 1.5, 8], pushK(f, 813, 0.002), { fov: 44 });
-const S5b = (f: number) => dolly([28, 14, 68], [0, 24, 0], pushK(f, 948, 0.002), { fov: 46 });
-// shot 6: visitors at the door -> straighter tower wide
-const S6a = (f: number) => dolly([12, 4, 32], [0, 3, 8], pushK(f, 1093, 0.002), { fov: 52 });
+// shot 5: excavator digging on the high side -> fenced wide, barriers at the door
+const S5a = (f: number) => dolly([-24, 8, 30], [-11, 1, 9], pushK(f, 813, 0.002), { fov: 44 });
+const S5b = (f: number) => dolly([30, 16, 78], [0, 24, 0], pushK(f, 948, 0.002), { fov: 48 });
+// shot 6: low angle up the holding cables + counterweights -> reopened wide
+const S6a = (f: number) => dolly([14, 3, 30], [-4, 18, 2], pushK(f, 1093, 0.002), { fov: 48 });
 const S6b = (f: number) => dolly([24, 18, 85], [0, 26, 0], pushK(f, 1180, 0.0015), { fov: 46 });
 // shot 7: low over the rippling ground -> tower rocking
 const S7a = (f: number) => dolly([8, 5, 42], [-1, 6, 8], pushK(f, 1289, 0.002), { fov: 50 });
 const S7b = (f: number) => dolly([-26, 20, 70], [0, 26, 0], pushK(f, 1390, 0.0015), { fov: 46 });
-// shot 8: wide — waves die out toward the tower
-const S8a = (f: number) => dolly([30, 12, 80], [0, 24, 0], pushK(f, 1498, 0.0015), { fov: 46 });
-// shot 9: golden wide
+// shot 8: the absorption diagram board (left) + the real tower looming behind (right)
+const S8a = (f: number) => dolly([16, 8, 62], [-3, 10, 0], pushK(f, 1498, 0.0015), { fov: 46 });
+// shot 9: golden wide -> hard cut to the far side (same tower, new angle)
 const S9a = (f: number) => dolly([-30, 16, 92], [0, 26, 0], pushK(f, 1690, 0.0015), { fov: 46 });
-// shot 10: golden, visitors close -> gentle crane up to the whole tower
+const S9b = (f: number) => dolly([30, 18, 84], [0, 26, 0], pushK(f, 1780, 0.0015), { fov: 46 });
+// shot 10: golden, same trio close -> gentle crane up to the whole tower
 const S10a = (f: number) => dolly([10, 5, 30], [0, 8, 0], pushK(f, 1865, 0.002), { fov: 42 });
 const S10b = (f: number) => dolly([24, 20, 88], [0, 28, 0], pushK(f, 1930, 0.0015), { fov: 46 });
 
@@ -146,7 +168,10 @@ const CAMS: Record<number, Key[]> = {
     { f: 1390, cut: true, s: S7b },
   ],
   8: [{ f: 1498, s: S8a }],
-  9: [{ f: 1690, s: S9a }],
+  9: [
+    { f: 1690, s: S9a },
+    { f: 1780, cut: true, s: S9b },
+  ],
   10: [
     { f: 1865, s: S10a },
     { f: 1930, dur: 40, s: S10b },
@@ -159,19 +184,20 @@ export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) =
 export const DOF: Dof[] = [
   { f: 0, cInf: 10, focus: () => [2, 26, 0] }, // hook wide: tower sharp, piazza soft
   { f: 105, dur: 40, cInf: 12, focus: () => [2, 25, 0] },
-  { f: 185, cInf: 9, focus: () => [11, 1, 9.5] }, // soil pit close-up
+  { f: 185, cInf: 9, focus: () => [11, 1, 9.5] }, // diggers + soil pit close-up
   { f: 310, cInf: 0 }, // young tower wide, sharp
-  { f: 428, cInf: 8, focus: () => [0, 17, 0] }, // scaffold
-  { f: 535, cInf: 10, focus: () => [1, 31, 0] }, // bent top
+  { f: 428, cInf: 8, focus: () => [11, -1, 10] }, // soil cross-section in the pit
+  { f: 535, cInf: 10, focus: () => [0, 30, 0] }, // bent top
   { f: 636, cInf: 0 }, // time-passing wide
-  { f: 813, cInf: 8, focus: () => [-8, 2, 8] }, // engineers
-  { f: 948, cInf: 0 },
-  { f: 1093, cInf: 12, focus: () => [0, 2, 10] }, // door / visitors
-  { f: 1180, cInf: 0 },
+  { f: 813, cInf: 8, focus: () => [-11, 1, 9] }, // excavator
+  { f: 948, cInf: 0 }, // fenced wide
+  { f: 1093, cInf: 8, focus: () => [-2, 15, 0] }, // holding cables
+  { f: 1180, cInf: 0 }, // reopened wide
   { f: 1289, cInf: 6, focus: () => [0, 2, 14] }, // quake low
   { f: 1390, cInf: 0 },
-  { f: 1498, cInf: 0 },
+  { f: 1498, cInf: 6, focus: () => [-11, 5.5, 20] }, // diagram board
   { f: 1690, cInf: 5, focus: () => [0, 26, 0] }, // golden wide, mild
+  { f: 1780, cInf: 5, focus: () => [0, 26, 0] }, // golden far side
   { f: 1865, cInf: 10, focus: () => [0, 8, 0] }, // golden close
   { f: 1930, dur: 40, cInf: 5, focus: () => [0, 24, 0] },
 ];
