@@ -29,6 +29,21 @@ export const lam = (key: string, make: () => THREE.MeshLambertMaterialParameters
   return m;
 };
 const lamOf = new Map<string, THREE.MeshLambertMaterial>();
+/** Phong (specular) material through the same twoTone lighting as lam() —
+ *  rulebook F-06 / inventory T-05. Lambert has no specular term, so every
+ *  brass / iron / steel hero read as matte paper (V-11). Pattern: the
+ *  Bridge M.iron / M.steel in bridge/world.ts:165-166 (shininess 60/45,
+ *  twoTone liftK 0.15). Use for ALL metal / glass / gold: brass shininess 90,
+ *  iron 60, steel 45, gold 120. Cached by key in the same `mats` map as lam()
+ *  — keys must not collide with lam() keys. */
+export const phong = (key: string, make: () => THREE.MeshPhongMaterialParameters) => {
+  let m = mats.get(key) as THREE.MeshPhongMaterial | undefined;
+  if (!m) {
+    m = twoTone(new THREE.MeshPhongMaterial(make()), 0.15);
+    mats.set(key, m);
+  }
+  return m;
+};
 // the nature kit ships a teal palette; our valley wants storybook greens and browns
 const GREENS = ["#62ae4c", "#56a447", "#72b853"];
 const RECOLOR: Record<string, string> = { grass: "#6aab4f", leafsDark: "#4a9142", woodBark: "#8a5a3c", woodInner: "#e8cfa4", wood: "#a8724a",

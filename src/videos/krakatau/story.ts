@@ -14,6 +14,19 @@
 // ~170 m masih memotong alas pulau kiri-kanan; verifikasi ulang framing
 // wide shot 1/4/9 di still test (lighthouse kini di foreground kanan).
 // continuous slow push-ins; big reframes are cuts; no hand-held float.
+// REWORK VISUAL (Agen A, 3 Des — RULEBOOK FINAL §4.1, pengalihan brief):
+// tiap shot = SETUP benar-benar beda (subjek + jarak + sudut + aksi);
+// gerakan kamera saja BUKAN shot baru. Darma beraksi di sebagian besar shot,
+// landmark hanya latar/props. Spesifikasi §4.1 MENGGANTIKAN rencana awal:
+// S3a DIPERTAHANKAN (CU head-on ~25%, bukan 3/4); S4b DIPERTAHANKAN
+// (cutaway ~171 m, skala 0,68 Agen B — TANPA Darma di foreground);
+// S6b = close-up lanjutan menolong di pantai (bukan wide); S8b = medium
+// jalan desa menunjuk langit merah (bukan close-up); shot 9 TOTAL BARU dari
+// ATAS TANJUNG (Darma menunjuk Anak yang tumbuh — teropong BUKAN aksi shot 9);
+// S5a = MUNDUR + NAIK / dari atas bukit (0,22,30). Detail per shot + angka
+// verifikasi numerik + hitungan R2/R3/A1–A10: work/krakatau-rework/shot-spec.md.
+// SHOT_STARTS_S + kurva fisika + frame key kamera TIDAK berubah.
+// continuous slow push-ins; big reframes are cuts; no hand-held float.
 // NO text/caption/label anywhere in the 3D world — caption dibakar saat mux,
 // watermark "INK THE ARCHIVE" overlay di Krakatau.tsx (bukan di dunia 3D).
 export const FPS = 30;
@@ -77,7 +90,7 @@ export const SHOTS: ShotDef[] = [
   { id: 6, a: SHOT_STARTS_F[5], b: SHOT_STARTS_F[6], light: "day", ash: true, dim: 0.85 },    // aftermath: grey beach, survivors
   { id: 7, a: SHOT_STARTS_F[6], b: SHOT_STARTS_F[7], light: "golden", ash: true },  // sound rings over the sea
   { id: 8, a: SHOT_STARTS_F[7], b: SHOT_STARTS_F[8], light: "golden", ash: true, dim: 0.5 },  // dim red sun, ash + sulphur veil
-  { id: 9, a: SHOT_STARTS_F[8], b: SHOT_STARTS_F[9], light: "day", ash: true },     // 1927: Anak Krakatau, same framing as shot 1
+  { id: 9, a: SHOT_STARTS_F[8], b: SHOT_STARTS_F[9], light: "day", ash: true },     // 1927: Anak Krakatau — callback dengan TWIST: sudut BARU, bukan ulang shot 1
   { id: 10, a: SHOT_STARTS_F[9], b: TOTAL, light: "golden" },                        // golden close, keeper smiles, CTA (no text)
 ];
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
@@ -120,47 +133,101 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 // Island sand disc radius ~58 m; sea beyond. Vertical FOV 40 deg shows
 // 0.73 x distance of height, so wides sit ~110-130 m out.
 // Lighthouse on the rocky cape at (66, 0, 44); Pak Darma stands at (63, 0, 48).
-// Shot 1 and shot 9 share the SAME three cameras (callback): close-up Darma
-// -> medium lighthouse -> wide (wide = last ~68 f, ~2.3 dtk establishing).
-// shot 1: close-up Darma (worried, sky blackening) -> medium lighthouse -> wide strait
+// REWORK (Agen A, rulebook §4.1): shot 1 and shot 9 do NOT share cameras —
+// the 1927 callback is shot FROM THE CAPE (S9a low-angle Darma pointing at
+// the emerging cone, S9b medium Darma + kid looking up, S9c wide: lighthouse
+// + Anak + old cone). Darma on the lamp gallery stands at (64.5, 14.9, 46.3)
+// (gallery top y ~14.95); the bell is at (60.5, 0, 46.5), the telescope tripod
+// at (61, 0, 50.5) (NOT used in shot 9 — rulebook), the tsunami wall at
+// z ~170-262 (see shot-spec.md). Anak is a SMALL cone (r9 h11 at (-38,32),
+// grows 0->1 through shot 9) — from the cape it reads 4-11% tall, never
+// "besar"; the growth itself is the shot-9 story (see shot-spec.md §9).
+// shot 1: close-up Darma (worried, sky blackening) -> MEDIUM Darma ON THE
+// LAMP GALLERY tending the lamp (sea side) -> wide strait, level camera so the
+// shore/village/canoes sit in the lower frame and the lighthouse is inset
 // (v3 probe: the 163 m wide put the lighthouse on the frame edge and cropped the
 //  sand disc — the wide is back at ~230 m like v2, fov 54, look biased between
 //  volcano / Anak / lighthouse so all three read in the shot-9 callback)
 const S1a = (f: number) => dolly([65.0, 2.8, 50.8], [63, 2.55, 48], pushK(f, 0, 0.002), { fov: 36 });
-const S1b = (f: number) => dolly([84, 10, 78], [62, 8, 42], pushK(f, 69, 0.002), { fov: 46 });
-const S1c = (f: number) => dolly([130, 26, 185], [10, 16, 25], pushK(f, 138, 0.002), { fov: 50 });
-// shot 2: medium keeper at the lamp -> wide of the smoking volcano across the strait
-const S2a = (f: number) => dolly([74, 12, 58], [64, 10, 45], pushK(f, 206, 0.002), { fov: 44 });
-const S2b = (f: number) => dolly([90, 26, 150], [0, 40, 0], pushK(f, 331, 0.0015), { fov: 48 });
-// shot 3: close-up Darma shielding his face -> wide of the eruption
+const S1b = (f: number) => dolly([62, 16.8, 57], [65.5, 15.8, 45.5], pushK(f, 69, 0.002), { fov: 42 });
+const S1c = (f: number) => dolly([108, 28, 168], [38, 28, 32], pushK(f, 138, 0.002), { fov: 50 });
+// shot 2: close-medium keeper ON THE GALLERY from the land side, low angle
+// -> medium-wide of the smoking volcano with Darma on the cape + fishermen
+// + a beached canoe in the foreground (not an empty volcano wide).
+// S2a TIGHTENED (rulebook R4): camera (57,10.5,52) puts Darma at ~28%
+// (was ~24% from (55,10,54)); lamp still in frame at the left edge.
+const S2a = (f: number) => dolly([57, 10.5, 52], [66, 15.5, 46.5], pushK(f, 206, 0.002), { fov: 40 });
+const S2b = (f: number) => dolly([74, 6, 88], [30, 18, 0], pushK(f, 331, 0.0015), { fov: 58 });
+// shot 3: close-up Darma shielding his face — KEPT AS-IS per rulebook §4.1
+// (head-on CU, face ~25%, shock + golden ash light; the rulebook certifies
+// it is already a different setup from S1a by action + expression + light,
+// so NO 3/4 redesign) -> medium-wide eruption with fleeing villagers +
+// Darma on the beach. Camera reconstructed to the rulebook's stated framing
+// (face ~25%, head centred, 5.7 m, fov 38 — no v3 backup on disk; see
+// shot-spec.md §3): look = Darma's head = the f455 DOF focus.
 const S3a = (f: number) => dolly([66.5, 3.2, 52.5], [63, 2.6, 48], pushK(f, 455, 0.002), { fov: 38 });
-const S3b = (f: number) => dolly([72, 30, 135], [0, 30, 0], pushK(f, 542, 0.0015), { fov: 48 });
+const S3b = (f: number) => dolly([48, 6, 75], [28, 16, 5], pushK(f, 542, 0.0015), { fov: 58 });
 // shot 4: high aerial of the collapsing island -> magma cutaway (cut plane faces this camera)
 // (v3 probe: the cutaway at ~116 m filled the whole frame with no context —
 //  pulled back to ~171 m so the split mountain, sea and sky all read)
+// KEPT AS-IS per rulebook §4.1 (aerial -> cutaway, context from Agen B's
+// cutaway scale 0.68 at ~171 m — NO Darma in the foreground; the earlier
+// low-shore S4b + 0.35 rescale request is WITHDRAWN, see shot-spec.md §4).
 const S4a = (f: number) => dolly([94, 60, 142], [0, 28, 0], pushK(f, 627, 0.0015), { fov: 48 });
 const S4b = (f: number) => dolly([85, 34, 148], [0, 26, 0], pushK(f, 719, 0.002), { fov: 46 });
-// shot 5: sea-level, the wave coming in -> medium Darma ringing the warning bell
-const S5a = (f: number) => dolly([0, 4, 96], [0, 10, 0], pushK(f, 811, 0.002), { fov: 52 });
-const S5b = (f: number) => dolly([48, 5, 62], [63, 3, 48], pushK(f, 904, 0.002), { fov: 46 });
-// shot 6: survivors on the grey beach -> wide, ash sky
-const S6a = (f: number) => dolly([26, 5, 58], [43, 2, 18], pushK(f, 997, 0.002), { fov: 50 });
-const S6b = (f: number) => dolly([85, 22, 128], [0, 26, 0], pushK(f, 1090, 0.0015), { fov: 48 });
+// shot 5: REFRAMED per rulebook §4.1 (QA cacat 1): kamera MUNDUR + NAIK —
+// dari ATAS BUKIT (di atas lereng bawah kerucut, (0,22,30), 4,8 m di atas
+// permukaan lereng) menghadap +z ke laut lepas, sehingga muka gelombang +
+// horizon + langit + DUA perahu di air terbaca (perahu (20,120) + (-30,140)
+// keduanya di frame di awal shot; dinding gelombang 170 m melintasi seluruh
+// lebar frame, puncak ~15 m di tengah shot). Darma di belakang kamera.
+// -> medium Darma ringing the warning bell (Darma ~27% of frame, was ~4%)
+const S5a = (f: number) => dolly([0, 22, 30], [0, 12, 185], pushK(f, 811, 0.002), { fov: 58 });
+const S5b = (f: number) => dolly([63, 2.6, 39], [62, 2.6, 48], pushK(f, 904, 0.002), { fov: 52 });
+// shot 6: medium Darma HELPING a seated survivor (camera north of the beach
+// looking south: debris + sea behind), 9 figurans in frame (F-11) ->
+// CLOSE-UP lanjutan di pantai yang sama (rulebook §4.1): penyintas yang
+// tadi duduk kini BERDIRI ditolong bangkit — komposisi + aksi + konten
+// beda dari S6a (uji 2-dari-3), TIDAK cut ke wide kerucut (kembar S1c).
+// S6a TIGHTENED (rulebook R4): camera (41,2.8,12) puts Darma at ~33%.
+const S6a = (f: number) => dolly([41, 2.8, 12], [40, 1.5, 28], pushK(f, 997, 0.002), { fov: 42 });
+const S6b = (f: number) => dolly([36, 2.2, 15], [40, 1.5, 21], pushK(f, 1090, 0.0015), { fov: 42 });
 // shot 7: high-angle top-down, sound rings spreading to the horizon -> slow pull-back
 // (the horizon itself is carried by the oblique second angle — a true top-down
 //  can never show sky at fov 48)
 const S7a = (f: number) => dolly([0, 150, 150], [0, 0, 0], pullK(f, 1184, 0.0015), { fov: 48 });
-const S7b = (f: number) => dolly([-95, 55, 150], [0, 20, 0], pushK(f, 1292, 0.0015), { fov: 48 });
-// shot 8: darkened world wide, dim red sun -> low close-up, ash falling
-const S8a = (f: number) => dolly([62, 22, 151], [0, 34, 0], pushK(f, 1400, 0.0015), { fov: 48 });
-const S8b = (f: number) => dolly([30, 8, 90], [0, 55, 0], pushK(f, 1513, 0.002), { fov: 50 });
-// shot 9: SAME cameras as shot 1 (callback) — Darma relieved, Anak Krakatau beside the volcano
-// (same positions as S1a/S1b/S1c, pushK re-anchored to the shot-9 frames)
-const S9a = (f: number) => dolly([65.0, 2.8, 50.8], [63, 2.55, 48], pushK(f, 1626, 0.002), { fov: 36 });
-const S9b = (f: number) => dolly([84, 10, 78], [62, 8, 42], pushK(f, 1675, 0.002), { fov: 46 });
-const S9c = (f: number) => dolly([130, 26, 185], [10, 16, 25], pushK(f, 1725, 0.0015), { fov: 50 });
+// S7b NEW: close-medium scientist + villager LISTENING on the shore, the
+// glowing rings crossing the sea right behind them (not the old oblique wide).
+// TIGHTENED (rulebook R4): camera (50,3,19) puts the scientist at ~28%.
+const S7b = (f: number) => dolly([50, 3, 19], [45, 2, 30], pushK(f, 1292, 0.002), { fov: 42 });
+// shot 8: darkened world wide with Darma + villagers in the foreground under
+// the dim red sun (the sun is CAMERA-RELATIVE, golden az=6/el=7, so it sits
+// ~6 deg off the shot's mean look dir, near frame centre, low — in BOTH
+// S8a and S8b) -> MEDIUM JALAN DESA (rulebook §4.1): Darma + warga
+// MENUNJUK langit merah (lengan terangkat ke matahari — "menatap pasif"
+// bukan aksi menurut R3, jadi kata kerjanya MENUNJUK), abu jatuh terlihat;
+// rumah desa di latar. Darma ~27% (kamera (38.5,3,23)).
+const S8a = (f: number) => dolly([50, 3, 62], [60, 6, 48], pushK(f, 1400, 0.0015), { fov: 50 });
+const S8b = (f: number) => dolly([38.5, 3, 23], [46, 1.5, 16], pushK(f, 1513, 0.002), { fov: 52 });
+// shot 9: 1927 callback — GANTI TOTAL per rulebook §4.1, DARI ATAS TANJUNG
+// (never the shot-1 cameras): low-angle Darma MENUNJUK kerucut Anak yang
+// BARU MUNCUL dari laut (Darma besar di kiri, Anak di cakrawala kanan —
+// lengan terangkatnya menunjuk ke Anak) -> medium Darma + ANAK (kid)
+// menengadah bersama ke arah Anak -> wide dari tanjung: mercusuar +
+// Anak + kerucut tua, ketiganya di frame. Teropong BUKAN aksi shot 9.
+// GEOMETRI JUJUR (world.ts): Anak kerucut r9 h11 di (-38,32), tumbuh
+// 0->1 selama shot 9 (anakAt) — di S9a tingginya 0-1,4 m (tonjolan di atas
+// sandbar), di S9b 1,4-3,9 m, di S9c 3,9-11 m; dari tanjung (~105-136 m)
+// Anak terbaca 1-11% tinggi frame, TIDAK PERNAH "besar" — lihat
+// shot-spec.md §9 (opsi bila parent mau Anak besar: kamera ≤45 m dari
+// Anak, pantai barat — bukan tanjung).
+const S9a = (f: number) => dolly([66, 1.8, 52], [26, 3, 47], pushK(f, 1626, 0.002), { fov: 50 });
+const S9b = (f: number) => dolly([64, 2.5, 54], [58.5, 2.5, 47.5], pushK(f, 1675, 0.002), { fov: 46 });
+const S9c = (f: number) => dolly([95, 8, 60], [10, 10, 35], pushK(f, 1725, 0.0015), { fov: 58 });
 // shot 10: golden close, fishermen + waving kid + keeper -> gentle crane up to the whole island
-const S10a = (f: number) => dolly([30, 5, 52], [42, 3, 16], pushK(f, 1867, 0.002), { fov: 46 });
+// S10a TIGHTENED (rulebook §4.1: figurans >=10%): camera (35.6,4.1,35.4)
+// puts Darma at ~11,5% and the fisherman at ~12,5% (kid 7% — he is a child).
+const S10a = (f: number) => dolly([35.6, 4.1, 35.4], [42, 3, 16], pushK(f, 1867, 0.002), { fov: 46 });
 const S10b = (f: number) => dolly([95, 30, 150], [-8, 18, 5], pushK(f, 1946, 0.0015), { fov: 48 });
 
 const CAMS: Record<number, Key[]> = {
@@ -213,26 +280,26 @@ export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
   { f: 0, cInf: 0, focus: () => [63, 2.6, 48] }, // Darma close-up, sharp
-  { f: 69, cInf: 8, focus: () => [64, 10, 45] }, // lighthouse medium
-  { f: 138, cInf: 0, focus: () => [-14, 18, 6] }, // hook wide
-  { f: 206, cInf: 8, focus: () => [64, 10, 45] }, // keeper at the lamp
-  { f: 331, cInf: 0, focus: () => [0, 40, 0] }, // smoking volcano wide
+  { f: 69, cInf: 8, focus: () => [65, 15.8, 46] }, // Darma on the lamp gallery (S1b)
+  { f: 138, cInf: 0, focus: () => [30, 14, 30] }, // hook wide
+  { f: 206, cInf: 8, focus: () => [65, 15.5, 46.5] }, // keeper on the gallery (S2a)
+  { f: 331, cInf: 0, focus: () => [0, 35, 0] }, // smoking volcano medium-wide
   { f: 455, cInf: 6, focus: () => [63, 2.6, 48] }, // Darma shielding his face
   { f: 542, cInf: 0 },
   { f: 627, cInf: 0, focus: () => [0, 28, 0] }, // collapsing island aerial
-  { f: 719, cInf: 4, focus: () => [0, 26, 0] }, // magma cutaway
+  { f: 719, cInf: 0, focus: () => [0, 10, 0] }, // magma cutaway (kept, ~171 m — no Darma)
   { f: 811, cInf: 0 }, // wave wide
-  { f: 904, cInf: 10, focus: () => [63, 3, 48] }, // Darma ringing the bell
-  { f: 997, cInf: 10, focus: () => [43, 2, 18] }, // survivors
-  { f: 1090, cInf: 0 },
+  { f: 904, cInf: 10, focus: () => [63, 2.5, 48] }, // Darma ringing the bell
+  { f: 997, cInf: 10, focus: () => [40, 1.5, 21] }, // Darma helping the survivor
+  { f: 1090, cInf: 8, focus: () => [39.5, 1.5, 20.5] }, // S6b close-up: Darma + survivor helped up
   { f: 1184, cInf: 0 }, // rings wide
-  { f: 1292, cInf: 0 },
+  { f: 1292, cInf: 8, focus: () => [45, 2, 30] }, // listeners on the shore (S7b)
   { f: 1400, cInf: 0 }, // darkened world
-  { f: 1513, cInf: 0 },
-  { f: 1626, cInf: 0, focus: () => [63, 2.6, 48] }, // Darma relieved, callback close-up
-  { f: 1675, cInf: 8, focus: () => [64, 10, 45] }, // lighthouse medium
-  { f: 1725, cInf: 0, focus: () => [-14, 18, 6] }, // callback wide
-  { f: 1867, cInf: 10, focus: () => [42, 3, 16] }, // golden close
+  { f: 1513, cInf: 6, focus: () => [44, 2, 18] }, // Darma close-up in the ash (S8b)
+  { f: 1626, cInf: 8, focus: () => [58.5, 2, 51.5] }, // Darma pointing at Anak (S9a, cape)
+  { f: 1675, cInf: 8, focus: () => [59, 2, 47.5] }, // Darma + kid looking up (S9b)
+  { f: 1725, cInf: 4, focus: () => [-38, 4, 32] }, // Anak cone at keyframe height (S9c wide)
+  { f: 1867, cInf: 10, focus: () => [44, 2, 16] }, // golden close
   { f: 1946, dur: 40, cInf: 5, focus: () => [-8, 18, 5] },
 ];
 export const dofAt = (f: number) => {

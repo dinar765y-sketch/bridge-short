@@ -718,3 +718,219 @@ export const chainHD = () => ctex("chainHD", 256, 1024, (g) => {
   }
 });
 
+// ---------------- Krakatau rework HD painters (rulebook F-04/F-05/F-07, inventory T-01/T-03/T-09/T-10/T-15/T-24) ----------------
+// Scale rule (T-2, the repeat trap): the WORLD size of one canvas pixel is
+// (plane size / repeat) / canvas px — always compute it, never trust a magic
+// repeat number. Every function below states its canvas size and the tile
+// size at its intended repeat so the still test can verify it.
+/** "#rrggbb" -> "r,g,b" for blotch() (canvas fillStyle takes hex directly, blotch() wants a triplet) */
+const hx = (h: string) => { const n = parseInt(h.slice(1), 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; };
+
+/** Sea (T-10, F-04): base #1a5596 + 200 swell arcs (white, alpha 0.10-0.18,
+ *  30-120 px) + 50 glints #7ddfe8 (alpha 0.25) + depth blotches + foam flecks.
+ *  Canvas 1024 px; at repeat (6,6) on the 800 m plane a tile is 133 m, so
+ *  arcs 30-120 px = 3.9-15.6 m of swell and a glint is ~1-2 m. The shore foam
+ *  ring lives on its own mesh in krakatau/world.ts — a ring cannot survive
+ *  the repeat. Arcs/glints are wrap2-drawn so no tile seam shows. */
+export const seaHD = () => ctex("seaHD", 1024, 1024, (g, r) => {
+  const S = 1024;
+  g.fillStyle = "#1a5596"; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 40; i++) { // broad depth blotches
+    const x = r() * S, y = r() * S, rad = 60 + r() * 180, deep = r() < 0.5;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, deep ? "10,45,95" : "45,130,180", deep ? 0.35 : 0.28));
+  }
+  g.lineCap = "round";
+  for (let i = 0; i < 200; i++) { // swell arcs
+    const x = r() * S, y = r() * S, l = 30 + r() * 90, lw = 1.5 + r() * 2.5, a = 0.10 + r() * 0.08;
+    wrap2(S, S, x, y, l, (xx, yy) => {
+      g.strokeStyle = `rgba(235,245,255,${a})`; g.lineWidth = lw;
+      g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + l / 2, yy - 4 - r() * 6, xx + l, yy); g.stroke();
+    });
+  }
+  for (let i = 0; i < 50; i++) { // sun glints
+    const x = r() * S, y = r() * S, rx = 4 + r() * 10, ry = 1.5 + r() * 2;
+    wrap2(S, S, x, y, rx + 4, (xx, yy) => {
+      g.fillStyle = "rgba(125,223,232,0.25)";
+      g.beginPath(); g.ellipse(xx, yy, rx, ry, r() * 3, 0, TAU); g.fill();
+    });
+  }
+  for (let i = 0; i < 90; i++) { // foam flecks
+    g.fillStyle = "rgba(255,255,255,0.75)";
+    g.fillRect(r() * S, r() * S, 3 + r() * 7, 1.5 + r() * 1.5);
+  }
+});
+
+/** Fractal rock (T-15, F-05): big soft blotches + 800 speckle (2-4 px) +
+ *  30 dark cracks + grime + 12 vertical rubble streaks (lava-flow direction).
+ *  NO courses — stoneHD's ashlar read as ~7 m bricks on the cone (V-05).
+ *  Canvas 1024 px; at repeat (4,2) on the 55 m cone a tile is ~63 x 27.5 m,
+ *  so blotches 120-320 px = 7-20 m, speckle 2-4 px = 0.1-0.25 m, cracks
+ *  40-160 px = 2.5-10 m. Default palette = the F-02-darkened volcano rock
+ *  (Agen B volcanoTex), so the cone keeps its colour-lock across shots. */
+export const rockHD = (key = "rockHD", cols = ["#4a382e", "#3e2f28", "#54433a", "#33261f", "#453327"], base = "#241a14") => ctex(key, 1024, 1024, (g, r) => {
+  const S = 1024;
+  g.fillStyle = base; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 26; i++) { // big soft blotches: the fractal mass
+    const x = r() * S, y = r() * S, rad = 120 + r() * 200;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, hx(pick(r, cols)), 0.28));
+  }
+  for (let i = 0; i < 12; i++) { // vertical rubble / lava-flow streaks
+    const x = r() * S, w = 10 + r() * 26, y0 = r() * 300, h = 220 + r() * 500;
+    const gr = g.createLinearGradient(0, y0, 0, y0 + h);
+    gr.addColorStop(0, "rgba(25,15,10,0.5)"); gr.addColorStop(1, "rgba(25,15,10,0)");
+    g.fillStyle = gr; g.fillRect(x, y0, w, h);
+  }
+  for (let i = 0; i < 800; i++) { // speckle
+    g.fillStyle = r() < 0.6 ? "rgba(20,12,8,0.35)" : "rgba(255,240,220,0.20)";
+    g.beginPath(); g.arc(r() * S, r() * S, 1 + r() * 1.5, 0, TAU); g.fill();
+  }
+  g.strokeStyle = "rgba(20,12,8,0.5)"; g.lineWidth = 2; // 30 dark cracks
+  for (let i = 0; i < 30; i++) {
+    let x = r() * S, y = r() * S;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 60; y += 10 + r() * 40; g.lineTo(x, y); }
+    g.stroke();
+  }
+  for (let i = 0; i < 14; i++) { // grime blotches
+    const x = r() * S, y = r() * S, rad = 40 + r() * 130;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, "15,10,8", 0.12));
+  }
+});
+
+/** Real-size brick (T-01, F-05): canvas 1024 px = 2 m (512 px/m), brick
+ *  0.25 x 0.085 m (128 x ~43 px, 24 rows/tile), per-brick colour via
+ *  brickCol() (jit +-24% + 1/8 clinker + 1/10 pale), mortar #e9d3b4, top
+ *  bevel + bottom shade. Lifted from facadeHD's brick branch into a
+ *  standalone tile: repeat = size_m / 2 m (a 10 m wall -> repeat.y = 5).
+ *  First use is #6 Majapahit, NOT the Krakatau lighthouse — that tower is
+ *  white plaster (lightTex), not brick (see reconciliation.md). */
+export const brickHD = () => ctex("brickHD", 1024, 1024, (g, r) => {
+  const S = 1024, BW = 128, BH = S / 24; // 24 rows: brick 0.25 x 0.083 m (spec 0.085, 2% under)
+  g.fillStyle = "#e9d3b4"; g.fillRect(0, 0, S, S);
+  for (let y = 0, row = 0; y < S; y += BH, row++) {
+    for (let x = -(row % 2) * BW / 2; x < S; x += BW) {
+      const c = brickCol(r);
+      for (const ox of [0, -S, S]) { // seamless in x: redraw the edge-crossers wrapped
+        g.fillStyle = c; g.fillRect(x + ox + 1, y + 1, BW - 2, BH - 2);
+        g.fillStyle = "rgba(255,235,210,0.16)"; g.fillRect(x + ox + 3, y + 1, BW - 6, 3);
+        g.fillStyle = "rgba(70,30,20,0.14)"; g.fillRect(x + ox + 3, y + BH - 4, BW - 6, 3);
+      }
+    }
+  }
+  for (let i = 0; i < 9; i++) { // sparse soot / weathering blotches
+    const x = r() * S, y = r() * S, rad = 30 + r() * 70;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.3, "70,45,35", 0.13));
+  }
+});
+
+/** Beach sand (T-09): fine 1-2 px grains (2,000) + pebbles + shells +
+ *  3 footprints + soft tone blotches. Canvas 1024 px; at repeat (6,6) on the
+ *  116 m island disc a tile is ~19 m, so a grain is ~2-4 cm and a footprint
+ *  ~0.4 m. Same repeat + palette family as Agen B's sandTex, which it replaces. */
+export const sandHD = () => ctex("sandHD", 1024, 1024, (g, r) => {
+  const S = 1024;
+  g.fillStyle = "#d9c08a"; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 22; i++) {
+    const x = r() * S, y = r() * S, rad = 80 + r() * 220;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, r() < 0.5 ? "190,160,105" : "240,220,160", 0.3));
+  }
+  for (let i = 0; i < 2000; i++) { // fine grains
+    const s = 0.8 + r() * 1.2;
+    g.fillStyle = pick(r, ["#b89c68", "#e2cc96", "#8a744e", "#f2e2b0", "#a8895a"]);
+    g.beginPath(); g.ellipse(r() * S, r() * S, s, s * 0.7, r() * 3, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 60; i++) { // pebbles
+    g.fillStyle = pick(r, ["#b89c68", "#e2cc96", "#8a744e", "#f2e2b0", "#a8895a"]);
+    g.beginPath(); g.ellipse(r() * S, r() * S, 2 + r() * 3, 1.5 + r() * 2, r() * 3, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 14; i++) { // shells: pale dots with a dark rim
+    const x = r() * S, y = r() * S;
+    g.fillStyle = "#f6efdd"; g.beginPath(); g.arc(x, y, 3 + r() * 2, 0, TAU); g.fill();
+    g.strokeStyle = "rgba(120,95,60,0.5)"; g.lineWidth = 1; g.stroke();
+  }
+  for (let i = 0; i < 3; i++) { // footprints: paired dark ellipses
+    const x = r() * S, y = r() * S, a = r() * Math.PI;
+    for (const [dx, dy] of [[-9, 0], [9, 16]] as const) {
+      g.save(); g.translate(x + dx, y + dy); g.rotate(a);
+      g.fillStyle = "rgba(120,95,60,0.35)";
+      g.beginPath(); g.ellipse(0, 0, 7, 4, 0, 0, TAU); g.fill();
+      g.restore();
+    }
+  }
+});
+
+/** Volcanic ash ground (T-24): fine grey grains + thickness blotches
+ *  (deeper ash = darker) + small stones + footprints. Canvas 1024 px; at
+ *  repeat (4,4) on the 116 m beach disc a tile is 29 m, so a grain (1-2 px)
+ *  is ~3-6 cm and a footprint (~14 px) ~0.4 m. Used on the ash overlay disc
+ *  in krakatau/world.ts (shots 6-8 only — the beach is clean sand before). */
+export const ashHD = () => ctex("ashHD", 1024, 1024, (g, r) => {
+  const S = 1024;
+  g.fillStyle = "#8d867c"; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 16; i++) { // thickness blotches
+    const x = r() * S, y = r() * S, rad = 120 + r() * 200, dark = r() < 0.6;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, dark ? "110,103,94" : "168,158,144", dark ? 0.3 : 0.22));
+  }
+  for (let i = 0; i < 2000; i++) { // fine grains
+    g.fillStyle = pick(r, ["#b5ab9c", "#7a7268", "#9a9184", "#6e675e"]);
+    g.beginPath(); g.arc(r() * S, r() * S, 0.8 + r() * 1.2, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 30; i++) { // small stones in the ash
+    g.fillStyle = pick(r, ["#5a534c", "#8a8172", "#6e675e"]);
+    g.beginPath(); g.ellipse(r() * S, r() * S, 2 + r() * 4.5, 1.5 + r() * 3, r() * 3, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 5; i++) { // footprints
+    const x = r() * S, y = r() * S, a = r() * Math.PI;
+    for (const [dx, dy] of [[-8, 0], [8, 14]] as const) {
+      g.save(); g.translate(x + dx, y + dy); g.rotate(a);
+      g.fillStyle = "rgba(60,55,48,0.35)";
+      g.beginPath(); g.ellipse(0, 0, 7, 4, 0, 0, TAU); g.fill();
+      g.restore();
+    }
+  }
+});
+
+/** Smoke / ash plume (F-07): noise blotches in 3 ash tones + speckle, NOT
+ *  cloud lobes — cloudHD's smooth cumulus read as stacked balloons on the
+ *  plume (V-07). Canvas 512 px, one tile per ball (no repeat). Target: the
+ *  luminance range inside one puff is >= 20 levels (was ~3 flat). */
+export const smokeHD = (seed = 7, pal = { lit: "#a89880", mid: "#6e6258", shade: "#4a4048" }) => ctex(`smokeHD_${seed}_${pal.mid}`, 512, 512, (g) => {
+  const r = rng(seed * 7919 + 17); // own seed, like cloudHD
+  const S = 512;
+  g.fillStyle = pal.mid; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 40; i++) {
+    const x = r() * S, y = r() * S, rad = 40 + r() * 100;
+    const tone = hx(pick(r, [pal.lit, pal.mid, pal.shade]));
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.2, tone, 0.25 + r() * 0.25));
+  }
+  for (let i = 0; i < 600; i++) {
+    g.fillStyle = r() < 0.5 ? "rgba(20,16,12,0.25)" : "rgba(255,240,220,0.2)";
+    g.beginPath(); g.arc(r() * S, r() * S, 1 + r() * 2, 0, TAU); g.fill();
+  }
+});
+
+/** Thatch (T-03): 400 vertical straw strokes (20-60 px, alpha 0.3-0.6) +
+ *  horizontal binding bands every ~0.3 m + jagged straw ends at the bottom.
+ *  Canvas 512 px = 2 m (256 px/m), so bands sit every 77 px. Replaces Agen
+ *  B's local thatchTex (1,600 short 8-30 px strokes, no spec lengths). */
+export const thatchHD = () => ctex("thatchHD", 512, 512, (g, r) => {
+  const S = 512;
+  g.fillStyle = "#c9a35a"; g.fillRect(0, 0, S, S);
+  const straw = ["#b8924e", "#d6b268", "#a8843f", "#e0bd72", "#96703a"];
+  for (let i = 0; i < 400; i++) {
+    const x = r() * S, y = r() * S, l = 20 + r() * 40;
+    g.strokeStyle = pick(r, straw); g.globalAlpha = 0.3 + r() * 0.3; g.lineWidth = 1.5 + r() * 1.5;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + l); g.stroke();
+  }
+  g.globalAlpha = 1;
+  for (let y = 0; y < S; y += 77) { // binding bands every ~0.3 m
+    g.fillStyle = "rgba(90,65,30,0.35)"; g.fillRect(0, y, S, 5);
+    g.fillStyle = "rgba(255,235,190,0.25)"; g.fillRect(0, y + 5, S, 3);
+  }
+  g.fillStyle = "rgba(90,65,30,0.5)"; // jagged straw ends along the bottom edge
+  for (let x = 0; x < S; x += 14) {
+    const h = 6 + r() * 14;
+    g.beginPath(); g.moveTo(x, S); g.lineTo(x + 7, S - h); g.lineTo(x + 14, S); g.closePath(); g.fill();
+  }
+});
+

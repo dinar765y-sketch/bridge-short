@@ -27,13 +27,28 @@ const SCIENTIST = { ...townsfolk(0), hat: "cap" as const, cap: "#f5f0e6" }; // 1
  * Navy keeper's jacket, dark keeper's cap, moustache. He is the face of the
  * short: shot 1/3 close-ups use scale 1.5 at ~3.5 m (head + shoulders fill
  * the frame, face >= ~20% frame height) with exaggerated expressions —
- * nervous (worried, hook), shock (blast), relief (rebirth). */
+ * nervous (worried, hook), shock (blast), relief (rebirth).
+ * REWORK (Agen A, 3 Des — RULEBOOK FINAL §4.1): Darma ACTS in most shots —
+ * tending the lamp on the gallery, ringing the bell, helping a survivor up
+ * (and helping them STAND in S6b), listening, pointing at the red sky,
+ * pointing at the new cone, waving. S3a KEPT head-on (rulebook); S4b has
+ * NO people (cutaway kept); shot 9 is the CAPE version (no telescope).
+ * Every case below branches on `t` (seconds) at the sub-shot cut times, so
+ * each camera angle gets its own pose/position (the cast is per-frame, and
+ * the branch times ARE the camera cuts). No back view exists in the kit
+ * (billboards always face the camera); "looking up / at the volcano" is
+ * headTilt + wave (raised arm) + position, never a faked API. FOLK[0..5]
+ * are 6 DISTINCT palettes (townsfolk(v): 6 coats + 4 skins + bonnet/tophat)
+ * — shot 6 fields 9 figures / 8 distinct outfits (F-11). */
 const DARMA: Outfit = {
   jacket: "#2e4a6b", pants: "#3b3f52", boots: "#4a3426",
   hat: "cap", cap: "#1e3a5f", moustache: "#3a2a1a", skin: "#f5c9a0",
 };
 /** Darma's post: lighthouse base on the rocky cape (66, 0, 44). */
 const DARMA_POS: [number, number, number] = [63, 0, 48];
+/** Darma ON the lamp gallery (gallery top y ~14.95, disc r 3.0 about (66, 44)):
+ * shots 1b/2a — he tends the lamp from the gallery edge, sea side. */
+const DARMA_GALLERY: [number, number, number] = [64.5, 14.9, 46.3];
 const tier = (d: number): [number, number, number] =>
   d < 3.2 ? [1800, 3000, 3.0] : d < 6.5 ? [1080, 1800, 1.8] : d < 16 ? [480, 800, 0.8] : [240, 400, 0.4];
 const seedOf = (i: number) => ((i * 5 + 3) % 7) + 1;
@@ -65,71 +80,178 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
     blob(out, x, y, z, scale);
   };
   switch (id) {
-    case 1: { // hook: Darma looks up as the noon sky blackens; fishermen behind him
-      // close-up beat (camera ~3.5 m, scale 1.5): worried face fills the frame
-      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "nervous", headTilt: -0.25 }, 1.5);
-      put({ i: 12, o: FISHER[0], okey: "f0" }, 44, 0, 18, { mode: "stand", expr: "nervous", headTilt: -0.25 });
-      put({ i: 13, o: FISHER[2], okey: "f2" }, 38, 0, 24, { mode: "stand", expr: "nervous", headTilt: -0.25 });
-      put({ i: 14, o: KID, okey: "kid" }, 47, 0, 22, { mode: "stand", expr: "nervous", headTilt: -0.2 }, 0.72);
+    case 1: { // hook: three DIFFERENT setups — close-up (t<2.3) / on the gallery
+      // tending the lamp (2.3-4.6) / wide (t>=4.6). Darma looks up as the noon sky blackens.
+      if (t < 2.3) {
+        // close-up beat (camera ~3.5 m, scale 1.5): worried face fills the frame
+        put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "nervous", headTilt: -0.25 }, 1.5);
+        put({ i: 12, o: FISHER[0], okey: "f0" }, 44, 0, 18, { mode: "stand", expr: "nervous", headTilt: -0.25 });
+        put({ i: 13, o: FISHER[2], okey: "f2" }, 38, 0, 24, { mode: "stand", expr: "nervous", headTilt: -0.25 });
+        put({ i: 14, o: KID, okey: "kid" }, 47, 0, 22, { mode: "stand", expr: "nervous", headTilt: -0.2 }, 0.72);
+      } else if (t < 4.6) {
+        // S1b: Darma ON THE GALLERY, arm raised to the lamp (sea-side medium)
+        put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_GALLERY, { mode: "stand", expr: "nervous", headTilt: -0.2, wave: 0.9 }, 1.5);
+      } else {
+        // S1c wide: Darma back at his post, small (this is the wide)
+        put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "nervous", headTilt: -0.25 });
+        put({ i: 12, o: FISHER[0], okey: "f0" }, 44, 0, 18, { mode: "stand", expr: "nervous", headTilt: -0.25 });
+        put({ i: 13, o: FISHER[2], okey: "f2" }, 38, 0, 24, { mode: "stand", expr: "nervous", headTilt: -0.25 });
+        put({ i: 14, o: KID, okey: "kid" }, 47, 0, 22, { mode: "stand", expr: "nervous", headTilt: -0.2 }, 0.72);
+      }
       break;
     }
     case 2: { // May 1883: smoke rises, ships depend on Darma's lamp — he will not leave
-      put({ i: 21, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "nervous", headTilt: -0.2 });
-      put({ i: 22, o: FISHER[0], okey: "f0" }, 42, 0, 14, { mode: "stand", expr: "neutral", headTilt: -0.2 });
-      put({ i: 23, o: FOLK[3], okey: "f3" }, 48, 0, 10, { mode: "stand", expr: "stern", headTilt: -0.2 });
-      put({ i: 24, o: FOLK[4], okey: "f4" }, 36, 0, 18, { mode: "stand", expr: "nervous", headTilt: -0.2 });
-      break;
-    }
-    case 3: { // 26-27 Aug: explosions, ash column, Darma shields his face (close-up)
-      put({ i: 31, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "shock", headTilt: -0.3 }, 1.5);
-      put({ i: 32, o: FOLK[2], okey: "f2" }, 44, 0, 16, { mode: "stand", expr: "shock" });
-      put({ i: 33, o: FOLK[5], okey: "f5" }, 38, 0, 22, { mode: "stand", expr: "shock" });
-      for (let n = 0; n < 3; n++) {
-        const u = q(((t * 0.5 + n * 0.33) % 1), 30);
-        out.fx.push({ key: `puff${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: 30 + n * 10, y: 2.5, z: 26, w: 3.5, h: 3.5, soft: true });
+      if (t < 11.033) {
+        // S2a: Darma ON THE GALLERY again, but a DIFFERENT setup from S1b —
+        // low angle from the land side, looking up at him and the lamp
+        put({ i: 21, o: DARMA, okey: "darma" }, ...DARMA_GALLERY, { mode: "stand", expr: "nervous", headTilt: -0.2, wave: 0.9 }, 1.5);
+      } else {
+        // S2b: Darma on the cape, arm raised toward the smoking volcano;
+        // fishermen on the beach below (medium-wide, volcano behind)
+        put({ i: 21, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "nervous", headTilt: -0.2, wave: 0.8 }, 1.2);
+        put({ i: 22, o: FISHER[0], okey: "f0" }, 42, 0, 14, { mode: "stand", expr: "neutral", headTilt: -0.2 });
+        put({ i: 23, o: FOLK[3], okey: "f3" }, 48, 0, 10, { mode: "stand", expr: "stern", headTilt: -0.2 });
+        put({ i: 24, o: FOLK[4], okey: "f4" }, 36, 0, 18, { mode: "stand", expr: "nervous", headTilt: -0.2 });
       }
       break;
     }
-    case 4: break; // the biggest blast + magma cutaway: no people in frame, the volcano alone
+    case 3: { // 26-27 Aug: explosions, ash column
+      if (t < 18.067) {
+        // S3a KEPT AS-IS per rulebook §4.1: head-on close-up, Darma shielding
+        // his face (shock, arm up); the golden ash light + expression make it
+        // a different setup from S1a — NO 3/4 redesign, NO foreground puffs.
+        put({ i: 31, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "shock", headTilt: -0.3, wave: 0.7 }, 1.5);
+      } else {
+        // S3b: Darma is DOWN ON THE BEACH with the fleeing villagers now
+        // (he left the lighthouse to warn them); the eruption towers behind
+        put({ i: 31, o: DARMA, okey: "darma" }, 45, 0, 30, { mode: "stand", expr: "shock", headTilt: -0.2, wave: 0.6 }, 1.2);
+        const VILL: [number, number][] = [[42, 20], [38, 24], [46, 16], [40, 26]];
+        for (let i = 0; i < 4; i++) {
+          const [vx, vz0] = VILL[i];
+          const z = vz0 - (((t - 18.067) * 1.1 + i * 2.5) % 8);
+          put({ i: 32 + i, o: FOLK[(i * 2 + 1) % 6], okey: `f${(i * 2 + 1) % 6}` },
+            vx, 0, z,
+            { mode: "stroll", phase: q(((t * 1.1 + i * 0.31) % 1), 120), expr: "shock" });
+        }
+        for (let n = 0; n < 3; n++) {
+          const u = q(((t * 0.5 + n * 0.33) % 1), 30);
+          out.fx.push({ key: `puff${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: 30 + n * 10, y: 2.5, z: 26, w: 3.5, h: 3.5, soft: true });
+        }
+      }
+      break;
+    }
+    case 4: {
+      // the biggest blast + magma cutaway. KEPT AS-IS per rulebook §4.1:
+      // S4a aerial + S4b cutaway at ~171 m, NO people in either — the
+      // volcano / magma chamber is the subject (the earlier plan to put
+      // Darma in the S4b foreground is WITHDRAWN with the camera revert).
+      break;
+    }
     case 5: { // tsunami: Darma rings the warning bell (raised arm); villagers flee inland
-      put({ i: 51, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "shock", wave: 0.8 }, 1.2);
-      for (let i = 0; i < 4; i++) {
-        const z = 26 - ((t - 27.03) * 1.1 + i * 4.5) % 16;
-        put({ i: 50 + i, o: FOLK[i % 6], okey: `f${i % 6}` },
-          34 + i * 4.5 + (hh(i) - 0.5), 0, z,
-          { mode: "stroll", phase: q(((t * 1.1 + i * 0.31) % 1), 120), expr: "shock" });
+      if (t < 30.133) {
+        // S5a: the wave shot — Darma is behind the camera (sea side), kept for continuity
+        put({ i: 51, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "shock", wave: 0.8 }, 1.2);
+        for (let i = 0; i < 4; i++) {
+          const z = 26 - ((t - 27.03) * 1.1 + i * 4.5) % 16;
+          put({ i: 50 + i, o: FOLK[i % 6], okey: `f${i % 6}` },
+            34 + i * 4.5 + (hh(i) - 0.5), 0, z,
+            { mode: "stroll", phase: q(((t * 1.1 + i * 0.31) % 1), 120), expr: "shock" });
+        }
+      } else {
+        // S5b: Darma BIG at the bell (scale 1.35, ~27% of frame), arm up to
+        // the bell rope; villagers fleeing just behind him by the lighthouse
+        put({ i: 51, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "shock", wave: 0.9 }, 1.35);
+        put({ i: 52, o: FOLK[1], okey: "f1" }, 61, 0, 51, { mode: "stroll", phase: q(((t * 1.1) % 1), 120), expr: "shock" });
+        put({ i: 53, o: FOLK[3], okey: "f3" }, 60, 0, 53, { mode: "stroll", phase: q(((t * 1.1 + 0.31) % 1), 120), expr: "shock" });
       }
       break;
     }
-    case 6: { // aftermath: survivors huddled on the grey beach, Darma stares out (medium)
-      put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "dazed", headTilt: -0.15 });
-      put({ i: 62, o: FOLK[2], okey: "f2" }, 42, 0, 16, { mode: "stand", expr: "dazed" });
-      put({ i: 63, o: FOLK[4], okey: "f4" }, 47, 0, 20, { mode: "stand", expr: "dazed" });
-      put({ i: 64, o: KID, okey: "kid" }, 44, 0, 22, { mode: "stand", expr: "nervous" }, 0.72);
+    case 6: { // aftermath: grey beach, survivors, debris
+      if (t < 36.333) {
+        // S6a: Darma HELPS a seated survivor up — arm stretched toward them
+        // (their right, screen-right); 5 more survivors huddle behind
+        // (F-11: 9 figures, 8 distinct outfits — 6 FOLK palettes + KID + Darma)
+        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6 }, 1.2);
+        put({ i: 62, o: FOLK[2], okey: "f2" }, 39, 0, 21.2, { mode: "sit", expr: "pained" });
+        put({ i: 64, o: KID, okey: "kid" }, 41, 0, 26, { mode: "stand", expr: "nervous" }, 0.72);
+        put({ i: 65, o: FOLK[0], okey: "f0" }, 38.5, 0, 22, { mode: "stand", expr: "dazed", headTilt: -0.15 });
+        put({ i: 66, o: FOLK[1], okey: "f1" }, 41.5, 0, 21, { mode: "stand", expr: "nervous", headTilt: -0.15 });
+        put({ i: 67, o: FOLK[3], okey: "f3" }, 38, 0, 26, { mode: "stand", expr: "dazed", headTilt: -0.15 });
+        put({ i: 68, o: FOLK[4], okey: "f4" }, 41.5, 0, 25, { mode: "stand", expr: "pained", headTilt: -0.15 });
+        put({ i: 69, o: FOLK[5], okey: "f5" }, 40.5, 0, 28, { mode: "stand", expr: "dazed", headTilt: -0.15 });
+      } else {
+        // S6b CLOSE-UP (rulebook §4.1 — same beach, NO cut to a wide):
+        // the survivor is UP NOW, standing with Darma's support (sit -> stand
+        // across the cut = the helping WORKED); a second helper steadies them.
+        // No water-sharing: no cup/jug prop exists in the kit or the world
+        // (see shot-spec.md §6) — the implemented verb is MENOLONG (helping
+        // the injured up), the rulebook's first S6b alternative.
+        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6 }, 1.2);
+        put({ i: 62, o: FOLK[2], okey: "f2" }, 39, 0, 21.2, { mode: "stand", expr: "pained", headTilt: -0.15 });
+        put({ i: 63, o: FOLK[4], okey: "f4" }, 41, 0, 22, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.5 });
+        put({ i: 64, o: KID, okey: "kid" }, 41, 0, 26, { mode: "stand", expr: "nervous" }, 0.72);
+      }
       break;
     }
-    case 7: { // the sound heard 4,800 km away: scientist + villager listening
-      // the expanding rings themselves are 3D geometry in world.ts now (top-down
-      // aerial needs real rings on the sea, not camera-facing billboards)
-      put({ i: 71, o: SCIENTIST, okey: "sci" }, 42, 0, 16, { mode: "stand", expr: "neutral", headTilt: -0.15 });
-      put({ i: 72, o: FOLK[3], okey: "f3" }, 48, 0, 20, { mode: "stand", expr: "shock", headTilt: -0.2 });
+    case 7: { // the sound heard 4,800 km away
+      // S7a (top-down, t<43.067): the expanding rings themselves are 3D
+      // geometry in world.ts (a top-down aerial needs real rings on the sea,
+      // not camera-facing billboards); the two listeners are tiny specks here
+      if (t < 43.067) {
+        put({ i: 71, o: SCIENTIST, okey: "sci" }, 42, 0, 16, { mode: "stand", expr: "neutral", headTilt: -0.15 });
+        put({ i: 72, o: FOLK[3], okey: "f3" }, 48, 0, 20, { mode: "stand", expr: "shock", headTilt: -0.2 });
+      } else {
+        // S7b: close-medium, scientist + villager LISTENING on the shore —
+        // heads tilted up, the glowing rings crossing the sea behind them
+        put({ i: 71, o: SCIENTIST, okey: "sci" }, 47, 0, 29, { mode: "stand", expr: "neutral", headTilt: -0.25 }, 1.3);
+        put({ i: 72, o: FOLK[3], okey: "f3" }, 43, 0, 31, { mode: "stand", expr: "shock", headTilt: -0.2 }, 1.2);
+      }
       break;
     }
-    case 8: // the darkened world: dazed onlookers under a red sun, ash falling
-      put({ i: 81, o: DARMA, okey: "darma" }, 44, 0, 18, { mode: "stand", expr: "dazed" });
-      put({ i: 82, o: FOLK[1], okey: "f1" }, 38, 0, 22, { mode: "stand", expr: "dazed" });
+    case 8: { // the darkened world: dazed onlookers under a red sun, ash falling
+      if (t < 50.433) {
+        // S8a: Darma + villagers at the cape, looking up at the dim red sun
+        put({ i: 81, o: DARMA, okey: "darma" }, 60, 0, 50, { mode: "stand", expr: "dazed", headTilt: -0.25 }, 1.2);
+        put({ i: 82, o: FOLK[1], okey: "f1" }, 61, 0, 51, { mode: "stand", expr: "dazed", headTilt: -0.2 });
+        put({ i: 83, o: FOLK[4], okey: "f4" }, 59, 0, 52, { mode: "stand", expr: "dazed", headTilt: -0.2 });
+      } else {
+        // S8b MEDIUM JALAN DESA (rulebook §4.1): Darma + warga MENUNJUK
+        // langit merah — arm raised toward the red sun (camera-relative,
+        // golden az=6/el=7: the sun sits ~(+0.39,+0.27) in this frame).
+        // "Menatap" alone is NOT an action (R3); the verb is MENUNJUK.
+        put({ i: 81, o: DARMA, okey: "darma" }, 44, 0, 18, { mode: "stand", expr: "shock", headTilt: -0.3, wave: 0.7 }, 1.2);
+        put({ i: 82, o: FOLK[1], okey: "f1" }, 45, 0, 19, { mode: "stand", expr: "dazed", headTilt: -0.25 });
+        put({ i: 83, o: FOLK[4], okey: "f4" }, 47, 0, 16, { mode: "stand", expr: "dazed", headTilt: -0.2 });
+      }
       break;
-    case 9: { // 1927: a new cone rises from the sea — Darma relieved, same framing as shot 1
-      put({ i: 91, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "relief", headTilt: -0.2 }, 1.5);
-      put({ i: 92, o: FISHER[0], okey: "f0" }, 40, 0, 12, { mode: "stand", expr: "smile", headTilt: -0.2 });
-      put({ i: 93, o: FISHER[1], okey: "f1" }, 46, 0, 16, { mode: "stand", expr: "grin", headTilt: -0.2 });
-      put({ i: 94, o: KID, okey: "kid" }, 43, 0, 18, { mode: "stand", expr: "laugh", headTilt: -0.2 }, 0.72);
+    }
+    case 9: { // 1927: a new cone rises from the sea — Darma relieved.
+      // GANTI TOTAL per rulebook §4.1: DARI ATAS TANJUNG (never the shot-1
+      // cameras) — low-angle Darma pointing (t<55.833) / medium Darma + KID
+      // looking up (t<57.5) / wide from the cape (t>=57.5). The telescope
+      // is NOT the shot-9 action. The cone GROWS 0->1 during the shot
+      // (anakAt): S9a it is a 0-1.4 m bump on the sandbar, S9b 1.4-3.9 m,
+      // S9c 3.9-11 m — the growth IS the story; see shot-spec.md §9.
+      if (t < 55.833) {
+        // S9a: low-angle, Darma on the cape pointing NW at the emerging cone
+        // (his raised arm, screen-right, points at the cone on the horizon)
+        put({ i: 91, o: DARMA, okey: "darma" }, 58.5, 0, 51.5, { mode: "stand", expr: "relief", headTilt: -0.2, wave: 0.7 }, 1.2);
+      } else if (t < 57.5) {
+        // S9b: medium, Darma + the kid looking up together toward the cone
+        put({ i: 91, o: DARMA, okey: "darma" }, 60, 0, 48, { mode: "stand", expr: "relief", headTilt: -0.25, wave: 0.5 }, 1.2);
+        put({ i: 92, o: KID, okey: "kid" }, 57, 0, 47, { mode: "stand", expr: "laugh", headTilt: -0.25 }, 0.72);
+      } else {
+        // S9c: wide from the cape — Darma back at his post, small; the wide
+        // is about the three landmarks (lighthouse + Anak + old cone)
+        put({ i: 91, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "relief", headTilt: -0.2 });
+      }
       break;
     }
     case 10: { // golden close: waving kid + fishermen + the keeper, smiling (CTA beat, no text)
+      // REWORK: Darma waves too now (he stands by the kid, arm raised)
       put({ i: 101, o: KID, okey: "kid" }, 43, 0, 15, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
       put({ i: 102, o: FISHER[2], okey: "f2" }, 38, 0, 18, { mode: "stand", expr: "smile" });
-      put({ i: 103, o: DARMA, okey: "darma" }, 48, 0, 17, { mode: "stand", expr: "relief" });
+      put({ i: 103, o: DARMA, okey: "darma" }, 46, 0, 16.5, { mode: "stand", expr: "relief", wave: 0.6 + 0.4 * Math.sin(t * 8) }, 1.2);
       break;
     }
     default: break;
