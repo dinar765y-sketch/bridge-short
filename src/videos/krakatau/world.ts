@@ -1,6 +1,10 @@
 // Krakatau in the Sunda Strait as one three.js scene: sky, sea, the volcanic
 // island (cone + crater + lava + ash plume), a beach village with canoes, the
-// tsunami sea, and the small new cone Anak Krakatau rising in shots 9-10.
+// tsunami sea, the small new cone Anak Krakatau rising in shots 9-10 — and,
+// new in v3: the lighthouse on the rocky cape (66, 0, 44) with Pak Darma's
+// post, the magma cutaway (shot 4: the mountain split open, glowing magma
+// chamber as the mountain's own inside — diagram = the world, NO board),
+// 3D sound rings on the sea (shot 7), falling ash + sulphur veil (shot 8).
 // update(id, f, camera) poses everything for shot `id` at frame f (pure function).
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -41,6 +45,28 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
 // ash sky stops for the eruption shots (3-8): grey-brown, darkening the world
 const ASH_SKY = ["#6e6258", "#7d6f60", "#8a7a68", "#6a5a58", "#4a4048"];
 
+// magma cutaway texture: dark crust at the top, glowing orange chamber below
+// (canvas top = cone top; v maps 0..1 over the trapezoid height)
+const magmaTex = () => ctex("magmaCut", 256, 512, (g) => {
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, "#2a1a12"); grad.addColorStop(0.14, "#4a2010");
+  grad.addColorStop(0.3, "#8a2f0e"); grad.addColorStop(0.55, "#ff6a1a");
+  grad.addColorStop(0.8, "#ffb03a"); grad.addColorStop(1, "#ffd23e");
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 512);
+  const chamber = g.createRadialGradient(128, 420, 10, 128, 420, 110);
+  chamber.addColorStop(0, "rgba(255, 240, 150, 0.95)"); chamber.addColorStop(0.5, "rgba(255, 140, 40, 0.7)");
+  chamber.addColorStop(1, "rgba(255, 106, 26, 0)");
+  g.fillStyle = chamber; g.fillRect(0, 300, 256, 212);
+  // dark crust cracks near the top (thin, short — thick bars read as debris)
+  g.strokeStyle = "rgba(30, 16, 10, 0.85)"; g.lineWidth = 3;
+  for (const [x0, y0, x1, y1] of [[60, 20, 95, 60], [195, 15, 160, 70], [120, 40, 128, 95], [75, 85, 105, 115]] as const) {
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  }
+});
+
+/** azimuth (atan2(x, z)) the shot-4 cutaway camera looks from — the cut plane faces it */
+const CUT_AZ = 0.52;
+
 type Mats = Record<string, THREE.Material>;
 
 export class KrakatauWorld {
@@ -61,6 +87,15 @@ export class KrakatauWorld {
   private plumeMat: THREE.MeshBasicMaterial;
   private plumeBalls: THREE.Mesh[] = [];
   private anak = new THREE.Group();
+  private lighthouse = new THREE.Group();
+  private beamPivot = new THREE.Group();
+  private lampHalo: THREE.Sprite;
+  private cutaway = new THREE.Group();
+  private rings: THREE.Mesh[] = [];
+  private ashfall: THREE.Mesh[] = [];
+  private ashSeeds: [number, number, number][] = [];
+  private veil: THREE.Mesh;
+  private tmpC1 = new THREE.Color(); private tmpC2 = new THREE.Color();
   private sea: THREE.Mesh;
   private seaBase: Float32Array;
   private seaDirty = false;
@@ -118,6 +153,10 @@ export class KrakatauWorld {
     M.thatch = lam("thatchKrak", () => ({ map: stoneHD("thatchKrak", ["#c9a35a", "#b8924e", "#d6b268", "#a8843f"], "#7d6234") }));
     M.wall = lam("wallKrak", () => ({ color: "#e8ddc4" }));
     M.anakRock = lam("anakKrak", () => ({ map: stoneHD("anakKrak", ["#4a3a34", "#41332e", "#57463e", "#332826"], "#241c18") }));
+    M.lightWhite = lam("lightWhiteKrak", () => ({ color: "#f2ede2" }));
+    M.lightRed = lam("lightRedKrak", () => ({ color: "#b03a2e" }));
+    // back half of the cone for the cutaway: seen from inside through the opening
+    M.rockCut = lam("rockCutKrak", () => ({ map: stoneHD("rockCutKrak", ["#5a4a42", "#4c3e38", "#6b584e", "#3e3430"], "#2e2622"), side: THREE.DoubleSide }));
     for (const [m, r] of [[M.sand, 8]] as const) {
       const mm = m as THREE.MeshLambertMaterial;
       if (mm.map) { mm.map.wrapS = mm.map.wrapT = THREE.RepeatWrapping; mm.map.repeat.set(r, r); }
@@ -164,7 +203,9 @@ export class KrakatauWorld {
     }
     R.add(this.plume);
 
-    // ---- Anak Krakatau: small new cone in the sea at (28, -20), grows in shot 9 ----
+    // ---- Anak Krakatau: small new cone in the sea west of the island, grows in shot 9 ----
+    // Placed at (-38, 32): clear of the old cone from the shot-1/9 callback wide
+    // (v3 probe: the old (28, -20) spot sat behind the cone from that camera).
     const anakCone = new THREE.Mesh(new THREE.ConeGeometry(9, 11, 20), M.anakRock);
     anakCone.position.y = 5.5; anakCone.castShadow = true; this.anak.add(anakCone);
     const anakRim = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.7, 8, 16), M.rockDark);
@@ -173,8 +214,94 @@ export class KrakatauWorld {
     anakLava.rotation.x = -Math.PI / 2; anakLava.position.y = 11.1; this.anak.add(anakLava);
     const anakSand = new THREE.Mesh(new THREE.CylinderGeometry(12, 14, 1.5, 20), M.sand);
     anakSand.position.y = 0.4; this.anak.add(anakSand);
-    this.anak.position.set(28, -0.6, -20);
+    this.anak.position.set(-38, -0.6, 32);
     R.add(this.anak);
+
+    // ---- lighthouse on the rocky cape at (66, 0, 44) — Pak Darma's post ----
+    // (white tower + red band, gallery + lamp room with a glowing lamp, rotating
+    // beam; the lamp stays lit through the night shots — the story's anchor)
+    const LH: [number, number, number] = [66, 0, 44];
+    for (const [dx, dz, r, h] of [[-3.5, 2.5, 4, 3], [3, 3, 3.2, 2.4], [0.5, -3.5, 3.6, 2.8]] as const) {
+      const rock = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), M.rockDark);
+      rock.position.set(dx, h / 2 - 0.4, dz); rock.castShadow = true; this.lighthouse.add(rock);
+    }
+    const mound = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.2, 2, 16), M.rockDark);
+    mound.position.y = 1; mound.castShadow = true; this.lighthouse.add(mound);
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.9, 12.5, 16), M.lightWhite);
+    tower.position.y = 8.25; tower.castShadow = true; this.lighthouse.add(tower);
+    // red band: must clear the tapering tower (r ~2.54 at y 6.9, ~2.38 at y 9.1)
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(2.65, 2.75, 2.2, 16), M.lightRed);
+    band.position.y = 8; band.castShadow = true; this.lighthouse.add(band);
+    const gallery = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 0.5, 16), M.rockDark);
+    gallery.position.y = 14.7; gallery.castShadow = true; this.lighthouse.add(gallery);
+    const lampRoom = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 2.4, 12),
+      new THREE.MeshBasicMaterial({ color: "#ffe9a8", transparent: true, opacity: 0.9 }));
+    lampRoom.position.y = 16.1; this.lighthouse.add(lampRoom);
+    const lampCore = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 10),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(4.0, 3.0, 1.2) }));
+    lampCore.position.y = 16.1; this.lighthouse.add(lampCore);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.6, 12), M.rockDark);
+    roof.position.y = 18.1; roof.castShadow = true; this.lighthouse.add(roof);
+    this.lampHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color: new THREE.Color(1.0, 0.85, 0.5), fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
+    this.lampHalo.position.y = 16.1; this.lampHalo.scale.setScalar(14); this.lampHalo.layers.set(NOINK);
+    this.lighthouse.add(this.lampHalo);
+    // rotating beam: cone with its apex at the lamp, sweeping the strait.
+    // Kept thin and faint (v3 probe: a fat bright cone read as a pale blob
+    // plastered on the volcano in the wide shots) and hidden from far cameras
+    // (see update(): only within 100 m of the lamp).
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(6, 46, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color: "#ffe9a8", transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    beam.rotation.z = Math.PI / 2; beam.position.x = 23; beam.layers.set(NOINK);
+    this.beamPivot.position.y = 16.1; this.beamPivot.add(beam); this.lighthouse.add(this.beamPivot);
+    this.lighthouse.position.set(...LH);
+    R.add(this.lighthouse);
+
+    // ---- magma cutaway (shot 4, second angle): the mountain split open ----
+    // Back half of the cone (open side faces the S4b camera at azimuth CUT_AZ)
+    // + a trapezoid magma cross-section (the mountain's own glowing inside) +
+    // a flattened magma chamber at its foot. NO board, NO paper diagram —
+    // the cut IS the world (QA-PISA-V2 shot-8 lesson: a board at the frame
+    // edge reads as a defect, not a diagram).
+    const halfCone = new THREE.Mesh(new THREE.CylinderGeometry(8, 40, 55, 32, 1, true, 2.09, Math.PI), M.rockCut);
+    halfCone.position.y = 27.5; halfCone.castShadow = true; this.cutaway.add(halfCone);
+    const trap = new THREE.Shape();
+    trap.moveTo(-38, 0); trap.lineTo(38, 0); trap.lineTo(8, 53); trap.lineTo(-8, 53); trap.closePath();
+    const trapGeo = new THREE.ShapeGeometry(trap);
+    { // ShapeGeometry UVs follow XY coords — remap to 0..1 so the texture fits
+      const posA = trapGeo.attributes.position as THREE.BufferAttribute;
+      const uvA = trapGeo.attributes.uv as THREE.BufferAttribute;
+      for (let i = 0; i < posA.count; i++) uvA.setXY(i, (posA.getX(i) + 38) / 76, posA.getY(i) / 53);
+    }
+    const magma = new THREE.Mesh(trapGeo, new THREE.MeshBasicMaterial({ map: magmaTex(), side: THREE.DoubleSide }));
+    magma.rotation.y = CUT_AZ; this.cutaway.add(magma);
+    const chamber = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.7, 0.2) }));
+    chamber.position.y = 9; chamber.scale.set(1, 0.5, 1); this.cutaway.add(chamber);
+    this.cutaway.visible = false;
+    R.add(this.cutaway);
+
+    // ---- sound rings (shot 7): glowing rings expanding on the sea, to the horizon ----
+    // Thin (3% of radius) and saturated orange — the v3 probe's fat beige bands
+    // read as sandbars, not sound.
+    for (let n = 0; n < 4; n++) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.97, 1.0, 64),
+        new THREE.MeshBasicMaterial({ color: "#ff9a2a", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.4; ring.visible = false; ring.layers.set(NOINK);
+      this.rings.push(ring); R.add(ring);
+    }
+
+    // ---- falling ash (shots 6 + 8) + sulphur veil over the dim sun (shot 8) ----
+    const ashMat = new THREE.MeshBasicMaterial({ color: "#3a3230", transparent: true, opacity: 0.75 });
+    for (let i = 0; i < 48; i++) {
+      const sx = ((i * 37.7) % 160) - 80, sz = ((i * 61.3) % 160) - 80, sd = ((i * 13.1) % 90) / 90;
+      this.ashSeeds.push([sx, sz, sd]);
+      const flake = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 5), ashMat);
+      flake.visible = false; this.ashfall.push(flake); R.add(flake);
+    }
+    this.veil = new THREE.Mesh(new THREE.PlaneGeometry(760, 760),
+      new THREE.MeshBasicMaterial({ color: "#8a6a35", transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    this.veil.rotation.x = -Math.PI / 2; this.veil.position.y = 150; this.veil.visible = false; this.veil.layers.set(NOINK);
+    R.add(this.veil);
 
     // ---- beach village: 7 houses (wall box + thatch prism roof) on the +z shore ----
     const houseSpots: [number, number, number][] = [
@@ -244,8 +371,10 @@ export class KrakatauWorld {
     cam.layers.enable(NOINK);
     // ---- light rig: camera-relative sun frozen per shot, two-tone uniforms, shadow fit ----
     const K = LOOK[s.light], sunDir = this.shotSun(id, s, L);
-    this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI;
-    this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI;
+    // `dim` carries the light arc's dark beats (collapse gloom, dim red sun)
+    const dim = s.dim ?? 1;
+    this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI * dim;
+    this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI * dim;
     const Rr = THREE.MathUtils.clamp(dist * 1.15 + 7, 12, 95);
     this.sun.position.copy(focus).addScaledVector(sunDir, 220); this.sun.target.position.copy(focus);
     const sc = this.sun.shadow.camera;
@@ -257,29 +386,37 @@ export class KrakatauWorld {
     CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
     // ---- sky, fog, sun disc + halo, clouds ----
-    // eruption shots 3-8 get the ash sky (grey-brown) instead of the preset sky
-    const ashShot = id >= 3 && id <= 8;
+    // the ash sky blends in by ashAt(t) on `ash` shots (grey May smoke, the
+    // darkened world) and clears again as ashAt falls in shot 9; shot 1
+    // darkens only halfway (the noon sky blackening is the hook itself)
+    const ashK = s.ash ? ashAt(t) : id === 1 ? ashAt(t) * 0.5 : 0;
     const su = this.skyMat.uniforms;
-    const stops = ashShot ? ASH_SKY : K.sky.c;
-    stops.forEach((h, i) => untone(h, su["c" + i].value));
+    K.sky.c.forEach((h, i) => {
+      this.tmpC1.set(h); this.tmpC2.set(ASH_SKY[i]); this.tmpC1.lerp(this.tmpC2, ashK);
+      untone("#" + this.tmpC1.getHexString(), su["c" + i].value);
+    });
     const e = K.sky.e.map((deg) => THREE.MathUtils.degToRad(deg));
     su.e.value.set(e[1], e[2], e[3], e[4]);
     this.sky.position.copy(cam.position);
-    if (ashShot) { untone("#8a7a68", this.fog.color); this.fog.near = 40; this.fog.far = 320; }
-    else { untone(L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar; }
+    if (ashK > 0.02) {
+      this.tmpC1.set("#8a7a68"); this.tmpC2.set(L.fog); this.tmpC1.lerp(this.tmpC2, 1 - ashK);
+      untone("#" + this.tmpC1.getHexString(), this.fog.color);
+      this.fog.near = L.fogNear + (40 - L.fogNear) * ashK; this.fog.far = L.fogFar + (320 - L.fogFar) * ashK;
+    } else { untone(L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar; }
     scene.fog = this.fog; scene.background = null;
     const showSun = s.light === "golden";
+    const ashSun = ashK > 0.5; // dim red sun once the ash curtain is thick (shot 8)
     this.sunDisc.visible = this.sunHalo.visible = showSun;
     if (showSun) {
       this.sunDisc.position.copy(cam.position).addScaledVector(sunDir, 900);
-      this.sunDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(ashShot ? 1.1 : 1.7)));
-      (this.sunDisc.material as THREE.SpriteMaterial).color.set(ashShot ? "#ff5a2a" : "#ffffff").multiplyScalar(ashShot ? 2.0 : 1.0);
+      this.sunDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(ashSun ? 1.1 : 1.7)));
+      (this.sunDisc.material as THREE.SpriteMaterial).color.set(ashSun ? "#ff5a2a" : "#ffffff").multiplyScalar(ashSun ? 2.0 : 1.0);
       // disc base color is (6.0, 4.4, 2.4) at creation; restore warm white when not ash
-      if (!ashShot) (this.sunDisc.material as THREE.SpriteMaterial).color.set(6.0, 4.4, 2.4);
+      if (!ashSun) (this.sunDisc.material as THREE.SpriteMaterial).color.set(6.0, 4.4, 2.4);
       this.sunHalo.position.copy(this.sunDisc.position); this.sunHalo.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(24)));
-      (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(ashShot ? 0.5 : 1.3);
+      (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(ashSun ? 0.5 : 1.3);
     }
-    const cloudT = t * 1.5 + (id === 3 || id === 4 ? (t - 13.07) * 10 : 0);
+    const cloudT = t * 1.5 + (id === 3 || id === 4 ? (t - 12.1) * 10 : 0);
     const ash = ashAt(t);
     for (let i = 0; i < this.clouds.length; i++) {
       const m = this.clouds[i], mat = m.material as THREE.MeshBasicMaterial;
@@ -305,9 +442,42 @@ export class KrakatauWorld {
       b.position.y += 0; // static stack; scale carries the growth
     }
     // the island itself shrinks a touch as it collapses (shot 4): cone sinks + tilts
-    const collapse = id === 4 ? smooth((t - 19.83) / 7.17) : id > 4 && id <= 6 ? 1 : 0;
+    const collapse = id === 4 ? smooth((t - 18.2) / 6.4) : id > 4 && id <= 6 ? 1 : 0;
     this.volcano.position.y = -7 * collapse;
     this.volcano.rotation.z = -0.03 * collapse;
+    // magma cutaway: second angle of shot 4 only — the full cone steps aside
+    // and the split mountain (back half + glowing magma section) takes its place
+    const cutaway = id === 4 && f >= 642;
+    this.cutaway.visible = cutaway;
+    this.volcano.visible = !cutaway;
+    if (cutaway) { this.cutaway.position.y = -7 * collapse; this.cutaway.rotation.z = -0.03 * collapse; }
+    // lighthouse beam sweeps while the lamp matters (hook, May, tsunami, rebirth, close)
+    // — but only for near cameras: from the ~230 m wides a beam cone reads as a
+    // pale blob on the volcano (v3 probe), so it stays hidden beyond 100 m
+    const lampOn = (id === 1 || id === 2 || id === 5 || id === 9 || id === 10)
+      && cam.position.distanceTo(this.v.set(66, 16, 44)) < 100;
+    this.beamPivot.visible = lampOn;
+    if (lampOn) this.beamPivot.rotation.y = t * 0.55;
+    // sound rings (shot 7): four glowing rings racing outward across the sea
+    for (let n = 0; n < this.rings.length; n++) {
+      const ring = this.rings[n];
+      if (id !== 7) { ring.visible = false; continue; }
+      const phase = ((t - 37.8) * 16 + n * 55) % 230;
+      const r = 8 + phase;
+      ring.visible = true;
+      ring.scale.setScalar(r);
+      (ring.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - phase / 230);
+    }
+    // falling ash (shots 6 + 8) and the sulphur veil over the dim sun (shot 8)
+    const ashFall = id === 6 || id === 8;
+    for (let i = 0; i < this.ashfall.length; i++) {
+      const flake = this.ashfall[i];
+      if (!ashFall) { flake.visible = false; continue; }
+      const [bx, bz, sd] = this.ashSeeds[i];
+      flake.visible = true;
+      flake.position.set(bx + 2 * Math.sin(t + sd * 9), 5 + (((sd * 97 - t * 7) % 85) + 85) % 85, bz);
+    }
+    this.veil.visible = id === 8;
     // ---- Anak Krakatau grows in shot 9 ----
     const ak = anakAt(t);
     this.anak.visible = ak > 0.01;
@@ -330,7 +500,7 @@ export class KrakatauWorld {
         let y = 0.12 * Math.sin(0.08 * x + t * 0.9) * Math.cos(0.06 * z - t * 0.7);
         if (ts > 0.001) {
           // wave front racing in from the +z sea toward the island, crest near shore
-          const front = 320 - (t - 27.01) * 42;
+          const front = 320 - (t - 24.6) * 42;
           const band = Math.exp(-(((z - front) / 26) ** 2));
           const shore = smooth((120 - d) / 60);
           y += ts * 3.2 * band * (0.4 + 0.6 * shore) * Math.sin(0.1 * x + t * 2.0);

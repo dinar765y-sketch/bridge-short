@@ -1,14 +1,26 @@
-// Timeline of the Krakatau short: 10 shots timed to the VO lines.
-// Boundaries from work/voice/assemble_voice_krakatau_v2.py line starts (Edge TTS v2)
-// (0 / 6.01 / 13.07 / 19.83 / 27.01 / 33.09 / 40.32 / 47.60 / 54.67 / 61.47 s;
-// voice-krakatau-v2.wav 67.500 s; whisper words-krakatau-v2.json).
-// v2 framing fix: shot-1 wides pulled back (TEST v2: island base cropped left/right
-// at 168 m / fov 46 — at 230 m / fov 50 the 58 m sand disc fits the frame).
+// Timeline of the Krakatau short v3: 10 shots timed to the VO lines of
+// NASKAH-04-KRAKATAU-V2.md (Pak Darma, penjaga mercusuar — cerita fiksi).
+//
+// ---- SATU TABEL BATAS SHOT (PROVISIONAL, naskah v2 ~168 wpm) ----
+// Edit HANYA tabel SHOT_STARTS_S di bawah saat retime ke timing Whisper
+// kata-per-kata atas VO final v3 — semua SHOTS / fisika / kamera / DOF
+// diturunkan dari tabel ini, jangan edit angka batas di tempat lain.
+//   0 / 5.7 / 12.1 / 18.2 / 24.6 / 31.0 / 37.8 / 45.3 / 54.2 / 63.5 dtk
+//   (+ 67.5 akhir). Retime final BUKAN bagian v3 ini.
+// v2 framing fix dipertahankan: shot-1 wides ~230 m / fov 50 — TEST v2 di
+// ~170 m masih memotong alas pulau kiri-kanan; verifikasi ulang framing
+// wide shot 1/4/9 di still test (lighthouse kini di foreground kanan).
 // continuous slow push-ins; big reframes are cuts; no hand-held float.
-// NO text/caption/label anywhere in the video — the story is VO + visuals only.
+// NO text/caption/label anywhere in the 3D world — caption dibakar saat mux,
+// watermark "INK THE ARCHIVE" overlay di Krakatau.tsx (bukan di dunia 3D).
 export const FPS = 30;
 export const TOTAL = 2025;
 export type V3 = [number, number, number];
+
+/** Batas awal tiap shot dalam detik (naskah v2, PROVISIONAL — lihat header). */
+export const SHOT_STARTS_S = [0, 5.7, 12.1, 18.2, 24.6, 31.0, 37.8, 45.3, 54.2, 63.5, 67.5];
+/** Batas awal tiap shot dalam frame, diturunkan dari SHOT_STARTS_S. */
+export const SHOT_STARTS_F = SHOT_STARTS_S.map((s) => Math.round(s * FPS));
 
 export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
@@ -23,36 +35,47 @@ const lin = (pts: [number, number][], x: number) => {
 };
 
 // ---------------- eruption physics (tau = story time in seconds) ----------------
-// eruption: 0 until shot 3, full through shot 4, dying through shots 5-6
+// keyed to SHOT_STARTS_S: eruption 0 until shot 3 (12.1), full through shot 4
+// (18.2-24.6), dying through shots 5-6, gone by shot 7 (37.8)
 export const eruptionAt = (t: number) =>
-  lin([[0, 0], [13.07, 0], [15.07, 1], [27.01, 1], [33.09, 0.55], [40.32, 0.15], [47.60, 0]], t);
+  lin([[0, 0], [12.1, 0], [14.1, 1], [24.6, 1], [31.0, 0.55], [37.8, 0.15], [45.3, 0]], t);
 // the 10:02 blast spike at the start of shot 4 (lava flash + plume burst)
 export const blastAt = (t: number) =>
-  lin([[0, 0], [19.33, 0], [19.83, 1], [20.63, 0.6], [21.83, 0.25], [27.01, 0]], t);
-// tsunami: rises at the island collapse (shot 5), spent by shot 7
+  lin([[0, 0], [17.7, 0], [18.2, 1], [19.0, 0.6], [20.2, 0.25], [24.6, 0]], t);
+// tsunami: rises at the island collapse (shot 5, 24.6), spent by shot 7 (37.8)
 export const tsunamiAt = (t: number) =>
-  lin([[0, 0], [27.01, 0], [28.13, 1], [33.09, 0.8], [40.32, 0.25], [47.60, 0]], t);
-// ash in the sky: thin from May, thick from the climax, clearing at the rebirth
+  lin([[0, 0], [24.6, 0], [25.7, 1], [31.0, 0.8], [37.8, 0.25], [45.3, 0]], t);
+// ash in the sky: thin from the hook, thick from the climax, clearing at the rebirth
 export const ashAt = (t: number) =>
-  lin([[0, 0], [6.01, 0.15], [13.07, 0.7], [19.83, 1], [47.60, 1], [54.67, 0.35], [61.47, 0.05], [67.5, 0]], t);
-// Anak Krakatau: 0 until shot 9, growing through it, full in shot 10
+  lin([[0, 0], [5.7, 0.15], [12.1, 0.7], [18.2, 1], [45.3, 1], [54.2, 0.35], [63.5, 0.05], [67.5, 0]], t);
+// Anak Krakatau: 0 until shot 9 (54.2), growing through it, full in shot 10
 export const anakAt = (t: number) =>
-  lin([[0, 0], [54.67, 0], [57.39, 0.5], [61.47, 1], [67.5, 1]], t);
+  lin([[0, 0], [54.2, 0], [56.9, 0.5], [63.5, 1], [67.5, 1]], t);
 
 // ---------------- shots ----------------
 export type Light = "day" | "golden";
-export type ShotDef = { id: number; a: number; b: number; light: Light };
+export type ShotDef = {
+  id: number; a: number; b: number; light: Light;
+  /** blend the ash-grey sky in by ashAt(t) (grey May smoke, darkened world) */
+  ash?: boolean;
+  /** light multiplier: 1 = preset, <1 = dimmed (collapse gloom, dim red sun) */
+  dim?: number;
+};
+// Busur cahaya: siang -> kelabu -> api/golden -> gelap -> kelabu -> golden
+// -> merah redup -> siang -> golden. `light` tetap day/golden (preset
+// LIGHTS/LOOK/grade bersama BridgeShort); nuansa kelabu/gelap/merah redup
+// dibawakan `ash` + `dim` + langit abu di world.ts.
 export const SHOTS: ShotDef[] = [
-  { id: 1, a: 0, b: 180, light: "day" },       // hook: calm Sunda Strait, fishermen, quiet volcano
-  { id: 2, a: 180, b: 392, light: "day" },     // May 1883: smoke rises from the crater
-  { id: 3, a: 392, b: 595, light: "golden" },  // 26-27 Aug: explosions, ash column
-  { id: 4, a: 595, b: 810, light: "golden" },  // 10:02 blast: island collapses into the sea
-  { id: 5, a: 810, b: 993, light: "golden" },  // tsunami races to the Java-Sumatra coast
-  { id: 6, a: 993, b: 1210, light: "golden" }, // aftermath: grey beach, survivors
-  { id: 7, a: 1210, b: 1428, light: "golden" },// the sound heard 4,800 km away: rings spread
-  { id: 8, a: 1428, b: 1640, light: "golden" },// darkened world: dim red sun, ash sky
-  { id: 9, a: 1640, b: 1844, light: "day" },   // 1927: a new cone rises from the sea
-  { id: 10, a: 1844, b: TOTAL, light: "golden" }, // golden close, fishermen + kid, CTA (no text)
+  { id: 1, a: SHOT_STARTS_F[0], b: SHOT_STARTS_F[1], light: "day" },                 // hook: lighthouse, sky blackens, Darma looks up
+  { id: 2, a: SHOT_STARTS_F[1], b: SHOT_STARTS_F[2], light: "day", ash: true, dim: 0.92 }, // May 1883: smoking mountain, lamp lit
+  { id: 3, a: SHOT_STARTS_F[2], b: SHOT_STARTS_F[3], light: "golden", ash: true },  // 26 Aug: explosions, ash column
+  { id: 4, a: SHOT_STARTS_F[3], b: SHOT_STARTS_F[4], light: "golden", ash: true },  // 10:02: collapse + magma cutaway
+  { id: 5, a: SHOT_STARTS_F[4], b: SHOT_STARTS_F[5], light: "golden", ash: true, dim: 0.72 }, // tsunami + warning bell
+  { id: 6, a: SHOT_STARTS_F[5], b: SHOT_STARTS_F[6], light: "day", ash: true, dim: 0.85 },    // aftermath: grey beach, survivors
+  { id: 7, a: SHOT_STARTS_F[6], b: SHOT_STARTS_F[7], light: "golden", ash: true },  // sound rings over the sea
+  { id: 8, a: SHOT_STARTS_F[7], b: SHOT_STARTS_F[8], light: "golden", ash: true, dim: 0.5 },  // dim red sun, ash + sulphur veil
+  { id: 9, a: SHOT_STARTS_F[8], b: SHOT_STARTS_F[9], light: "day", ash: true },     // 1927: Anak Krakatau, same framing as shot 1
+  { id: 10, a: SHOT_STARTS_F[9], b: TOTAL, light: "golden" },                        // golden close, keeper smiles, CTA (no text)
 ];
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
 /** hard cuts only (no crossfades): one layer per frame */
@@ -83,6 +106,8 @@ const pushK = (f: number, f0: number, rate: number, punch = 0, n = 35) => {
   if (punch > rate) for (let i = 0; i < Math.min(x, n); i++) s += (punch - rate) * Math.max(0, Math.min(1, (i + 0.5) / 8, (n - i - 0.5) / 8));
   return Math.exp(-s);
 };
+/** pull-back factor: 1 at f0, growing toward 2 (slow dolly-out, e.g. shot 7 rings) */
+const pullK = (f: number, f0: number, rate: number) => 2 - pushK(f, f0, rate);
 const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
   ({ pos: [look[0] + (pos[0] - look[0]) * k, look[1] + (pos[1] - look[1]) * k, look[2] + (pos[2] - look[2]) * k], look, ...rest });
 const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}): Shot =>
@@ -91,71 +116,92 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 // The volcano stands at the origin, cone ~55 m tall, base radius ~40 m.
 // Island sand disc radius ~58 m; sea beyond. Vertical FOV 40 deg shows
 // 0.73 x distance of height, so wides sit ~110-130 m out.
-// shot 1: wide over the calm strait -> closer on the quiet volcano
-// (v2: pulled back to ~230 m / fov 50 — TEST v2 at ~170 m still cropped the island
-//  base left/right; at 230 m the 58 m sand disc fits the frame with sea + sky around it)
-const S1a = (f: number) => dolly([43, 27, 226], [0, 22, 0], pushK(f, 0, 0.002), { fov: 50 });
-const S1b = (f: number) => dolly([36, 22, 207], [0, 22, 0], pushK(f, 90, 0.002), { fov: 52 });
-// shot 2: crater smoke close-up -> fishermen on the beach
-const S2a = (f: number) => dolly([42, 30, 78], [0, 48, 0], pushK(f, 180, 0.002), { fov: 44 });
-const S2b = (f: number) => dolly([30, 5, 62], [44, 2, 18], pushK(f, 292, 0.002), { fov: 50 });
-// shot 3: low on the beach looking up at the ash column -> wide of the eruption
-const S3a = (f: number) => dolly([24, 6, 72], [0, 42, 0], pushK(f, 392, 0.002), { fov: 50 });
-const S3b = (f: number) => dolly([72, 30, 135], [0, 30, 0], pushK(f, 496, 0.0015), { fov: 48 });
-// shot 4: close on the crater blast -> wide of the collapsing island
-const S4a = (f: number) => dolly([26, 50, 58], [0, 52, 0], pushK(f, 595, 0.002), { fov: 44 });
-const S4b = (f: number) => dolly([94, 26, 142], [0, 28, 0], pushK(f, 705, 0.0015), { fov: 48 });
-// shot 5: sea-level, the wave coming in -> village beach
-const S5a = (f: number) => dolly([0, 4, 96], [0, 10, 0], pushK(f, 810, 0.002), { fov: 52 });
-const S5b = (f: number) => dolly([38, 10, 62], [46, 3, 8], pushK(f, 897, 0.002), { fov: 48 });
+// Lighthouse on the rocky cape at (66, 0, 44); Pak Darma stands at (63, 0, 48).
+// Shot 1 and shot 9 share the SAME three cameras (callback): close-up Darma
+// -> medium lighthouse -> wide (wide = last ~57 f, <= 2 dtk establishing).
+// shot 1: close-up Darma (worried, sky blackening) -> medium lighthouse -> wide strait
+// (v3 probe: the 163 m wide put the lighthouse on the frame edge and cropped the
+//  sand disc — the wide is back at ~230 m like v2, fov 54, look biased between
+//  volcano / Anak / lighthouse so all three read in the shot-9 callback)
+const S1a = (f: number) => dolly([65.0, 2.8, 50.8], [63, 2.55, 48], pushK(f, 0, 0.002), { fov: 36 });
+const S1b = (f: number) => dolly([84, 10, 78], [62, 8, 42], pushK(f, 57, 0.002), { fov: 46 });
+const S1c = (f: number) => dolly([130, 26, 185], [10, 16, 25], pushK(f, 114, 0.002), { fov: 50 });
+// shot 2: medium keeper at the lamp -> wide of the smoking volcano across the strait
+const S2a = (f: number) => dolly([74, 12, 58], [64, 10, 45], pushK(f, 171, 0.002), { fov: 44 });
+const S2b = (f: number) => dolly([90, 26, 150], [0, 40, 0], pushK(f, 267, 0.0015), { fov: 48 });
+// shot 3: close-up Darma shielding his face -> wide of the eruption
+const S3a = (f: number) => dolly([66.5, 3.2, 52.5], [63, 2.6, 48], pushK(f, 363, 0.002), { fov: 38 });
+const S3b = (f: number) => dolly([72, 30, 135], [0, 30, 0], pushK(f, 455, 0.0015), { fov: 48 });
+// shot 4: high aerial of the collapsing island -> magma cutaway (cut plane faces this camera)
+// (v3 probe: the cutaway at ~116 m filled the whole frame with no context —
+//  pulled back to ~171 m so the split mountain, sea and sky all read)
+const S4a = (f: number) => dolly([94, 60, 142], [0, 28, 0], pushK(f, 546, 0.0015), { fov: 48 });
+const S4b = (f: number) => dolly([85, 34, 148], [0, 26, 0], pushK(f, 642, 0.002), { fov: 46 });
+// shot 5: sea-level, the wave coming in -> medium Darma ringing the warning bell
+const S5a = (f: number) => dolly([0, 4, 96], [0, 10, 0], pushK(f, 738, 0.002), { fov: 52 });
+const S5b = (f: number) => dolly([48, 5, 62], [63, 3, 48], pushK(f, 834, 0.002), { fov: 46 });
 // shot 6: survivors on the grey beach -> wide, ash sky
-const S6a = (f: number) => dolly([26, 5, 58], [43, 2, 18], pushK(f, 993, 0.002), { fov: 50 });
-const S6b = (f: number) => dolly([85, 22, 128], [0, 26, 0], pushK(f, 1098, 0.0015), { fov: 48 });
-// shot 7: wide, sound rings spreading from the volcano
-const S7a = (f: number) => dolly([-75, 26, 133], [0, 30, 0], pushK(f, 1210, 0.0015), { fov: 48 });
-// shot 8: darkened world wide
-const S8a = (f: number) => dolly([62, 22, 151], [0, 34, 0], pushK(f, 1428, 0.0015), { fov: 48 });
-// shot 9: the new cone in the sea -> wide of the reborn island
-const S9a = (f: number) => dolly([48, 8, 52], [28, 5, -20], pushK(f, 1640, 0.002), { fov: 48 });
-const S9b = (f: number) => dolly([82, 20, 110], [8, 14, 0], pushK(f, 1742, 0.0015), { fov: 48 });
-// shot 10: golden close, fishermen + waving kid -> gentle crane up to the whole island
-const S10a = (f: number) => dolly([30, 5, 52], [42, 3, 16], pushK(f, 1844, 0.002), { fov: 46 });
-const S10b = (f: number) => dolly([70, 26, 135], [0, 26, 0], pushK(f, 1913, 0.0015), { fov: 48 });
+const S6a = (f: number) => dolly([26, 5, 58], [43, 2, 18], pushK(f, 930, 0.002), { fov: 50 });
+const S6b = (f: number) => dolly([85, 22, 128], [0, 26, 0], pushK(f, 1032, 0.0015), { fov: 48 });
+// shot 7: high-angle top-down, sound rings spreading to the horizon -> slow pull-back
+// (the horizon itself is carried by the oblique second angle — a true top-down
+//  can never show sky at fov 48)
+const S7a = (f: number) => dolly([0, 150, 150], [0, 0, 0], pullK(f, 1134, 0.0015), { fov: 48 });
+const S7b = (f: number) => dolly([-95, 55, 150], [0, 20, 0], pushK(f, 1247, 0.0015), { fov: 48 });
+// shot 8: darkened world wide, dim red sun -> low close-up, ash falling
+const S8a = (f: number) => dolly([62, 22, 151], [0, 34, 0], pushK(f, 1359, 0.0015), { fov: 48 });
+const S8b = (f: number) => dolly([30, 8, 90], [0, 55, 0], pushK(f, 1493, 0.002), { fov: 50 });
+// shot 9: SAME cameras as shot 1 (callback) — Darma relieved, Anak Krakatau beside the volcano
+// (same positions as S1a/S1b/S1c, pushK re-anchored to the shot-9 frames)
+const S9a = (f: number) => dolly([65.0, 2.8, 50.8], [63, 2.55, 48], pushK(f, 1626, 0.002), { fov: 36 });
+const S9b = (f: number) => dolly([84, 10, 78], [62, 8, 42], pushK(f, 1683, 0.002), { fov: 46 });
+const S9c = (f: number) => dolly([130, 26, 185], [10, 16, 25], pushK(f, 1740, 0.0015), { fov: 50 });
+// shot 10: golden close, fishermen + waving kid + keeper -> gentle crane up to the whole island
+const S10a = (f: number) => dolly([30, 5, 52], [42, 3, 16], pushK(f, 1905, 0.002), { fov: 46 });
+const S10b = (f: number) => dolly([95, 30, 150], [-8, 18, 5], pushK(f, 1965, 0.0015), { fov: 48 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
     { f: 0, s: S1a },
-    { f: 90, dur: 40, s: S1b },
+    { f: 57, cut: true, s: S1b },
+    { f: 114, cut: true, s: S1c },
   ],
   2: [
-    { f: 180, s: S2a },
-    { f: 292, cut: true, s: S2b },
+    { f: 171, s: S2a },
+    { f: 267, cut: true, s: S2b },
   ],
   3: [
-    { f: 392, s: S3a },
-    { f: 496, cut: true, s: S3b },
+    { f: 363, s: S3a },
+    { f: 455, cut: true, s: S3b },
   ],
   4: [
-    { f: 595, s: S4a },
-    { f: 705, cut: true, s: S4b },
+    { f: 546, s: S4a },
+    { f: 642, cut: true, s: S4b },
   ],
   5: [
-    { f: 810, s: S5a },
-    { f: 897, cut: true, s: S5b },
+    { f: 738, s: S5a },
+    { f: 834, cut: true, s: S5b },
   ],
   6: [
-    { f: 993, s: S6a },
-    { f: 1098, cut: true, s: S6b },
+    { f: 930, s: S6a },
+    { f: 1032, cut: true, s: S6b },
   ],
-  7: [{ f: 1210, s: S7a }],
-  8: [{ f: 1428, s: S8a }],
+  7: [
+    { f: 1134, s: S7a },
+    { f: 1247, cut: true, s: S7b },
+  ],
+  8: [
+    { f: 1359, s: S8a },
+    { f: 1493, cut: true, s: S8b },
+  ],
   9: [
-    { f: 1640, s: S9a },
-    { f: 1742, cut: true, s: S9b },
+    { f: 1626, s: S9a },
+    { f: 1683, cut: true, s: S9b },
+    { f: 1740, cut: true, s: S9c },
   ],
   10: [
-    { f: 1844, s: S10a },
-    { f: 1913, dur: 40, s: S10b },
+    { f: 1905, s: S10a },
+    { f: 1965, dur: 40, s: S10b },
   ],
 };
 export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
@@ -163,24 +209,28 @@ export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
 // ---------------- lens: depth of field ----------------
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
-  { f: 0, cInf: 0, focus: () => [0, 24, 0] }, // hook wide, sharp
-  { f: 90, dur: 40, cInf: 8, focus: () => [0, 26, 0] },
-  { f: 180, cInf: 8, focus: () => [0, 48, 0] }, // crater smoke
-  { f: 292, cInf: 10, focus: () => [44, 2, 18] }, // fishermen
-  { f: 392, cInf: 0, focus: () => [0, 42, 0] }, // ash column wide
-  { f: 496, cInf: 0 },
-  { f: 595, cInf: 6, focus: () => [0, 52, 0] }, // crater blast
-  { f: 705, cInf: 0 },
-  { f: 810, cInf: 0 }, // wave wide
-  { f: 897, cInf: 10, focus: () => [46, 3, 8] }, // fleeing villagers
-  { f: 993, cInf: 10, focus: () => [43, 2, 18] }, // survivors
-  { f: 1098, cInf: 0 },
-  { f: 1210, cInf: 0 }, // rings wide
-  { f: 1428, cInf: 0 }, // darkened world
-  { f: 1640, cInf: 8, focus: () => [28, 5, -20] }, // new cone
-  { f: 1742, cInf: 0 },
-  { f: 1844, cInf: 10, focus: () => [42, 3, 16] }, // golden close
-  { f: 1913, dur: 40, cInf: 5, focus: () => [0, 24, 0] },
+  { f: 0, cInf: 0, focus: () => [63, 2.6, 48] }, // Darma close-up, sharp
+  { f: 57, cInf: 8, focus: () => [64, 10, 45] }, // lighthouse medium
+  { f: 114, cInf: 0, focus: () => [-14, 18, 6] }, // hook wide
+  { f: 171, cInf: 8, focus: () => [64, 10, 45] }, // keeper at the lamp
+  { f: 267, cInf: 0, focus: () => [0, 40, 0] }, // smoking volcano wide
+  { f: 363, cInf: 6, focus: () => [63, 2.6, 48] }, // Darma shielding his face
+  { f: 455, cInf: 0 },
+  { f: 546, cInf: 0, focus: () => [0, 28, 0] }, // collapsing island aerial
+  { f: 642, cInf: 4, focus: () => [0, 26, 0] }, // magma cutaway
+  { f: 738, cInf: 0 }, // wave wide
+  { f: 834, cInf: 10, focus: () => [63, 3, 48] }, // Darma ringing the bell
+  { f: 930, cInf: 10, focus: () => [43, 2, 18] }, // survivors
+  { f: 1032, cInf: 0 },
+  { f: 1134, cInf: 0 }, // rings wide
+  { f: 1247, cInf: 0 },
+  { f: 1359, cInf: 0 }, // darkened world
+  { f: 1493, cInf: 0 },
+  { f: 1626, cInf: 0, focus: () => [63, 2.6, 48] }, // Darma relieved, callback close-up
+  { f: 1683, cInf: 8, focus: () => [64, 10, 45] }, // lighthouse medium
+  { f: 1740, cInf: 0, focus: () => [-14, 18, 6] }, // callback wide
+  { f: 1905, cInf: 10, focus: () => [42, 3, 16] }, // golden close
+  { f: 1965, dur: 40, cInf: 5, focus: () => [-8, 18, 5] },
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

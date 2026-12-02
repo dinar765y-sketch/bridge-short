@@ -1,10 +1,14 @@
 // "Letusan Krakatau 1883: Suara Paling Keras dalam Sejarah?": our original 67 s short in the
 // flat-characters-in-a-3D-toon-world style (same look as BridgeShort).
+// v3 (NASKAH-04-KRAKATAU-V2): Pak Darma the lighthouse keeper, magma cutaway,
+// sound rings, dim red sun — shot boundaries provisional, see story.ts.
 // One three.js world (world.ts) posed per frame from the story timeline (story.ts).
 // Post chain (same as BridgeShort): InkPass -> lens blur pre + main (thin-lens DOF
 // per shot from dofAt) -> [bloom (emissive only) + NEUTRAL tone mapping + colour
 // grade] (one merged EffectPass), MSAA 4. No text/caption/label anywhere in the
-// video. NO fx.ink.dispose() cleanup (commit 8140757): primitives use dispose={null}
+// 3D world. Watermark "INK THE ARCHIVE" is a DOM overlay (top-right, every
+// frame) — captions are burned at mux, not in the composition.
+// NO fx.ink.dispose() cleanup (commit 8140757): primitives use dispose={null}
 // and no useEffect disposes them — that crashed on crossfade unmount.
 import React, { useEffect, useMemo, useState, type ReactElement } from "react";
 import * as THREE from "three";
@@ -102,6 +106,12 @@ export const KrakatauShort: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#cfe3f2" }}>
       {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} kit={kit} alpha={l.alpha} />)}
+      {/* watermark (uji v3): small, white semi-transparent, every frame, top-right */}
+      <div style={{
+        position: "absolute", top: 44, right: 44, zIndex: 10, pointerEvents: "none",
+        color: "rgba(255,255,255,0.55)", fontFamily: "Arial, Helvetica, sans-serif",
+        fontSize: 26, fontWeight: 700, letterSpacing: 4,
+      }}>INK THE ARCHIVE</div>
     </AbsoluteFill>
   );
 };
