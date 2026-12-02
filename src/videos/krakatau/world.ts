@@ -416,7 +416,7 @@ export class KrakatauWorld {
       this.sunHalo.position.copy(this.sunDisc.position); this.sunHalo.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(24)));
       (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(ashSun ? 0.5 : 1.3);
     }
-    const cloudT = t * 1.5 + (id === 3 || id === 4 ? (t - 12.1) * 10 : 0);
+    const cloudT = t * 1.5 + (id === 3 || id === 4 ? (t - 15.16) * 10 : 0);
     const ash = ashAt(t);
     for (let i = 0; i < this.clouds.length; i++) {
       const m = this.clouds[i], mat = m.material as THREE.MeshBasicMaterial;
@@ -442,12 +442,12 @@ export class KrakatauWorld {
       b.position.y += 0; // static stack; scale carries the growth
     }
     // the island itself shrinks a touch as it collapses (shot 4): cone sinks + tilts
-    const collapse = id === 4 ? smooth((t - 18.2) / 6.4) : id > 4 && id <= 6 ? 1 : 0;
+    const collapse = id === 4 ? smooth((t - 20.91) / 6.12) : id > 4 && id <= 6 ? 1 : 0;
     this.volcano.position.y = -7 * collapse;
     this.volcano.rotation.z = -0.03 * collapse;
     // magma cutaway: second angle of shot 4 only — the full cone steps aside
     // and the split mountain (back half + glowing magma section) takes its place
-    const cutaway = id === 4 && f >= 642;
+    const cutaway = id === 4 && f >= 719;
     this.cutaway.visible = cutaway;
     this.volcano.visible = !cutaway;
     if (cutaway) { this.cutaway.position.y = -7 * collapse; this.cutaway.rotation.z = -0.03 * collapse; }
@@ -462,7 +462,7 @@ export class KrakatauWorld {
     for (let n = 0; n < this.rings.length; n++) {
       const ring = this.rings[n];
       if (id !== 7) { ring.visible = false; continue; }
-      const phase = ((t - 37.8) * 16 + n * 55) % 230;
+      const phase = ((t - 39.45) * 16 + n * 55) % 230;
       const r = 8 + phase;
       ring.visible = true;
       ring.scale.setScalar(r);
@@ -500,7 +500,7 @@ export class KrakatauWorld {
         let y = 0.12 * Math.sin(0.08 * x + t * 0.9) * Math.cos(0.06 * z - t * 0.7);
         if (ts > 0.001) {
           // wave front racing in from the +z sea toward the island, crest near shore
-          const front = 320 - (t - 24.6) * 42;
+          const front = 320 - (t - 27.03) * 42;
           const band = Math.exp(-(((z - front) / 26) ** 2));
           const shore = smooth((120 - d) / 60);
           y += ts * 3.2 * band * (0.4 + 0.6 * shore) * Math.sin(0.1 * x + t * 2.0);

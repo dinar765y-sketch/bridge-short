@@ -94,7 +94,7 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 5: { // tsunami: Darma rings the warning bell (raised arm); villagers flee inland
       put({ i: 51, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "shock", wave: 0.8 }, 1.2);
       for (let i = 0; i < 4; i++) {
-        const z = 26 - ((t - 24.6) * 1.1 + i * 4.5) % 16;
+        const z = 26 - ((t - 27.03) * 1.1 + i * 4.5) % 16;
         put({ i: 50 + i, o: FOLK[i % 6], okey: `f${i % 6}` },
           34 + i * 4.5 + (hh(i) - 0.5), 0, z,
           { mode: "stroll", phase: q(((t * 1.1 + i * 0.31) % 1), 120), expr: "shock" });
