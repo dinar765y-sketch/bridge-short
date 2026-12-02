@@ -7,13 +7,13 @@
 # (4 vCPU / 16 GB) GRATIS dan TANPA BATAS menit. Bedanya dari pola:
 #   - Komposisi BandungShort, script scripts/render-frames-bandung.mjs
 #     (swangle + disable-dev-shm-usage; DPR via inputProps {post:{dpr}}).
-#   - Test = 10 frame di sekitar frame 100 (shot 1 v2: f95-99 CLOSE-UP Pak Darma
-#     di depan toko kelontong + obor menyala; f100 cut ke medium toko + jalanan
-#     1946. Batas shot PROVISIONAL (VO Piper v1) — bila story di-retime ke VO v2,
-#     frame cut shot 1 ikut bergeser; cek story.ts SHOT_STARTS_S dulu.
+#   - Test = 10 frame di sekitar frame 100 (shot 1 v2, RETIME VO v2 2 Des 21:xx:
+#     S1 = f0-233 CLOSE-UP Pak Darma di depan toko kelontong + obor menyala,
+#     jadi f95-104 SEMUA close-up Darma; cut S1->S2 di f233.
+#     Kriteria: f95-104 harus CLOSE-UP Pak Darma (wajah besar, ekspresi berat).
 #   - Full = 13 job paralel, rentang genap ~156 frame (total 2025 frame).
 #   - Output = frame JPEG per chunk (bukan mp4); mux + audio dilakukan
-#     lokal dengan work/audio/mix-bandung.wav (67,5 dtk).
+#     lokal dengan work/audio/mix-bandung-v2.wav (67,5 dtk).
 #
 # Cara pakai:
 #   1. Push repo ini (termasuk src/videos/bandung/ + workflow ini) ke main.
@@ -27,7 +27,7 @@
 #   3. Kalau test lolos, Run workflow > mode: full, dpr: sama seperti test
 #      yang lolos — 13 job paralel, total dinding ~20-30 menit.
 #   4. Download 13 artifact bandung-c01..c13, gabung jadi 2025 frame,
-#      mux lokal dengan mix-bandung.wav jadi bandung-short-1080p.mp4.
+#      mux lokal dengan mix-bandung-v2.wav jadi bandung-short-1080p.mp4.
 #
 # 2K (1440x2560, scale 1.3333): sama seperti di atas dengan scale: 1.3333.
 # Repo ini PRIVATE, jadi jatah artifact akun Free 500 MB berlaku — frame 2K
@@ -35,7 +35,7 @@
 # via input chunk_set: 'a' = c01-c07 (0-1091), 'b' = c08-c13 (1092-2024).
 # Alur 2K: test (scale 1.3333) -> full chunk_set=a -> download 7 artifact ->
 # HAPUS artifact gelombang A dari GitHub -> full chunk_set=b -> download 6
-# artifact -> hapus lagi -> rakit + mux lokal dengan mix-bandung.wav.
+# artifact -> hapus lagi -> rakit + mux lokal dengan mix-bandung-v2.wav.
 # 'all' = 13 chunk sekaligus (hanya untuk 1080p; JANGAN untuk 2K).
 #
 # Kualitas: FULL (dpr 1) dulu — di runner Actions 6 dtk/frame masih murah;

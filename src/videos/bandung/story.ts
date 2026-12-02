@@ -53,7 +53,7 @@ export const TOTAL = 2025;
 export type V3 = [number, number, number];
 
 /** Batas awal tiap shot dalam detik — PROVISIONAL Piper v1, lihat header. */
-export const SHOT_STARTS_S = [0, 6.54, 14.34, 22.06, 27.77, 33.01, 40.32, 45.96, 52.98, 59.47, 67.5];
+export const SHOT_STARTS_S = [0, 7.77, 16.33, 22.49, 28.6, 34.76, 43.06, 48.52, 54.01, 59.43, 67.5];
 /** Batas awal tiap shot dalam frame, diturunkan dari SHOT_STARTS_S. */
 export const SHOT_STARTS_F = SHOT_STARTS_S.map((s) => Math.round(s * FPS));
 
