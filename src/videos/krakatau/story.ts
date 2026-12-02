@@ -91,8 +91,10 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 // Island sand disc radius ~58 m; sea beyond. Vertical FOV 40 deg shows
 // 0.73 x distance of height, so wides sit ~110-130 m out.
 // shot 1: wide over the calm strait -> closer on the quiet volcano
-const S1a = (f: number) => dolly([28, 12, 128], [0, 24, 0], pushK(f, 0, 0.002), { fov: 46 });
-const S1b = (f: number) => dolly([22, 11, 112], [0, 24, 0], pushK(f, 90, 0.002), { fov: 46 });
+// (pulled back + raised vs v1: at 108 m the 80 m-wide cone filled the frame and the
+//  crater rim read as a floating halo; ~170 m shows island + sea + sky around it)
+const S1a = (f: number) => dolly([32, 26, 168], [0, 22, 0], pushK(f, 0, 0.002), { fov: 46 });
+const S1b = (f: number) => dolly([26, 22, 148], [0, 22, 0], pushK(f, 90, 0.002), { fov: 46 });
 // shot 2: crater smoke close-up -> fishermen on the beach
 const S2a = (f: number) => dolly([42, 30, 78], [0, 48, 0], pushK(f, 168, 0.002), { fov: 44 });
 const S2b = (f: number) => dolly([30, 5, 62], [44, 2, 18], pushK(f, 280, 0.002), { fov: 50 });

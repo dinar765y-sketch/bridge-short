@@ -133,8 +133,10 @@ export class KrakatauWorld {
     const island = new THREE.Mesh(new THREE.CylinderGeometry(58, 62, 3, 40), M.sand);
     island.position.y = -1.5; island.receiveShadow = true; R.add(island);
 
-    // ---- the volcano: cone + crater rim + dark inner disc + lava ----
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(40, 55, 32), M.rock);
+    // ---- the volcano: truncated cone (flat crater top) + crater rim + dark inner disc + lava ----
+    // (a sharp ConeGeometry tip poked through the rim torus and read as a floating halo/UFO
+    //  from the low shot-1 camera — the flat top lets the rim sit ON the crater edge)
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(8, 40, 55, 32), M.rock);
     cone.position.y = 27.5; cone.castShadow = true; cone.receiveShadow = true; this.volcano.add(cone);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(8, 2.6, 10, 24), M.rockDark);
     rim.rotation.x = Math.PI / 2; rim.position.y = 55; rim.castShadow = true; this.volcano.add(rim);
