@@ -3,10 +3,12 @@ import { Composition } from "remotion";
 import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
 import { PisaShort, PISA_FRAMES } from "./videos/pisa/Pisa";
 import { KrakatauShort, KRAKATAU_FRAMES } from "./videos/krakatau/Krakatau";
+import { BandungShort, BANDUNG_FRAMES } from "./videos/bandung/Bandung";
 export const Root: React.FC = () => (
   <>
     <Composition id="BridgeShort" component={BridgeShort} durationInFrames={BRIDGE_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="PisaShort" component={PisaShort} durationInFrames={PISA_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="KrakatauShort" component={KrakatauShort} durationInFrames={KRAKATAU_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="BandungShort" component={BandungShort} durationInFrames={BANDUNG_FRAMES} fps={30} width={1080} height={1920} />
   </>
 );
