@@ -18,6 +18,10 @@ export type Outfit = {
   jacket: string; pants: string; boots: string; hat?: string | null; belt?: string | null; buttons?: string; rifle?: boolean;
   sash?: string; sword?: boolean; moustache?: string; skin?: string; head?: number; cap?: string; hair?: string; dress?: string;
   build?: Build;
+  /** D5a: detailed uniform — fabric weave + collar + chest pocket + bigger centred
+   *  buttons in bodyFront. Only set on outfits that need it (Darma); every other
+   *  character keeps the plain fill, so no other video changes. */
+  detail?: boolean;
 };
 type P2 = [number, number];
 
@@ -561,10 +565,33 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         p.poly([[xc - 3.5 * u, yc - 3.5 * u], [xc + 3.5 * u, yc - 3.5 * u], [xc + 3.5 * u, yc + 3.5 * u], [xc - 3.5 * u, yc + 3.5 * u]], "#d9dde0", 1.5 * u);
       }
       if (o.sash) p.band([[tcx - 1.3 * T.a, torsoBot - 0.32 * HH], [tcx + 1.3 * T.a, torsoBot - 0.32 * HH]], o.sash, 0.13 * HH, 1.8 * u);
+      if (o.detail) {
+        // D5a — detailed uniform (L 11:31: seragam Darma polos di f1700).
+        // Fabric weave: fine diagonal cross-hatch across the torso, low alpha
+        // so the jacket colour still reads; collar flaps below the chin;
+        // chest pocket (wearer's left, clear of the raised wave arm) with
+        // flap + button. All inside the torso clip, so it follows the body.
+        const wCol = "rgba(255,255,255,0.10)", wDark = "rgba(0,0,0,0.10)";
+        for (let k = -6; k <= 10; k++) {
+          const y0 = chin + 0.1 * HH + k * 0.14 * HH;
+          p.stroke([[tcx - 1.1 * T.a, y0], [tcx + 1.1 * T.a, y0 + 0.35 * HH]], 1.1 * u, k % 2 ? wCol : wDark);
+          p.stroke([[tcx - 1.1 * T.a, y0 + 0.35 * HH], [tcx + 1.1 * T.a, y0]], 1.1 * u, k % 2 ? wDark : wCol);
+        }
+        const colFill = shade(o.jacket, 0.78);
+        p.poly([[tcx - 0.34 * T.a, chin - 0.02 * HH], [tcx - 0.02 * T.a, chin + 0.24 * HH], [tcx - 0.3 * T.a, chin + 0.26 * HH]], colFill, 1.2 * u);
+        p.poly([[tcx + 0.34 * T.a, chin - 0.02 * HH], [tcx + 0.02 * T.a, chin + 0.24 * HH], [tcx + 0.3 * T.a, chin + 0.26 * HH]], colFill, 1.2 * u);
+        const px = tcx - 0.75 * T.a, py = chin + 0.4 * HH, pw = 0.45 * T.a, ph = 0.15 * HH;
+        p.poly([[px, py], [px + pw, py], [px + pw, py + ph], [px, py + ph]], shade(o.jacket, 0.82), 1.2 * u);
+        p.stroke([[px, py + 0.05 * HH], [px + pw, py + 0.05 * HH]], 1.2 * u, INK);
+        p.dot(px + pw / 2, py + 0.1 * HH, 1.8 * u, o.buttons ?? shade(o.jacket, 0.7));
+      }
       for (let i = 0; i < 4; i++) {
         const y = chin + 0.12 * HH + i * 0.2 * HH;
         if (o.sash && Math.abs(y - (torsoBot - 0.32 * HH)) < 0.08 * HH) continue;
-        p.dot(tcx + 2 * u * facing, y, 2.2 * u + 0.8 * u, INK); p.dot(tcx + 2 * u * facing, y, 2.2 * u, o.buttons ?? shade(o.jacket, 0.7));
+        // D5a: detailed uniforms get bigger buttons centred on the torso
+        // (the old tcx + 2u*facing sat under the raised wave arm at S9b).
+        const bx = o.detail ? tcx : tcx + 2 * u * facing, br = o.detail ? 3.0 * u : 2.2 * u;
+        p.dot(bx, y, br + 0.8 * u, INK); p.dot(bx, y, br, o.buttons ?? shade(o.jacket, 0.7));
       }
     });
     if (o.sash) { const s = facing || 1; p.poly([[tcx + s * 0.55 * T.a, torsoBot - 0.3 * HH], [tcx + s * 0.75 * T.a, torsoBot + 0.05 * HH], [tcx + s * 0.45 * T.a, torsoBot + 0.02 * HH]], o.sash, 1.6 * u); }

@@ -43,6 +43,11 @@ const SCIENTIST = { ...townsfolk(0), hat: "cap" as const, cap: "#f5f0e6" }; // 1
 const DARMA: Outfit = {
   jacket: "#2e4a6b", pants: "#3b3f52", boots: "#4a3426",
   hat: "cap", cap: "#1e3a5f", moustache: "#3a2a1a", skin: "#f5c9a0",
+  // D5a (L 11:31 — detail + warna prioritas #1): kancing kuningan terlihat +
+  // seragam detail (anyaman/kerah/saku, lihat bodyFront `o.detail` di toon.ts).
+  // Tanpa `buttons`, kancing jatuh ke shade(jacket,0.7) = biru gelap di atas
+  // biru gelap = tak terbaca (penyebab seragam polos di f1700).
+  buttons: "#e8c45a", detail: true,
 };
 /** Darma's post: lighthouse base on the rocky cape (66, 0, 44). */
 const DARMA_POS: [number, number, number] = [63, 0, 48];
@@ -265,24 +270,14 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       if (t < 55.833) {
         // S9a: low-angle, Darma on the cape pointing NW at the emerging cone
         // (his raised arm, screen-right, points at the cone on the horizon)
-        // D3c r2 (3 Des): v1 (58.5,51.5) stood in the SEA (r=77.9 > sand disc
-        // r58) — feet visibly in water. New spot (60.5,49.5): on the
-        // lighthouse-rock cone (62.5,46.5) flank, d=3.6 m, surface y≈-0.1 →
-        // feet touch stone; 6.5 m from the S9a camera (67,2.2,49.7),
-        // sightline clears the steps by +0.12 m (feet against rock).
-        // D3d (3 Des): v2 (60.5,49.5) TETAP gagal di still — kaki terbaca
-        // di atas AIR (batu r4 dikelilingi laut; kamera di lepas pantai
-        // melihat tepi batu edge-on). v3 puncak mound (66,2,47.5) GAGAL
-        // juga — kaki di batu ✓, tapi dinding menara menelan separuh kanan
-        // frame + menyembunyikan uap. v4 pantai (32,44) GAGAL — pohon
-        // tree_cone (34,44) 5 m dari kamera menutupi seluruh frame.
-        // r3 (26,42) GAGAL — kamera efektif 1,65 m dari batang (34,44):
-        // DI DALAM bola kanopi bawah, separuh kiri frame hijau.
-        // Darma PINDAH KE (20,0,44) skala 1,5: kamera (33.8,2.5,42.5)
-        // efektif (31,5,2,5,42,4) — 3,0 m dari batang, di luar semua
-        // lobe; badan 22%, uap di kanan-atas (arah tunjuk), pasir
-        // terbentang di bawah kaki.
-        put({ i: 91, o: DARMA, okey: "darma" }, 20, 0, 44, { mode: "stand", expr: "relief", headTilt: -0.2, wave: 0.7 }, 1.5);
+        // D5a (3 Des, QA baseline temuan #1 — REVERT v1/r2): staging D3d r4
+        // (Darma (20,44) skala 1,5) di-REVERT ke v1 (58.5,51.5) skala 1,2 —
+        // Darma kembali ~30% + teropong emas + laut (lihat story.ts S9a).
+        // DITERIMA JUJUR: kaki Darma di titik v1 berdiri di atas AIR
+        // (r=77,9 > disc pasir r58); tidak ada titik darat yang
+        // mempertahankan komposisi ini (batu terdekat NDC +1,77 dari kamera
+        // v1). Cacat ini sudah ada di still r2 yang dinilai terbaik.
+        put({ i: 91, o: DARMA, okey: "darma" }, 58.5, 0, 51.5, { mode: "stand", expr: "relief", headTilt: -0.2, wave: 0.7 }, 1.2);
       } else if (t < 57.5) {
         // S9b: medium, Darma + the kid looking up together toward the cone
         // D4 (3 Des): f1700-d4 @0.5 MEMBUKTIKAN kid (57,47) berdiri DI AIR

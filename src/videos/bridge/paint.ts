@@ -760,6 +760,30 @@ export const seaHD = () => ctex("seaHD", 1024, 1024, (g, r) => {
     g.fillStyle = "rgba(255,255,255,0.75)";
     g.fillRect(r() * S, r() * S, 3 + r() * 7, 1.5 + r() * 1.5);
   }
+  // D5a (L 11:31: laut biru polos di f1700/f1796 — di S9b/S9c hanya 1-2 busur
+  // per bidang pandang pada repeat (6,6)): 60 busur BESAR kontras tinggi +
+  // 30 kilau memanjang horizontal + 8 blotch gelap besar, supaya tiap bidang
+  // pandang laut dekat membawa >=5-8 goresan terbaca, bukan 1-2.
+  for (let i = 0; i < 60; i++) { // big high-contrast swell arcs
+    const x = r() * S, y = r() * S, l = 150 + r() * 100, lw = 4 + r() * 2, a = 0.5 + r() * 0.2;
+    wrap2(S, S, x, y, l, (xx, yy) => {
+      g.strokeStyle = `rgba(235,245,255,${a})`; g.lineWidth = lw;
+      g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + l / 2, yy - 6 - r() * 8, xx + l, yy); g.stroke();
+    });
+  }
+  for (let i = 0; i < 30; i++) { // long horizontal sun glints
+    const x = r() * S, y = r() * S, rx = 20 + r() * 20, ry = 2 + r() * 2;
+    wrap2(S, S, x, y, rx + 4, (xx, yy) => {
+      g.fillStyle = "rgba(190,235,245,0.7)";
+      g.beginPath(); g.ellipse(xx, yy, rx, ry, 0, 0, TAU); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.6)";
+      g.beginPath(); g.ellipse(xx, yy, rx * 0.5, ry * 0.6, 0, 0, TAU); g.fill();
+    });
+  }
+  for (let i = 0; i < 8; i++) { // big dark depth patches (break the flat blue)
+    const x = r() * S, y = r() * S, rad = 100 + r() * 160;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, "8,31,66", 0.6));
+  }
 });
 
 /** Fractal rock (T-15, F-05): big soft blotches + 800 speckle (2-4 px) +
@@ -788,7 +812,7 @@ export const rockHD = (key = "rockHD", cols = ["#17100b", "#3e2f28", "#54433a", 
     const y = (i + 0.5) * (S / 8) + (r() - 0.5) * 40, light = i % 2 === 0;
     for (let k = 0; k < 5; k++) {
       const x = (k / 5) * S + (r() - 0.5) * 60;
-      wrap2(S, S, x, y, 130, (xx, yy) => blotch(g, xx, yy, 130, 2.2, light ? "150,116,78" : "22,15,10", 0.30)); // D2 r3: alpha 0.22->0.30 — pita strata lereng f584 kontrasnya masih rendah (cokelat gelap di atas cokelat lebih gelap)
+      wrap2(S, S, x, y, 130, (xx, yy) => blotch(g, xx, yy, 130, 2.2, light ? "150,116,78" : "22,15,10", 0.45)); // D5a: alpha 0.30->0.45 — pita strata lereng S9a (f1650, sisi teduh) masih terbaca sebagai gradasi cokelat, bukan lapisan
     }
   }
   for (let i = 0; i < 12; i++) { // vertical rubble / lava-flow streaks (D2: alpha 0.5 -> 0.65)
@@ -856,7 +880,7 @@ export const sandHD = () => ctex("sandHD", 1024, 1024, (g, r) => {
     g.fillStyle = pick(r, ["#6a5638", "#b89c68", "#e2cc96", "#8a744e", "#f2e2b0", "#f6e6b8"]);
     g.beginPath(); g.ellipse(r() * S, r() * S, s, s * 0.7, r() * 3, 0, TAU); g.fill();
   }
-  for (let i = 0; i < 60; i++) { // pebbles
+  for (let i = 0; i < 140; i++) { // pebbles (D5a: 60->140 — pasir f1650 ~35% frame tanpa butir terbaca)
     g.fillStyle = pick(r, ["#b89c68", "#e2cc96", "#8a744e", "#f2e2b0", "#a8895a"]);
     g.beginPath(); g.ellipse(r() * S, r() * S, 2 + r() * 3, 1.5 + r() * 2, r() * 3, 0, TAU); g.fill();
   }
@@ -865,7 +889,7 @@ export const sandHD = () => ctex("sandHD", 1024, 1024, (g, r) => {
     g.fillStyle = "#f6efdd"; g.beginPath(); g.arc(x, y, 3 + r() * 2, 0, TAU); g.fill();
     g.strokeStyle = "rgba(120,95,60,0.5)"; g.lineWidth = 1; g.stroke();
   }
-  for (let i = 0; i < 3; i++) { // footprints: paired dark ellipses
+  for (let i = 0; i < 10; i++) { // footprints: paired dark ellipses (D5a: 3->10 — jejak harus terbaca di pasir foreground f1650)
     const x = r() * S, y = r() * S, a = r() * Math.PI;
     for (const [dx, dy] of [[-9, 0], [9, 16]] as const) {
       g.save(); g.translate(x + dx, y + dy); g.rotate(a);
@@ -938,19 +962,19 @@ export const thatchHD = () => ctex("thatchHD", 512, 512, (g, r) => {
   const S = 512;
   g.fillStyle = "#c9a35a"; g.fillRect(0, 0, S, S);
   const straw = ["#6e4f22", "#b8924e", "#d6b268", "#a8843f", "#e0bd72", "#96703a", "#eed28a"]; // D2: ujung gelap/terang ditambah
-  for (let i = 0; i < 400; i++) {
-    const x = r() * S, y = r() * S, l = 20 + r() * 40;
+  for (let i = 0; i < 700; i++) { // D5a: 400->700 goresan, 20-60->40-90 px — atap f1700 terbaca kuning polos
+    const x = r() * S, y = r() * S, l = 40 + r() * 50;
     g.strokeStyle = pick(r, straw); g.globalAlpha = 0.45 + r() * 0.35; g.lineWidth = 1.5 + r() * 1.5;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + l); g.stroke();
   }
   g.globalAlpha = 1;
-  for (let y = 0; y < S; y += 77) { // binding bands every ~0.3 m (D2: alpha 0.35 -> 0.5)
-    g.fillStyle = "rgba(90,65,30,0.5)"; g.fillRect(0, y, S, 5);
+  for (let y = 0; y < S; y += 77) { // binding bands every ~0.3 m (D2: alpha 0.35 -> 0.5; D5a: -> 0.65)
+    g.fillStyle = "rgba(90,65,30,0.65)"; g.fillRect(0, y, S, 5);
     g.fillStyle = "rgba(255,235,190,0.25)"; g.fillRect(0, y + 5, S, 3);
   }
-  g.fillStyle = "rgba(90,65,30,0.5)"; // jagged straw ends along the bottom edge
+  g.fillStyle = "rgba(90,65,30,0.5)"; // jagged straw ends along the bottom edge (D5a: 6-20 -> 10-30 px)
   for (let x = 0; x < S; x += 14) {
-    const h = 6 + r() * 14;
+    const h = 10 + r() * 20;
     g.beginPath(); g.moveTo(x, S); g.lineTo(x + 7, S - h); g.lineTo(x + 14, S); g.closePath(); g.fill();
   }
 });
