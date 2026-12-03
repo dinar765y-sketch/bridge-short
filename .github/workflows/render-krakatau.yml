@@ -24,13 +24,11 @@
 #      mux lokal dengan mix-krakatau-v3.wav jadi bridge-short-krakatau-1080p.mp4.
 #
 # 2K (1440x2560, scale 1.3333): sama seperti di atas dengan scale: 1.3333.
-# Repo ini PRIVATE, jadi jatah artifact akun Free 500 MB berlaku — frame 2K
-# total ~770 MB, MELEBIHI jatah. Karena itu mode full dipecah gelombang
-# via input chunk_set: 'a' = c01-c07 (0-1091), 'b' = c08-c13 (1092-2024).
-# Alur 2K: test (scale 1.3333) -> full chunk_set=a -> download 7 artifact ->
-# HAPUS artifact gelombang A dari GitHub -> full chunk_set=b -> download 6
-# artifact -> hapus lagi -> rakit + mux lokal dengan mix-krakatau-v3.wav.
-# 'all' = 13 chunk sekaligus (hanya untuk 1080p; JANGAN untuk 2K).
+# Repo ini PUBLIC sejak 3 Des 2026 (dulu private — dinding billing $12,01
+# karena kuota gratis $12 habis 2 Des; repo public dapat runner gratis).
+# Mode stills (baru 3 Des 2026): render SATU rentang frame apa pun
+# (input `frames`, mis. "1906-1985") untuk stills QA — 1 job, artifact
+# krakatau-stills. Dipakai saat stills lokal lambat / antre.
 #
 # Kualitas: FULL (dpr 1) dulu — di runner Actions 6 dtk/frame masih murah;
 # job terbesar (156f) ~16 mnt, jauh di bawah timeout 330 mnt. Artifact
@@ -43,13 +41,19 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 10 frame di sekitar frame 100 (validasi pipeline + DPR); full = 13 rentang paralel, 2025 frame"
+        description: "test = 10 frame di sekitar frame 100; full = 13 rentang paralel, 2025 frame; stills = 1 rentang frame apa pun (input frames)"
         required: true
         default: test
         type: choice
         options:
           - test
           - full
+          - stills
+      frames:
+        description: "mode stills: rentang frame yang di-render, mis. 1906-1985 (shot 10) atau 1906-1906 (1 frame)"
+        required: false
+        default: "1906-1985"
+        type: string
       dpr:
         description: "DPR render three.js: 1 = penuh dulu; 0.5 = cadangan bila frame blank (WebGL context lost)"
         required: true
@@ -117,6 +121,45 @@ jobs:
         with:
           name: krakatau-test
           path: out/krakatau/frames-test
+          retention-days: 5
+
+  # ---- Mode stills: 1 job, rentang frame apa pun (input `frames`) ----
+  stills:
+    if: inputs.mode == 'stills'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install headless-Chrome deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Locate chrome-headless-shell
+        run: |
+          CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
+          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell | head -1); fi
+          echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+          test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
+      - name: Render frames ${{ inputs.frames }}
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
+        run: |
+          PROPS='{}'
+          if [ "${{ inputs.dpr }}" = "0.5" ]; then PROPS='{"post":{"dpr":0.5}}'; fi
+          echo "props: $PROPS scale: ${{ inputs.scale }} frames: ${{ inputs.frames }}"
+          node scripts/render-frames-krakatau.mjs out/krakatau/frames-stills "${{ inputs.frames }}" "$PROPS" "${{ inputs.scale }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: krakatau-stills
+          path: out/krakatau/frames-stills
           retention-days: 5
 
   # ---- Mode full: 13 job paralel, 2025 frame (0..2024), dua gelombang ----
