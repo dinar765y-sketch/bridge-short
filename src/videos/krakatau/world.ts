@@ -43,7 +43,17 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
 });
 
 // ash sky stops for the eruption shots (3-8): grey-brown, darkening the world
-const ASH_SKY = ["#6e6258", "#7d6f60", "#8a7a68", "#6a5a58", "#4a4048"];
+// D2: sebaran diperlebar — horizon lebih terang (#6e6258->#8a7a68), zenit nyaris
+// hitam-cokelat (#4a4048->#33291f). Dulu 5 stop menumpuk di L~60-100 (langit
+// f584 datar); kini gradasi langit golden-berabu punya rentang sendiri.
+// D2-bis (QA C §6 cek #1, langit hook BELUM HITAM — f45/f103 lum langit
+// 150-212, target <~90): ASH_SKY digelapkan LAGI sampai horizon #453422
+// (lum ~53). Hitungan: di f45 skyK = hookDark*0.9 ≈ 0.76, jadi langit =
+// 24% langit day (horizon lum ~220) + 76% ASH_SKY → horizon ≈ 93, zenit ≈ 37:
+// GELAP dengan gradasi, bukan hitam pekat rata. Di shot 6/8 (ashK≈1) langit
+// jadi murni ASH_SKY ini (lum 20-53) — sejalan "dunia gelap"/matahari redup,
+// verifikasi di f1456. Awan tetap terbaca (mat.color g≈0.64 di hook).
+const ASH_SKY = ["#453422", "#3e2f1e", "#33291c", "#271d13", "#1c130c"];
 
 // magma cutaway texture: dark crust at the top, glowing orange chamber below
 // (canvas top = cone top; v maps 0..1 over the trapezoid height)
@@ -78,41 +88,60 @@ const magmaTex = () => ctex("magmaCut", 256, 512, (g) => {
 // House wall: warm plaster with blotches, hairline cracks, grime at the base.
 const wallTex = () => ctex("wallKrakTex", 512, 512, (g, r) => {
   g.fillStyle = "#e8ddc4"; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 60; i++) { // D4: blotches 46->60, alpha ~2x (was 0.09/0.08)
     const x = r() * 512, y = r() * 512, rad = 18 + r() * 70;
     const gr = g.createRadialGradient(x, y, 0, x, y, rad);
-    gr.addColorStop(0, r() < 0.5 ? "rgba(255,255,255,0.09)" : "rgba(120,90,60,0.08)"); gr.addColorStop(1, "rgba(120,90,60,0)");
+    gr.addColorStop(0, r() < 0.5 ? "rgba(255,255,255,0.16)" : "rgba(120,90,60,0.15)"); gr.addColorStop(1, "rgba(120,90,60,0)");
     g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
-  g.strokeStyle = "rgba(120,100,80,0.4)"; g.lineWidth = 1.2;
-  for (let i = 0; i < 5; i++) {
+  g.strokeStyle = "rgba(120,100,80,0.6)"; g.lineWidth = 1.5; // D4: cracks 5->8, alpha 0.4->0.6
+  for (let i = 0; i < 8; i++) {
     let x = r() * 512, y = r() * 300;
     g.beginPath(); g.moveTo(x, y);
     for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 24; y += 12 + r() * 30; g.lineTo(x, y); }
     g.stroke();
   }
+  for (let i = 0; i < 350; i++) { // D4: speckle baru — plester berbutir, bukan polos
+    g.fillStyle = r() < 0.5 ? "rgba(90,75,50,0.3)" : "rgba(255,250,235,0.35)";
+    g.beginPath(); g.arc(r() * 512, r() * 512, 1 + r() * 2, 0, 7); g.fill();
+  }
   const gr = g.createLinearGradient(0, 400, 0, 512); // grime near the base
-  gr.addColorStop(0, "rgba(110,85,55,0)"); gr.addColorStop(1, "rgba(110,85,55,0.22)");
+  gr.addColorStop(0, "rgba(110,85,55,0)"); gr.addColorStop(1, "rgba(110,85,55,0.3)");
   g.fillStyle = gr; g.fillRect(0, 400, 512, 112);
 });
 
 // Lighthouse tower: off-white plaster, faint horizontal bands, rain streaks,
 // speckle, moss blotches at both canvas edges (one edge is the tower base).
+// D4: kontras naik ~2x (pita/streak/speckle) — menara di f268/f103 terbaca
+// bertekstur, bukan krem polos. Tetap PLESTER (base #f2ede2, tanpa bata).
 const lightTex = () => ctex("lightWhiteKrakTex", 512, 512, (g, r) => {
   g.fillStyle = "#f2ede2"; g.fillRect(0, 0, 512, 512);
   for (let y = 0; y < 512; y += 64) {
-    g.fillStyle = "rgba(120,105,85,0.10)"; g.fillRect(0, y, 512, 3);
-    g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(0, y + 3, 512, 2);
+    g.fillStyle = "rgba(120,105,85,0.2)"; g.fillRect(0, y, 512, 3);
+    g.fillStyle = "rgba(255,255,255,0.45)"; g.fillRect(0, y + 3, 512, 2);
   }
-  for (let i = 0; i < 26; i++) { // rain streaks
+  for (let i = 0; i < 36; i++) { // rain streaks (26->36, alpha 0.16->0.3)
     const x = r() * 512, y = r() * 300, h = 60 + r() * 180;
     const gr = g.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, "rgba(110,100,80,0.16)"); gr.addColorStop(1, "rgba(110,100,80,0)");
+    gr.addColorStop(0, "rgba(110,100,80,0.3)"); gr.addColorStop(1, "rgba(110,100,80,0)");
     g.fillStyle = gr; g.fillRect(x, y, 3 + r() * 5, h);
   }
-  for (let i = 0; i < 300; i++) {
-    g.fillStyle = r() < 0.5 ? "rgba(90,80,60,0.25)" : "rgba(255,255,255,0.4)";
+  for (let i = 0; i < 500; i++) { // speckle 300->500, alpha naik
+    g.fillStyle = r() < 0.5 ? "rgba(90,80,60,0.4)" : "rgba(255,255,255,0.55)";
     g.beginPath(); g.arc(r() * 512, r() * 512, 1 + r() * 2, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 10; i++) { // grime blotches baru — noda besar pemecah bidang
+    const x = r() * 512, y = r() * 512, rad = 20 + r() * 60;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, "rgba(105,90,65,0.18)"); gr.addColorStop(1, "rgba(105,90,65,0)");
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  g.strokeStyle = "rgba(110,95,70,0.45)"; g.lineWidth = 1.3; // hairline cracks baru
+  for (let i = 0; i < 6; i++) {
+    let x = r() * 512, y = r() * 350;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 20; y += 10 + r() * 28; g.lineTo(x, y); }
+    g.stroke();
   }
   for (const y0 of [0, 512]) for (let i = 0; i < 10; i++) { // moss at the edges
     const x = r() * 512, y = y0 === 0 ? r() * 46 : 512 - r() * 46, rad = 12 + r() * 30;
@@ -156,6 +185,28 @@ const glassTex = () => ctex("glassKrakTex", 128, 128, (g) => {
   }
 });
 
+// Lamp-room glass (D4): WARM lit glass, not the blue-violet window glass —
+// a lamp that reads as switched on. Bright amber vertical gradient (hot
+// near-white core band at mid height, deep amber at the base) + 2 white
+// glints; the vertical mullions are real geometry below, not paint.
+const lampTex = () => ctex("lampKrakTex", 256, 256, (g, r) => {
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, "#ffdf9e"); gr.addColorStop(0.35, "#ffe9a8");
+  gr.addColorStop(0.55, "#ffc65e"); gr.addColorStop(0.8, "#f2a52e"); gr.addColorStop(1, "#d98a1e");
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  const core = g.createLinearGradient(0, 88, 0, 168); // hot core band
+  core.addColorStop(0, "rgba(255,246,200,0)"); core.addColorStop(0.5, "rgba(255,246,200,0.85)"); core.addColorStop(1, "rgba(255,246,200,0)");
+  g.fillStyle = core; g.fillRect(0, 88, 256, 80);
+  g.fillStyle = "rgba(255,255,255,0.55)";
+  for (const [a, b] of [[0.3, 8], [0.62, 4]] as const) {
+    g.save(); g.translate(256 * a, 128); g.rotate(Math.PI / 4); g.fillRect(-b / 2, -256, b, 512); g.restore();
+  }
+  for (let i = 0; i < 60; i++) { // faint warm speckle so the glass is never one flat tone
+    g.fillStyle = r() < 0.5 ? "rgba(120,70,10,0.12)" : "rgba(255,240,190,0.14)";
+    g.beginPath(); g.arc(r() * 256, r() * 256, 1 + r() * 2, 0, 7); g.fill();
+  }
+});
+
 // Gallery / lamp-room metal: dark steel with scratches + fine rust.
 const metalTex = () => ctex("lightMetalKrakTex", 256, 256, (g, r) => {
   g.fillStyle = "#3a4048"; g.fillRect(0, 0, 256, 256);
@@ -189,12 +240,33 @@ const brassTex = () => ctex("brassKrakTex", 256, 256, (g, r) => {
 });
 
 // Tsunami face: canvas top = crest (v=1). White foam cap, streaky mid, deep teal base.
+// D1 (S5a rework): the v1 face read as a flat grey-blue ribbon — the camera sits
+// ABOVE the 16 m crest, the face is backlit (sun +z, face normal -z) and the
+// gentle 7 m curl turned the white cap edge-on. New: harder gradient (near-black
+// base -> bright aqua under the crest), long VERTICAL water streaks, denser foam
+// near the crest. The face is MeshBasicMaterial now (unlit) — its texture
+// gradient IS the shading, so the teal survives the backlight.
 const waveTex = () => ctex("waveFaceKrakTex", 512, 512, (g, r) => {
   const grad = g.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, "#f4fbff"); grad.addColorStop(0.12, "#cfeef2");
-  grad.addColorStop(0.3, "#4fa8c8"); grad.addColorStop(0.62, "#1e6f9e"); grad.addColorStop(1, "#0d3a63");
+  grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.08, "#dff3f7");
+  grad.addColorStop(0.18, "#8fd0e2"); grad.addColorStop(0.35, "#2f8fb8");
+  grad.addColorStop(0.6, "#14608c"); grad.addColorStop(0.85, "#0a3a5e"); grad.addColorStop(1, "#04182c");
   g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 120; i++) { // horizontal foam streaks
+  for (let i = 0; i < 90; i++) { // long vertical water streaks down the face
+    const x = r() * 512, y = 30 + r() * 120, h = 120 + r() * 330;
+    const gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, `rgba(255,255,255,${0.22 + r() * 0.25})`);
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(x, y, 1.5 + r() * 2.5, h);
+  }
+  for (let i = 0; i < 36; i++) { // dark vertical shadow streaks (face relief)
+    const x = r() * 512, y = 120 + r() * 200, h = 80 + r() * 220;
+    const gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, `rgba(4,24,44,${0.25 + r() * 0.25})`);
+    gr.addColorStop(1, "rgba(4,24,44,0)");
+    g.fillStyle = gr; g.fillRect(x, y, 2 + r() * 5, h);
+  }
+  for (let i = 0; i < 160; i++) { // horizontal foam streaks
     const y = r() * 512, x = r() * 512, l = 20 + r() * 90;
     g.strokeStyle = `rgba(255,255,255,${0.15 + r() * 0.4})`; g.lineWidth = 1 + r() * 3;
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - 3, x + l, y); g.stroke();
@@ -205,10 +277,71 @@ const waveTex = () => ctex("waveFaceKrakTex", 512, 512, (g, r) => {
     gr.addColorStop(0, "rgba(255,255,255,0.5)"); gr.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = gr; g.fillRect(x, y, 2 + r() * 3, h);
   }
-  for (let i = 0; i < 160; i++) { // foam flecks, denser near the crest
+  for (let i = 0; i < 260; i++) { // foam flecks, denser near the crest
     g.fillStyle = "rgba(255,255,255,0.85)";
     g.fillRect(r() * 512, r() * r() * 200, 2 + r() * 6, 1.5 + r() * 2);
   }
+});
+
+// D1: crest foam ribbon — irregular white blobs on transparent, dense in the
+// middle so the ribbon reads CONTINUOUS, ragged top/bottom edges (never a
+// straight line of uniform balls — the v1 failure at f857).
+const crestFoamTex = () => ctex("crestFoamKrakTex", 1024, 128, (g, r) => {
+  for (let i = 0; i < 110; i++) {
+    const x = r() * 1024, y = 34 + r() * 60, rx = 10 + r() * 42, ry = 7 + r() * 22;
+    const gr = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
+    gr.addColorStop(0, `rgba(255,255,255,${0.75 + r() * 0.25})`);
+    gr.addColorStop(0.7, `rgba(244,251,255,${0.5 + r() * 0.3})`);
+    gr.addColorStop(1, "rgba(244,251,255,0)");
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 60; i++) { // small bright flecks across the ribbon
+    g.fillStyle = `rgba(255,255,255,${0.5 + r() * 0.5})`;
+    g.beginPath(); g.arc(r() * 1024, 20 + r() * 96, 1 + r() * 4, 0, 7); g.fill();
+  }
+});
+
+// D1: foam at the wave foot — dense white at the waterline (canvas bottom),
+// ragged top edge fading out.
+const baseFoamTex = () => ctex("baseFoamKrakTex", 1024, 64, (g, r) => {
+  for (let i = 0; i < 130; i++) {
+    const x = r() * 1024, y = 26 + r() * r() * 38, rx = 8 + r() * 34, ry = 4 + r() * 10;
+    const gr = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
+    gr.addColorStop(0, `rgba(255,255,255,${0.7 + r() * 0.3})`);
+    gr.addColorStop(0.7, `rgba(244,251,255,${0.45 + r() * 0.3})`);
+    gr.addColorStop(1, "rgba(244,251,255,0)");
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 40; i++) { // horizontal streaks along the waterline
+    const y = 44 + r() * 20, x = r() * 1024, l = 20 + r() * 90;
+    g.strokeStyle = `rgba(255,255,255,${0.3 + r() * 0.4})`; g.lineWidth = 1 + r() * 2.5;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - 0.5) * 4); g.stroke();
+  }
+});
+
+// D1: radial fade for the shallow-water ring, used as its alphaMap — the hard
+// outer edge read as a second horizon at f857 (y~80%). RingGeometry UVs are
+// planar (centre 0.5,0.5, outer edge r=0.5); the ring itself spans r 0.297-0.5
+// in UV space, so the fade sits just inside the outer edge.
+const ringFadeTex = () => ctex("ringFadeKrakTex", 256, 256, (g) => {
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, "rgba(255,255,255,0)");
+  gr.addColorStop(0.55, "rgba(255,255,255,0)");
+  gr.addColorStop(0.64, "rgba(255,255,255,1)");
+  gr.addColorStop(0.88, "rgba(255,255,255,1)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+});
+
+// D1: soft contact shadow under a boat — black radial blob on transparent.
+const boatShadowTex = () => ctex("boatShadowKrakTex", 128, 128, (g) => {
+  const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+  gr.addColorStop(0, "rgba(0,0,0,0.85)");
+  gr.addColorStop(0.6, "rgba(0,0,0,0.45)");
+  gr.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
 });
 
 /** azimuth (atan2(x, z)) the shot-4 cutaway camera looks from — the cut plane faces it */
@@ -225,7 +358,6 @@ export class KrakatauWorld {
   private sky: THREE.Mesh; private skyMat: THREE.ShaderMaterial;
   private fog = new THREE.Fog("#bccbec", 25, 420);
   private sunDisc: THREE.Sprite; private sunHalo: THREE.Sprite;
-  private sunCache = new Map<number, THREE.Vector3>();
   private cloudMaps: Record<"day" | "golden", THREE.Texture[]>;
   private clouds: THREE.Mesh[] = [];
   private volcano = new THREE.Group();
@@ -249,9 +381,12 @@ export class KrakatauWorld {
   private seaDirty = false;
   private wave = new THREE.Group();
   private waveCrestMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.92 });
+  private waveCrestBandMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.95 });
+  private waveBaseFoamMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.9 });
   private waveSpray: THREE.Mesh[] = [];
   private waveSprayBase: number[] = [];
   private seaBoats: THREE.Object3D[] = [];
+  private seaBoatShadows: THREE.Object3D[] = [];
   private birds = new THREE.Group();
   private debris = new THREE.Group();
   private village = new THREE.Group();
@@ -289,12 +424,27 @@ export class KrakatauWorld {
     this.sun.shadow.mapSize.set(4096, 4096);
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.35);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
-    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)) };
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 4], color: new THREE.Color(1.1, 1.1, 1.1), transparent: true, depthWrite: false, fog: false }));
-      const w = 130 + (i % 4) * 30;
-      m.position.set(Math.cos(a) * d, 120 + (i % 4) * 38, Math.sin(a) * d); m.scale.set(w, w / 2, 1);
+    // D2: awan 9 -> 14, varian 4 -> 8, radius 480-760 (dulu 620-740) + tinggi
+    // 90-250 (dulu 120-234): di close-up f103/f268 langit hampir kosong
+    // (1 awan kecil) — awan kini lebih mungkin masuk frame dari sudut mana pun.
+    // D2 r3: +3 awan TETAP di sektor utara (i=14,15,16) — dari kamera S5b
+    // (58.5,2.6,56)->(59.8,1.5,47) hanya prosedural i=10 yang masuk frustum
+    // (bearing +17,2°, elev 7,1°); drift cloudT +220 mendorong sisanya
+    // keluar. Posisi dihitung dari kamera S5b (bearing/elevasi terverifikasi
+    // Python): A -4,0°/15,0°, B +6,0°/10,9°, C +21,0°/8,0°. Fixed (tanpa
+    // drift cloudT) supaya stabil di semua shot yang menghadap utara.
+    this.cloudMaps = { day: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => cloudHD(k, LOOK.golden.cloud)) };
+    const cloudFixed: [number, number, number, number][] = [[25, 131, -423, 150], [116, 109, -491, 180], [291, 94, -551, 220]];
+    for (let i = 0; i < 17; i++) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 8], color: new THREE.Color(1.1, 1.1, 1.1), transparent: true, depthWrite: false, fog: false }));
+      if (i < 14) {
+        const a = (i / 14) * Math.PI * 2 + 0.3, d = 480 + (i % 4) * 70;
+        const w = 130 + (i % 5) * 35;
+        m.position.set(Math.cos(a) * d, 90 + (i % 5) * 40, Math.sin(a) * d); m.scale.set(w, w / 2, 1);
+      } else {
+        const [fx, fy, fz, fw] = cloudFixed[i - 14];
+        m.position.set(fx, fy, fz); m.scale.set(fw, fw / 2, 1);
+      }
       m.layers.set(NOINK);
       this.clouds.push(m); R.add(m);
     }
@@ -320,6 +470,9 @@ export class KrakatauWorld {
     M.metal = phong("lightMetalKrak", () => { const t = metalTex(); return { map: t, bumpMap: t, bumpScale: 0.02, specular: "#8a8a8a", shininess: 60 }; });
     M.brass = phong("brassKrak", () => { const t = brassTex(); return { map: t, bumpMap: t, bumpScale: 0.02, specular: "#808080", shininess: 90 }; });
     M.glass = lam("glassKrak", () => ({ map: glassTex() }));
+    // D4: lamp-room glass is lit — warm amber, lam() so it takes scene
+    // light like the rest of the tower instead of a flat Basic disc.
+    M.lamp = lam("lampKrak", () => ({ map: lampTex() }));
     M.trim = lam("trimKrak", () => ({ color: "#f2ede2" }));
     M.sail = lam("sailKrak", () => ({ color: "#efe8d8", side: THREE.DoubleSide }));
     M.hull = lam("hullKrak", () => ({ color: "#2e3a44" }));
@@ -333,50 +486,75 @@ export class KrakatauWorld {
     this.sea.position.y = -0.6; this.sea.receiveShadow = true; R.add(this.sea);
     // shallow water near the island + a foam line at the shore (depth variation
     // the repeating sea texture cannot carry: its UVs tile 6x over 800 m)
+    // D1: alphaMap radial fade — the hard outer edge read as a second horizon
+    // at f857 (y~80%). The fade softens both edges; the ring keeps its tint.
     const shallow = new THREE.Mesh(new THREE.RingGeometry(57, 96, 48),
-      lam("shallowKrak", () => ({ color: "#2a7ab0", transparent: true, opacity: 0.55 })));
+      lam("shallowKrak", () => ({ color: "#2a7ab0", transparent: true, opacity: 0.55, alphaMap: ringFadeTex() })));
     shallow.rotation.x = -Math.PI / 2; shallow.position.y = -0.35; R.add(shallow);
     const shoreFoam = new THREE.Mesh(new THREE.RingGeometry(58, 64, 48),
       lam("shoreFoamKrak", () => ({ color: "#eef8fa", transparent: true, opacity: 0.5 })));
     shoreFoam.rotation.x = -Math.PI / 2; shoreFoam.position.y = -0.2; R.add(shoreFoam);
 
     // ---- tsunami wave (dedicated mesh, shot 5): a curved wall, NOT the sea heave ----
-    // Plane 170 x 16 m, bent: crest curls 7 m toward the island (-z), ends recede
-    // +z 12 m (crescent). Sits at z ~170 on the +z sea when tsunamiAt = 1.
-    // CONTRACT with Agen A: the new S5a camera faces +z from the cape/beach —
-    // from the OLD S5a camera (facing -z) this wall is behind the lens.
+    // D1 (S5a rework, f857 v1 failed): the 16 m wall from the 22 m hill camera
+    // spanned only ~11% of frame height (crest BELOW eye level, face seen from
+    // above) and its gentle 7 m curl turned the white cap edge-on — it read as
+    // a flat grey-blue ribbon with beads on a string, not a tsunami. New wall:
+    // 30 m crest at ts=1 (the 1883 Krakatau tsunami ran up ~30-35 m in places),
+    // face vertical for its lower 86% with only the top lip curled over (tight
+    // breaking lip, -4 m), face unlit (MeshBasicMaterial — the face is backlit:
+    // sun +z, face normal -z, Lambert shade killed the teal in v1). The crest
+    // foam is a CONTINUOUS ragged ribbon + irregular flattened lumps, never
+    // uniform balls on a line; the old second wall (fully hidden behind the main
+    // wall from S5a/S5b) and the hard white base box are deleted.
+    // Plane 170 x 30 m, bent: lip curls 4 m toward the island (-z) over the top
+    // 14%, ends recede +z 12 m (crescent). Sits at z ~170 on the +z sea when
+    // tsunamiAt = 1. CONTRACT with Agen A: the new S5a camera faces +z from
+    // the cape/beach — from the OLD S5a camera (facing -z) this wall is behind
+    // the lens.
     {
-      const wg = new THREE.PlaneGeometry(170, 16, 60, 8);
+      const wg = new THREE.PlaneGeometry(170, 30, 80, 24);
       const wp = wg.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < wp.count; i++) {
-        const x = wp.getX(i), y = wp.getY(i), v01 = (y + 8) / 16;
-        wp.setZ(i, -7 * Math.pow(v01, 2.2) + 12 * (x / 85) ** 2);
+        const x = wp.getX(i), y = wp.getY(i), v01 = (y + 15) / 30;
+        const lip = Math.pow(smooth((v01 - 0.86) / 0.14), 1.5);
+        wp.setZ(i, -4 * lip + 12 * (x / 85) ** 2);
       }
       wg.computeVertexNormals();
-      const waveMat = lam("waveKrak", () => ({ map: waveTex(), side: THREE.DoubleSide }));
+      // face unlit: the texture gradient IS the shading (dark foot -> bright crest)
+      const waveMat = new THREE.MeshBasicMaterial({ map: waveTex(), side: THREE.DoubleSide });
       const face = new THREE.Mesh(wg, waveMat);
-      face.position.y = 8; face.castShadow = false; this.wave.add(face);
-      // second, smaller wall behind it for depth
-      const face2 = new THREE.Mesh(wg, waveMat);
-      face2.position.set(-25, 5, 52); face2.scale.set(0.6, 0.6, 1); this.wave.add(face2);
-      // foam strip at the waterline
-      const base = new THREE.Mesh(new THREE.BoxGeometry(168, 0.7, 3),
-        new THREE.MeshBasicMaterial({ color: "#f4fbff", transparent: true, opacity: 0.85 }));
-      base.position.set(0, 0.4, 1.5); this.wave.add(base);
-      // crest foam: white balls along the curled top edge
-      for (let i = 0; i < 14; i++) {
-        const x = -78 + i * 12, z = -7 + 12 * (x / 85) ** 2;
-        const b = new THREE.Mesh(new THREE.SphereGeometry(1.2 + (i % 3) * 0.4, 10, 8), this.waveCrestMat);
-        b.position.set(x, 15.2 + (i % 2) * 0.7, z); this.wave.add(b);
+      face.position.y = 14.4; face.castShadow = false; this.wave.add(face);
+      // crest foam ribbon: continuous ragged band draped over the breaking lip
+      const bandG = new THREE.PlaneGeometry(170, 5.5, 40, 1);
+      this.waveCrestBandMat = new THREE.MeshBasicMaterial({ map: crestFoamTex(), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.95 });
+      const band = new THREE.Mesh(bandG, this.waveCrestBandMat);
+      band.position.set(0, 29, -2); band.rotation.x = -0.87; this.wave.add(band);
+      // D1 r4: gumpalan crest DIHAPUS total — 22 lump r3 masih terbaca sebagai
+      // cincin/loop putih di atas crest pada still 1x (InkPass memberi outline
+      // gelap pada tiap bola yang siluetnya terpisah → "manik-manik" lagi,
+      // hanya kini menempel di crest, bukan melayang). Pita buih kontinu sudah
+      // memberi puncak berbusa yang terbaca; gumpalan hanya ditambah lagi bila
+      // terbaca sebagai buih, bukan bola. (Band + foot ribbon dipertahankan.)
+      // foam at the foot: ragged ribbon just in front of the face
+      const footG = new THREE.PlaneGeometry(170, 2.4, 40, 1);
+      const fp = footG.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < fp.count; i++) {
+        const x = fp.getX(i);
+        fp.setZ(i, 12 * (x / 85) ** 2); // follow the face's crescent
       }
-      // spray above the crest, animated in update()
-      const sprayMat = new THREE.MeshBasicMaterial({ color: "#eaf6fa", transparent: true, opacity: 0.7 });
-      for (let i = 0; i < 10; i++) {
-        const x = -70 + i * 15.5, z = -7 + 12 * (x / 85) ** 2;
-        const s = new THREE.Mesh(new THREE.SphereGeometry(0.7 + (i % 3) * 0.3, 8, 6), sprayMat);
-        const y0 = 17.5 + (i % 4) * 0.8;
-        s.position.set(x, y0, z - 1); this.waveSpray.push(s); this.waveSprayBase.push(y0); this.wave.add(s);
-      }
+      footG.computeVertexNormals();
+      this.waveBaseFoamMat = new THREE.MeshBasicMaterial({ map: baseFoamTex(), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.9 });
+      const foot = new THREE.Mesh(footG, this.waveBaseFoamMat);
+      foot.position.set(0, 1.2, -1.3); this.wave.add(foot);
+      // D1 r4: gumpalan kaki juga DIHAPUS — alasan sama (loop putih di garis
+      // buih kaki pada still 1x). Ribbon kaki saja yang tinggal.
+      // D1 r3: spray DIHAPUS total — 14 puff r2 terbaca sebagai cincin/loop
+      // putih melayang di atas crest (InkPass memberi outline gelap pada bola
+      // kecil yang terisolasi → "cheerios"), bukan sebagai buih. Pita + gumpalan
+      // crest sudah memberi puncak berbusa; spray hanya ditambah lagi bila
+      // terbaca sebagai kabut kontinu, bukan bola terpisah. (waveSpray /
+      // waveSprayBase dibiarkan kosong — loop animasi di update() jalan 0x.)
       this.wave.visible = false;
       R.add(this.wave);
     }
@@ -461,11 +639,23 @@ export class KrakatauWorld {
     band.position.y = 8; band.castShadow = true; this.lighthouse.add(band);
     const gallery = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 0.5, 16), M.metal);
     gallery.position.y = 14.7; gallery.castShadow = true; this.lighthouse.add(gallery);
-    const lampRoom = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 2.4, 12),
-      new THREE.MeshBasicMaterial({ color: "#ffe9a8", transparent: true, opacity: 0.9 }));
+    // D4: shell was a flat MeshBasicMaterial #ffe9a8 (bypassed lam/shade/
+    // paint/lights/grade entirely) + an HDR core (4.0,3.0,1.2) that blew the
+    // whole room out to one pale-yellow disc. Now: lam() warm lamp glass
+    // (textured, glints, hot core band) + 6 real metal mullions, core down
+    // to (1.6,1.15,0.4) so the room still glows via texture + halo, not a
+    // blown-out disc. M.glass/glassTex NOT used here: blue-violet window
+    // glass reads as unlit; a lit lamp needs warm amber.
+    const lampRoom = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 2.4, 12), M.lamp);
     lampRoom.position.y = 16.1; this.lighthouse.add(lampRoom);
+    for (let k = 0; k < 6; k++) { // vertical mullions around the lamp room
+      const a = (k / 6) * Math.PI * 2 + Math.PI / 12;
+      const mul = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.4, 0.14), M.metal);
+      mul.position.set(Math.cos(a) * 1.72, 16.1, Math.sin(a) * 1.72);
+      mul.rotation.y = -a; this.lighthouse.add(mul);
+    }
     const lampCore = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 10),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(4.0, 3.0, 1.2) }));
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.15, 0.4) }));
     lampCore.position.y = 16.1; this.lighthouse.add(lampCore);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.6, 12), M.metal);
     roof.position.y = 18.1; roof.castShadow = true; this.lighthouse.add(roof);
@@ -633,16 +823,52 @@ export class KrakatauWorld {
         leg.rotation.z = Math.cos(a) * 0.35; leg.rotation.x = -Math.sin(a) * 0.35;
         scope.add(leg);
       }
+      // D3c r2 (3 Des): telescope MOVED (61,0,50.5) -> (66.5,0,37.3), north flank
+      // of the lighthouse rock (66.5,40.5). Old spot sat ON the S9a
+      // Darma-Anak sightline 5 m from the camera, so the tube filled 35% of
+      // f1650 and hid Anak; it also floated (no ground at (61,50.5): off the
+      // sand disc, 4.3 m from the nearest rock). New spot: rock surface y~-0.1,
+      // tripod feet (y~-0.1) touch stone; 6.7 m from the tower, clear of the
+      // mound (r 5.2) and the steps. Tube re-aimed WEST (-x, toward Anak/sea)
+      // so it reads broadside from the S9c offshore camera + S5b; eyepiece at
+      // the east end, objective rim at the west end. Out of S9a (behind the
+      // camera) and S9b frames; small tripod by the tower in S9c (+0.67,-0.14).
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.7, 10), M.brass);
-      tube.rotation.x = Math.PI / 2 - 0.18; tube.position.y = 1.85; scope.add(tube);
-      scope.position.set(61, 0, 50.5); R.add(scope);
+      tube.rotation.z = -(Math.PI / 2 - 0.05); tube.position.y = 1.85; scope.add(tube);
+      const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.3, 8), M.metal);
+      eye.rotation.z = Math.PI / 2; eye.position.set(0.95, 1.89, 0); scope.add(eye);
+      const rim3 = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 16), M.brass);
+      rim3.rotation.y = Math.PI / 2; rim3.position.set(-0.85, 1.81, 0); scope.add(rim3);
+      scope.position.set(66.5, 0, 37.3); R.add(scope);
     }
 
-    // ---- boats in the water (20,0,120) and (-30,0,140): scale reference for the wave ----
-    for (const [x, z, ry] of [[20, 120, 0.4], [-30, 140, -0.7]] as const) {
+    // ---- boats in the water: scale reference for the wave (D1 S5a rework) ----
+    // v1 put them at the frame edges at f857 (ndc -0.83 / +0.99 — the push-in
+    // walks them out) and end-on (yaw 0.4/-0.7 aligns the 6.3 m hull with the
+    // view axis, so they read ~2% tall). New: centred (ndc ~+/-0.35 at f857),
+    // BROADSIDE (yaw ~+/-1.3 — the hull lies across the view, full length
+    // readable), first boat painted RED (complementary accent, Hukum 3), each
+    // with a soft contact shadow glued to the water (y -0.35, follows x/z).
+    // Other shots are unaffected: the boats were out of frame there already.
+    const boatShadowMat = new THREE.MeshBasicMaterial({ map: boatShadowTex(), transparent: true, depthWrite: false, opacity: 0.5 });
+    for (const [x, z, ry, red] of [[8, 118, 1.25, true], [-10, 132, -1.35, false]] as const) {
       const o = kitClone(kit, "canoe", 1.0);
       if (!o) continue;
+      if (red) {
+        o.traverse((m) => {
+          const mm = m as THREE.Mesh;
+          if (mm.isMesh && mm.material) {
+            const c = (mm.material as THREE.MeshLambertMaterial).clone();
+            c.color.set("#b03a2e"); mm.material = c;
+          }
+        });
+      }
       o.position.set(x, 0, z); o.rotation.y = ry; R.add(o); this.seaBoats.push(o);
+      const sh = new THREE.Group();
+      const shM = new THREE.Mesh(new THREE.CircleGeometry(1, 24), boatShadowMat);
+      shM.rotation.x = -Math.PI / 2; shM.scale.set(1.2, 3.5, 1);
+      sh.add(shM); sh.position.set(x, -0.35, z); sh.rotation.y = ry; R.add(sh);
+      this.seaBoatShadows.push(sh);
     }
 
     // ---- distant ships on the horizon + far islets (depth layers for the wides) ----
@@ -712,8 +938,14 @@ export class KrakatauWorld {
       if (!o) continue;
       o.position.set(x, 0.1, z); o.rotation.y = ry; R.add(o); this.canoes.push(o);
     }
+    // D2 (tugas 5 — leafHD/scatter, F-10): pohon 4 -> 14. Sepuluh titik baru
+    // di tepi pulau (r 40-56, di luar desa/pagar/kano), jenis + tinggi bervariasi.
+    // Bukan di jalur kamera wide S1c/S3b (pohon lama di posisi yang sama sudah lolos).
     const treeSpots: [number, number, string, number][] = [
       [-44, 18, "tree_oak", 8], [40, -38, "tree_default", 7], [-38, -30, "tree_cone", 8], [46, -34, "tree_oak", 7],
+      [-52, -12, "tree_default", 7], [-50, 34, "tree_oak", 8], [52, -42, "tree_cone", 9], [-20, -48, "tree_oak", 7],
+      [24, -46, "tree_default", 8], [-56, 6, "tree_cone", 7], [60, 6, "tree_oak", 7], [14, 48, "tree_default", 7],
+      [-8, 50, "tree_oak", 8], [34, 44, "tree_cone", 7],
     ];
     for (const [x, z, kind, h] of treeSpots) {
       const o = kitClone(kit, kind, h);
@@ -727,20 +959,33 @@ export class KrakatauWorld {
     }
   }
 
-  private shotSun(id: number, s: ShotDef, L: LightPreset) {
-    let v = this.sunCache.get(id);
-    if (v) return v;
-    let fx = 0, fz = 0;
-    for (let f = s.a; f < s.b; f += 3) {
-      const c = camAt(id, f), x = c.look[0] - c.pos[0], z = c.look[2] - c.pos[2], n = Math.hypot(x, z) || 1;
-      fx += x / n; fz += z / n;
+  // D1 r5 (3 Des): REGRESI MATAHARI dari D3b — S5b dibalik jadi reverse shot
+  // (kamera utara menghadap selatan, D3b r2 00:47) sementara shotSun MERATAKAN
+  // arah pandang kamera SELURUH shot 5 [811,997): 31 sampel S5a (muka +z) +
+  // 31 sampel S5b-baru (muka -z) SALING MENIADAKAN di sumbu z -> rata-rata
+  // ~+x (0,998; 0,07) -> sunDir ~(0,977; 0,122; 0,174), ~80 derajat dari
+  // sumbu pandang S5a -> matahari + halo KELUAR FRAME (r4 sun-zone 55 vs
+  // r3 158; lum_mean 76,3 -> 62,5). S5b-lama menghadap +z jadi rata-rata
+  // tetap +z dan matahari di frame. Perbaikan: rata-rata HANYA di jendela
+  // lokal [f-30, f+30] di dalam shot — di dalam satu sub-shot kamera hanya
+  // dolly/zoom (arah pandang TETAP, jadi matahari TETAP beku seperti dulu;
+  // shot tanpa reverse TIDAK BERUBAH SAMA SEKALI), sementara di shot yang
+  // membalik (S5) tiap sub-shot mendapat mataharinya sendiri. Cache per-shot
+  // dihapus karena arah kini bergantung frame (dolly membuat jendela di
+  // tengah sub-shot memberi hasil yang sama persis tiap frame).
+  private shotSun(id: number, s: ShotDef, L: LightPreset, f: number) {
+    let fx = 0, fz = 0, n = 0;
+    const a = Math.max(s.a, f - 30), b = Math.min(s.b - 1, f + 30);
+    for (let ff = a; ff <= b; ff += 3) {
+      const c = camAt(id, ff), x = c.look[0] - c.pos[0], z = c.look[2] - c.pos[2], m = Math.hypot(x, z) || 1;
+      fx += x / m; fz += z / m; n++;
     }
-    const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
+    if (!n) { const c = camAt(id, f), x = c.look[0] - c.pos[0], z = c.look[2] - c.pos[2], m = Math.hypot(x, z) || 1; fx = x / m; fz = z / m; n = 1; }
+    fx /= n; fz /= n;
+    const nn = Math.hypot(fx, fz) || 1; fx /= nn; fz /= nn;
     const az = THREE.MathUtils.degToRad(L.az), el = THREE.MathUtils.degToRad(L.el);
     const hx = fx * Math.cos(az) - fz * Math.sin(az), hz = fz * Math.cos(az) + fx * Math.sin(az);
-    v = new THREE.Vector3(hx * Math.cos(el), Math.sin(el), hz * Math.cos(el)).normalize();
-    this.sunCache.set(id, v);
-    return v;
+    return new THREE.Vector3(hx * Math.cos(el), Math.sin(el), hz * Math.cos(el)).normalize();
   }
 
   private actor(i: number) { while (this.actors.length <= i) this.actors.push(new Actor(this.root)); return this.actors[i]; }
@@ -755,7 +1000,7 @@ export class KrakatauWorld {
     const focus = V(...c.look), dist = cam.position.distanceTo(focus);
     cam.layers.enable(NOINK);
     // ---- light rig: camera-relative sun frozen per shot, two-tone uniforms, shadow fit ----
-    const K = LOOK[s.light], sunDir = this.shotSun(id, s, L);
+    const K = LOOK[s.light], sunDir = this.shotSun(id, s, L, f);
     // `dim` carries the light arc's dark beats (collapse gloom, dim red sun)
     const dim = s.dim ?? 1;
     // hookDark (rework, shot 1 ONLY): the noon sky blackens over the first ~2 s
@@ -822,12 +1067,16 @@ export class KrakatauWorld {
     for (let i = 0; i < this.clouds.length; i++) {
       const m = this.clouds[i], mat = m.material as THREE.MeshBasicMaterial;
       m.lookAt(cam.position.x, m.position.y, cam.position.z);
-      mat.map = this.cloudMaps[s.light][i % 4];
+      mat.map = this.cloudMaps[s.light][i % 8];
       // ash greys the clouds out as the eruption grows
       const g = 1.1 - 0.55 * ash;
       mat.color.setRGB(g, g * 0.97, g * 0.92);
-      const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
-      m.position.set(Math.cos(a) * d + cloudT * 8 - 160, 120 + (i % 4) * 38, Math.sin(a) * d);
+      // D2 r3: i>=14 = fixed extra clouds (sektor utara) — keep constructor
+      // positions, no cloudT drift.
+      if (i < 14) {
+        const a = (i / 14) * Math.PI * 2 + 0.3, d = 480 + (i % 4) * 70;
+        m.position.set(Math.cos(a) * d + cloudT * 8 - 160, 90 + (i % 5) * 40, Math.sin(a) * d);
+      }
     }
     // ---- volcano: lava glow + ash plume follow the eruption envelope ----
     const eru = eruptionAt(t), blast = blastAt(t);
@@ -911,13 +1160,18 @@ export class KrakatauWorld {
           y += ts * 3.2 * band * (0.4 + 0.6 * shore) * Math.sin(0.1 * x + t * 2.0);
           y += ts * 1.1 * shore * Math.sin(0.22 * (x + z) - t * 5);
         }
+        // D1: the tsunami shore-swell (up to +1.1 m) pokes THROUGH the shallow
+        // ring (y -0.35) in diagonal stripes — the dark wedge in the f857
+        // foreground (z 77-89). Cap the sea under the ring annulus so the
+        // surface stays just below it; the chop outside the ring is untouched.
+        if (ts > 0.001 && d > 58 && d < 100) y = Math.min(y, 0.2);
         pos.array[i * 3 + 1] = y;
       }
       pos.needsUpdate = true;
       this.sea.geometry.computeVertexNormals();
       this.seaDirty = ts > 0.001;
     }
-    // ---- dedicated tsunami wall (shot 5): rides in on tsunamiAt, crest ~15 m ----
+    // ---- dedicated tsunami wall (shot 5): rides in on tsunamiAt, crest ~30 m (D1 rework) ----
     // z 262 -> 170 as ts 0 -> 1; height scale 0.35 -> 1.0. Boats pitch in it,
     // birds stay up, debris washes onto the beach for shots 5-8.
     this.wave.visible = id === 5 && ts > 0.02;
@@ -925,6 +1179,8 @@ export class KrakatauWorld {
       this.wave.position.z = 262 - 92 * ts;
       this.wave.scale.y = 0.35 + 0.65 * ts;
       this.waveCrestMat.opacity = 0.4 + 0.55 * ts;
+      this.waveCrestBandMat.opacity = 0.35 + 0.6 * ts;
+      this.waveBaseFoamMat.opacity = 0.3 + 0.6 * ts;
       for (let i = 0; i < this.waveSpray.length; i++) {
         this.waveSpray[i].position.y = this.waveSprayBase[i] + 0.5 * Math.sin(t * 2.2 + i * 1.7);
       }
@@ -932,6 +1188,7 @@ export class KrakatauWorld {
     for (let i = 0; i < this.seaBoats.length; i++) {
       const b = this.seaBoats[i];
       b.visible = id === 1 || id === 2 || id === 5 || id === 7 || id === 9 || id === 10;
+      this.seaBoatShadows[i].visible = b.visible;
       b.position.y = 0.1 + 0.12 * Math.sin(t * 1.1 + i * 2.1) + (id === 5 ? ts * 0.5 * Math.sin(t * 2.0 + i * 2.4) : 0);
       b.rotation.x = (id === 5 ? ts * 0.16 * Math.sin(t * 1.7 + i) : 0.03 * Math.sin(t * 0.9 + i));
       b.rotation.z = 0.04 * Math.sin(t * 0.8 + i * 1.3);

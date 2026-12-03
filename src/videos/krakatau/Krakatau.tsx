@@ -33,7 +33,15 @@ const makeBloom = () => {
   // F-14 (rulebook §3.6 / draft F-13): threshold 1.0 -> 0.85, intensity
   // 0.5 -> 0.65, so the lamp / sun / lava actually glow instead of only
   // clipping HDR > 1.0. Grain ON in the master (was off).
-  const b = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.65, luminanceThreshold: 0.85, luminanceSmoothing: 0.2, mipmapBlur: true, levels: 6, radius: 0.6 });
+  // D2 (L 07:07 kontras): threshold 0.85 -> 0.80, intensity 0.65 -> 0.75.
+  // D2-bis (L 07:26 "kok kayak ngeblur"): VERIFIKASI angka — reconciliation
+  // B2 benar untuk commit 93b4f25 (0.65/0.85); 0.75/0.80 adalah perubahan D2
+  // sesi ini, BUKAN angka B2. Kini DITURUNKAN lagi: intensity 0.75 -> 0.40,
+  // threshold 0.80 -> 0.90 — hanya lampu inti (4.0,3.0,1.2), disc matahari
+  // (6.0,4.4,2.4) dan lava yang bloom; langit/laut tidak lagi ikut bersinar
+  // (bloom 0.75 + mipmapBlur melembutkan seluruh frame). Kehilangan sebaran
+  // luminans dari bloom diganti kontras lighting/tekstur (D2 utama).
+  const b = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.4, luminanceThreshold: 0.9, luminanceSmoothing: 0.2, mipmapBlur: true, levels: 6, radius: 0.6 });
   const mip = b.mipmapBlurPass;
   const setSize = mip.setSize.bind(mip);
   mip.setSize = (w: number, h: number) => setSize(Math.round((1920 * w) / Math.max(h, 1)), 1920);
@@ -57,7 +65,7 @@ const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
   const on = useMemo(toggles, []);
   const fx = useMemo(() => ({
     ink: new InkPass(scene, camera as THREE.PerspectiveCamera),
-    lens: new LensBlur({ maxCoC: 24, nearScale: 1.2 }),
+    lens: new LensBlur({ maxCoC: 10, nearScale: 1.2 }), // D2-bis (L 07:26 blur): maxCoC 24 -> 10 — audit dofAt (story.ts, dibaca, tidak diubah): titik fokus BENAR di semua close-up (Darma ±1 m dari jarak fokus), jadi blur bukan fokus salah, melainkan CoC 24 px yang mengizinkan foreground/background lembek 10-24 px (S9c: mercusuar 33 m vs fokus 136 m = ~15 px; S6a: pasir depan ~16 px; S10a: figurans depan ~13 px). Cap 10 px menjaga subjek tajam + latar tetap ber-dimensi; usulan cInf per shot ada di laporan D2 (story.ts, koordinator yang terapkan).
     bloom: makeBloom(),
     tone: new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
     grade: new GradeEffect(GRADES.day, GRADE_STRENGTH.day),

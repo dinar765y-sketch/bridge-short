@@ -735,26 +735,28 @@ const hx = (h: string) => { const n = parseInt(h.slice(1), 16); return `${(n >> 
 export const seaHD = () => ctex("seaHD", 1024, 1024, (g, r) => {
   const S = 1024;
   g.fillStyle = "#1a5596"; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 40; i++) { // broad depth blotches
+  for (let i = 0; i < 40; i++) { // broad depth blotches (D2: kontras dinaikkan — dulu 0.35/0.28, tenggelam di sisi teduh)
     const x = r() * S, y = r() * S, rad = 60 + r() * 180, deep = r() < 0.5;
-    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, deep ? "10,45,95" : "45,130,180", deep ? 0.35 : 0.28));
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, deep ? "8,31,66" : "61,143,192", deep ? 0.5 : 0.4));
   }
   g.lineCap = "round";
-  for (let i = 0; i < 200; i++) { // swell arcs
-    const x = r() * S, y = r() * S, l = 30 + r() * 90, lw = 1.5 + r() * 2.5, a = 0.10 + r() * 0.08;
+  for (let i = 0; i < 260; i++) { // swell arcs (D2: alpha 0.10-0.18 -> 0.30-0.55 — busur dulu tak terbaca di f584)
+    const x = r() * S, y = r() * S, l = 30 + r() * 90, lw = 2 + r() * 3, a = 0.30 + r() * 0.25;
     wrap2(S, S, x, y, l, (xx, yy) => {
       g.strokeStyle = `rgba(235,245,255,${a})`; g.lineWidth = lw;
       g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + l / 2, yy - 4 - r() * 6, xx + l, yy); g.stroke();
     });
   }
-  for (let i = 0; i < 50; i++) { // sun glints
+  for (let i = 0; i < 80; i++) { // sun glints (D2: alpha 0.25 -> 0.6 + inti putih — kilau harus terbaca sebagai highlight, bukan noise)
     const x = r() * S, y = r() * S, rx = 4 + r() * 10, ry = 1.5 + r() * 2;
     wrap2(S, S, x, y, rx + 4, (xx, yy) => {
-      g.fillStyle = "rgba(125,223,232,0.25)";
+      g.fillStyle = "rgba(125,223,232,0.6)";
       g.beginPath(); g.ellipse(xx, yy, rx, ry, r() * 3, 0, TAU); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.55)";
+      g.beginPath(); g.ellipse(xx, yy, rx * 0.45, ry * 0.6, 0, 0, TAU); g.fill();
     });
   }
-  for (let i = 0; i < 90; i++) { // foam flecks
+  for (let i = 0; i < 140; i++) { // foam flecks
     g.fillStyle = "rgba(255,255,255,0.75)";
     g.fillRect(r() * S, r() * S, 3 + r() * 7, 1.5 + r() * 1.5);
   }
@@ -766,34 +768,49 @@ export const seaHD = () => ctex("seaHD", 1024, 1024, (g, r) => {
  *  Canvas 1024 px; at repeat (4,2) on the 55 m cone a tile is ~63 x 27.5 m,
  *  so blotches 120-320 px = 7-20 m, speckle 2-4 px = 0.1-0.25 m, cracks
  *  40-160 px = 2.5-10 m. Default palette = the F-02-darkened volcano rock
- *  (Agen B volcanoTex), so the cone keeps its colour-lock across shots. */
-export const rockHD = (key = "rockHD", cols = ["#4a382e", "#3e2f28", "#54433a", "#33261f", "#453327"], base = "#241a14") => ctex(key, 1024, 1024, (g, r) => {
+ *  (Agen B volcanoTex), so the cone keeps its colour-lock across shots.
+ *  D2 (L 07:07): palet diperlebar ke ujung terang #a08055 (dulu terjauh
+ *  #54433a) + blotch alpha 0.28->0.5 + strata lembut 8 lapis — hitungan D2:
+ *  blotch dulu Δalbedo cuma ~11/255, dikali shade golden 0.32 = ~3,5/255 di
+ *  layar (tak terlihat di f584); kini Δalbedo ~60/255 x shade 0.24 = ~14/255. */
+export const rockHD = (key = "rockHD", cols = ["#17100b", "#3e2f28", "#54433a", "#8a6a48", "#a08055", "#2a1f18"], base = "#241a14") => ctex(key, 1024, 1024, (g, r) => {
   const S = 1024;
   g.fillStyle = base; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 26; i++) { // big soft blotches: the fractal mass
+  for (let i = 0; i < 26; i++) { // big soft blotches: the fractal mass (D2: alpha 0.28 -> 0.5)
     const x = r() * S, y = r() * S, rad = 120 + r() * 200;
-    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, hx(pick(r, cols)), 0.28));
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, hx(pick(r, cols)), 0.5));
   }
-  for (let i = 0; i < 12; i++) { // vertical rubble / lava-flow streaks
+  for (let i = 0; i < 20; i++) { // pale sun-struck slabs: the light end of the range (D2; r3: 14->20 + alpha 0.5->0.65 — cone baji 8-sisi hanya mencuplik sepotong tile per facet, slab harus lebih banyak + lebih kuat agar tiap facet membawa patch pucat terbaca)
+    const x = r() * S, y = r() * S, rad = 60 + r() * 140;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.6, hx(pick(r, ["#a08055", "#8a6a48", "#96744e"])), 0.65));
+  }
+  for (let i = 0; i < 8; i++) { // soft geological strata: wide wavy bands, alternating light/dark (D2) — soft-edged, never hard courses (B2: no ashlar on the cone)
+    const y = (i + 0.5) * (S / 8) + (r() - 0.5) * 40, light = i % 2 === 0;
+    for (let k = 0; k < 5; k++) {
+      const x = (k / 5) * S + (r() - 0.5) * 60;
+      wrap2(S, S, x, y, 130, (xx, yy) => blotch(g, xx, yy, 130, 2.2, light ? "150,116,78" : "22,15,10", 0.30)); // D2 r3: alpha 0.22->0.30 — pita strata lereng f584 kontrasnya masih rendah (cokelat gelap di atas cokelat lebih gelap)
+    }
+  }
+  for (let i = 0; i < 12; i++) { // vertical rubble / lava-flow streaks (D2: alpha 0.5 -> 0.65)
     const x = r() * S, w = 10 + r() * 26, y0 = r() * 300, h = 220 + r() * 500;
     const gr = g.createLinearGradient(0, y0, 0, y0 + h);
-    gr.addColorStop(0, "rgba(25,15,10,0.5)"); gr.addColorStop(1, "rgba(25,15,10,0)");
+    gr.addColorStop(0, "rgba(25,15,10,0.65)"); gr.addColorStop(1, "rgba(25,15,10,0)");
     g.fillStyle = gr; g.fillRect(x, y0, w, h);
   }
-  for (let i = 0; i < 800; i++) { // speckle
-    g.fillStyle = r() < 0.6 ? "rgba(20,12,8,0.35)" : "rgba(255,240,220,0.20)";
-    g.beginPath(); g.arc(r() * S, r() * S, 1 + r() * 1.5, 0, TAU); g.fill();
+  for (let i = 0; i < 1200; i++) { // speckle (D2: 800 -> 1200, alpha + ukuran naik — dulu 2-4 px alpha 0.35/0.20 hilang di 1080p)
+    g.fillStyle = r() < 0.6 ? "rgba(20,12,8,0.55)" : "rgba(255,240,220,0.35)";
+    g.beginPath(); g.arc(r() * S, r() * S, 1.5 + r() * 1.5, 0, TAU); g.fill();
   }
-  g.strokeStyle = "rgba(20,12,8,0.5)"; g.lineWidth = 2; // 30 dark cracks
+  g.strokeStyle = "rgba(20,12,8,0.85)"; g.lineWidth = 3; // 30 dark cracks (D2: alpha 0.5 -> 0.85, lw 2 -> 3)
   for (let i = 0; i < 30; i++) {
     let x = r() * S, y = r() * S;
     g.beginPath(); g.moveTo(x, y);
     for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 60; y += 10 + r() * 40; g.lineTo(x, y); }
     g.stroke();
   }
-  for (let i = 0; i < 14; i++) { // grime blotches
+  for (let i = 0; i < 14; i++) { // grime blotches (D2: alpha 0.12 -> 0.2)
     const x = r() * S, y = r() * S, rad = 40 + r() * 130;
-    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, "15,10,8", 0.12));
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, "15,10,8", 0.2));
   }
 });
 
@@ -830,13 +847,13 @@ export const brickHD = () => ctex("brickHD", 1024, 1024, (g, r) => {
 export const sandHD = () => ctex("sandHD", 1024, 1024, (g, r) => {
   const S = 1024;
   g.fillStyle = "#d9c08a"; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 22; i++) { // tone blotches (D2: alpha 0.3 -> 0.5, rentang warna diperlebar — pasir f584 datar)
     const x = r() * S, y = r() * S, rad = 80 + r() * 220;
-    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, r() < 0.5 ? "190,160,105" : "240,220,160", 0.3));
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, r() < 0.5 ? "150,120,70" : "246,230,184", 0.5));
   }
-  for (let i = 0; i < 2000; i++) { // fine grains
+  for (let i = 0; i < 2000; i++) { // fine grains (D2: ujung gelap/terang ditambah)
     const s = 0.8 + r() * 1.2;
-    g.fillStyle = pick(r, ["#b89c68", "#e2cc96", "#8a744e", "#f2e2b0", "#a8895a"]);
+    g.fillStyle = pick(r, ["#6a5638", "#b89c68", "#e2cc96", "#8a744e", "#f2e2b0", "#f6e6b8"]);
     g.beginPath(); g.ellipse(r() * S, r() * S, s, s * 0.7, r() * 3, 0, TAU); g.fill();
   }
   for (let i = 0; i < 60; i++) { // pebbles
@@ -852,7 +869,7 @@ export const sandHD = () => ctex("sandHD", 1024, 1024, (g, r) => {
     const x = r() * S, y = r() * S, a = r() * Math.PI;
     for (const [dx, dy] of [[-9, 0], [9, 16]] as const) {
       g.save(); g.translate(x + dx, y + dy); g.rotate(a);
-      g.fillStyle = "rgba(120,95,60,0.35)";
+      g.fillStyle = "rgba(120,95,60,0.5)";
       g.beginPath(); g.ellipse(0, 0, 7, 4, 0, 0, TAU); g.fill();
       g.restore();
     }
@@ -867,12 +884,12 @@ export const sandHD = () => ctex("sandHD", 1024, 1024, (g, r) => {
 export const ashHD = () => ctex("ashHD", 1024, 1024, (g, r) => {
   const S = 1024;
   g.fillStyle = "#8d867c"; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 16; i++) { // thickness blotches
+  for (let i = 0; i < 16; i++) { // thickness blotches (D2: alpha 0.3/0.22 -> 0.45/0.35, rentang diperlebar)
     const x = r() * S, y = r() * S, rad = 120 + r() * 200, dark = r() < 0.6;
-    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, dark ? "110,103,94" : "168,158,144", dark ? 0.3 : 0.22));
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, dark ? "88,82,74" : "186,176,160", dark ? 0.45 : 0.35));
   }
-  for (let i = 0; i < 2000; i++) { // fine grains
-    g.fillStyle = pick(r, ["#b5ab9c", "#7a7268", "#9a9184", "#6e675e"]);
+  for (let i = 0; i < 2000; i++) { // fine grains (D2: ujung gelap/terang ditambah)
+    g.fillStyle = pick(r, ["#c9bcab", "#7a7268", "#9a9184", "#57503f"]);
     g.beginPath(); g.arc(r() * S, r() * S, 0.8 + r() * 1.2, 0, TAU); g.fill();
   }
   for (let i = 0; i < 30; i++) { // small stones in the ash
@@ -883,7 +900,7 @@ export const ashHD = () => ctex("ashHD", 1024, 1024, (g, r) => {
     const x = r() * S, y = r() * S, a = r() * Math.PI;
     for (const [dx, dy] of [[-8, 0], [8, 14]] as const) {
       g.save(); g.translate(x + dx, y + dy); g.rotate(a);
-      g.fillStyle = "rgba(60,55,48,0.35)";
+      g.fillStyle = "rgba(60,55,48,0.5)";
       g.beginPath(); g.ellipse(0, 0, 7, 4, 0, 0, TAU); g.fill();
       g.restore();
     }
@@ -901,10 +918,14 @@ export const smokeHD = (seed = 7, pal = { lit: "#a89880", mid: "#6e6258", shade:
   for (let i = 0; i < 40; i++) {
     const x = r() * S, y = r() * S, rad = 40 + r() * 100;
     const tone = hx(pick(r, [pal.lit, pal.mid, pal.shade]));
-    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.2, tone, 0.25 + r() * 0.25));
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.2, tone, 0.4 + r() * 0.3));
+  }
+  for (let i = 0; i < 8; i++) { // near-white sunlit puffs + near-black cores (D2: rentang luminans 1 gumpalan dulu ~3 level)
+    const x = r() * S, y = r() * S, rad = 30 + r() * 70, lit = i % 2 === 0;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.2, lit ? "255,240,220" : "15,12,10", 0.5));
   }
   for (let i = 0; i < 600; i++) {
-    g.fillStyle = r() < 0.5 ? "rgba(20,16,12,0.25)" : "rgba(255,240,220,0.2)";
+    g.fillStyle = r() < 0.5 ? "rgba(20,16,12,0.4)" : "rgba(255,240,220,0.35)";
     g.beginPath(); g.arc(r() * S, r() * S, 1 + r() * 2, 0, TAU); g.fill();
   }
 });
@@ -916,15 +937,15 @@ export const smokeHD = (seed = 7, pal = { lit: "#a89880", mid: "#6e6258", shade:
 export const thatchHD = () => ctex("thatchHD", 512, 512, (g, r) => {
   const S = 512;
   g.fillStyle = "#c9a35a"; g.fillRect(0, 0, S, S);
-  const straw = ["#b8924e", "#d6b268", "#a8843f", "#e0bd72", "#96703a"];
+  const straw = ["#6e4f22", "#b8924e", "#d6b268", "#a8843f", "#e0bd72", "#96703a", "#eed28a"]; // D2: ujung gelap/terang ditambah
   for (let i = 0; i < 400; i++) {
     const x = r() * S, y = r() * S, l = 20 + r() * 40;
-    g.strokeStyle = pick(r, straw); g.globalAlpha = 0.3 + r() * 0.3; g.lineWidth = 1.5 + r() * 1.5;
+    g.strokeStyle = pick(r, straw); g.globalAlpha = 0.45 + r() * 0.35; g.lineWidth = 1.5 + r() * 1.5;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + l); g.stroke();
   }
   g.globalAlpha = 1;
-  for (let y = 0; y < S; y += 77) { // binding bands every ~0.3 m
-    g.fillStyle = "rgba(90,65,30,0.35)"; g.fillRect(0, y, S, 5);
+  for (let y = 0; y < S; y += 77) { // binding bands every ~0.3 m (D2: alpha 0.35 -> 0.5)
+    g.fillStyle = "rgba(90,65,30,0.5)"; g.fillRect(0, y, S, 5);
     g.fillStyle = "rgba(255,235,190,0.25)"; g.fillRect(0, y + 5, S, 3);
   }
   g.fillStyle = "rgba(90,65,30,0.5)"; // jagged straw ends along the bottom edge

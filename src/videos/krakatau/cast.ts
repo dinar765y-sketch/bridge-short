@@ -133,9 +133,17 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
             vx, 0, z,
             { mode: "stroll", phase: q(((t * 1.1 + i * 0.31) % 1), 120), expr: "shock" });
         }
+        // D3c r2: v1 puffs sat at GROUND level (30/40/50, y=2.5, z=26) — the n=1
+        // puff read in f584 as a white cloud sitting on the beach above the pink
+        // villager's head. NOT a world.ts prop (cast.ts fxPuff). Moved to the
+        // three secondary flank vents (world.ts vent cones, apex y≈15) so they
+        // read as vent smoke on the slope; n=1's vent is on the far flank and
+        // stays out of the S3b frame.
+        const VENTS: [number, number, number][] = [[18, 16, 12], [-14, 16, 20], [8, 16, -22]];
         for (let n = 0; n < 3; n++) {
           const u = q(((t * 0.5 + n * 0.33) % 1), 30);
-          out.fx.push({ key: `puff${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: 30 + n * 10, y: 2.5, z: 26, w: 3.5, h: 3.5, soft: true });
+          const [vx, vy, vz] = VENTS[n];
+          out.fx.push({ key: `puff${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: vx, y: vy, z: vz, w: 6, h: 6, soft: true });
         }
       }
       break;
@@ -158,11 +166,18 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
             { mode: "stroll", phase: q(((t * 1.1 + i * 0.31) % 1), 120), expr: "shock" });
         }
       } else {
-        // S5b: Darma BIG at the bell (scale 1.35, ~27% of frame), arm up to
+        // S5b: Darma BIG at the bell (scale 1.35, ~28% of frame), arm up to
         // the bell rope; villagers fleeing just behind him by the lighthouse
-        put({ i: 51, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "shock", wave: 0.9 }, 1.35);
-        put({ i: 52, o: FOLK[1], okey: "f1" }, 61, 0, 51, { mode: "stroll", phase: q(((t * 1.1) % 1), 120), expr: "shock" });
-        put({ i: 53, o: FOLK[3], okey: "f3" }, 60, 0, 53, { mode: "stroll", phase: q(((t * 1.1 + 0.31) % 1), 120), expr: "shock" });
+        // D3b r2: Darma PINDAH dari post (63,48) ke barat lonceng (59,46.5) —
+        // di post lama, gundukan mercusuar (y=2) menutupi badan dari kamera
+        // selatan; di (59,46.5) kakinya tepat di tepi atas lereng batu
+        // (62.5,46.5) r4 — los-bersih dari kamera utara, lengan `wave`
+        // (kanan-layar = timur) menunjuk ke lonceng + tali (1,5 m).
+        // Warga dipindah ke selatan (lari ke darat), bukan di antara kamera
+        // dan Darma lagi (posisi lama (61,51)/(60,53) jadi foreground raksasa).
+        put({ i: 51, o: DARMA, okey: "darma" }, 59, 0, 46.5, { mode: "stand", expr: "shock", wave: 0.9 }, 1.35);
+        put({ i: 52, o: FOLK[1], okey: "f1" }, 58, 0, 40, { mode: "stroll", phase: q(((t * 1.1) % 1), 120), expr: "shock" });
+        put({ i: 53, o: FOLK[3], okey: "f3" }, 57.2, 0, 41.5, { mode: "stroll", phase: q(((t * 1.1 + 0.31) % 1), 120), expr: "shock" });
       }
       break;
     }
@@ -232,18 +247,60 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       // is NOT the shot-9 action. The cone GROWS 0->1 during the shot
       // (anakAt): S9a it is a 0-1.4 m bump on the sandbar, S9b 1.4-3.9 m,
       // S9c 3.9-11 m — the growth IS the story; see shot-spec.md §9.
+      // D3d (3 Des): dari tanjung, kerucut Anak di S9a MUSTAHIL terbaca —
+      // sightline menembus scree (-7,3 m) + tinggi baru 1,9 m (1,9%).
+      // Yang terbaca = KOLOM UAP di atas vent (-38,32): 4 fxPuff bertumpuk
+      // y 5-20 (puncak clear +3,0 m di atas scree dari kamera S9a, +11,9 m
+      // dari kamera S9c) — uap putih lawan langit menandai lokasi Anak
+      // selagi kerucutnya masih di balik lereng; di S9c uap yang sama
+      // memisahkan Anak dari islet di belakangnya. Berlaku sepanjang shot 9
+      // (kontinuitas antar sub-shot); di S9b uap di luar frame, tak mengganggu.
+      const STEAM: [number, number, number][] = [[-38, 5, 32], [-38, 10, 32], [-38, 15, 32], [-38, 20, 32]];
+      const STEAM_W = [6, 8, 11, 14];
+      for (let n = 0; n < 4; n++) {
+        const u = q(((t * 0.5 + n * 0.33) % 1), 30);
+        const [sx, sy, sz] = STEAM[n];
+        out.fx.push({ key: `anakSteam${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: sx, y: sy, z: sz, w: STEAM_W[n], h: STEAM_W[n], soft: true });
+      }
       if (t < 55.833) {
         // S9a: low-angle, Darma on the cape pointing NW at the emerging cone
         // (his raised arm, screen-right, points at the cone on the horizon)
-        put({ i: 91, o: DARMA, okey: "darma" }, 58.5, 0, 51.5, { mode: "stand", expr: "relief", headTilt: -0.2, wave: 0.7 }, 1.2);
+        // D3c r2 (3 Des): v1 (58.5,51.5) stood in the SEA (r=77.9 > sand disc
+        // r58) — feet visibly in water. New spot (60.5,49.5): on the
+        // lighthouse-rock cone (62.5,46.5) flank, d=3.6 m, surface y≈-0.1 →
+        // feet touch stone; 6.5 m from the S9a camera (67,2.2,49.7),
+        // sightline clears the steps by +0.12 m (feet against rock).
+        // D3d (3 Des): v2 (60.5,49.5) TETAP gagal di still — kaki terbaca
+        // di atas AIR (batu r4 dikelilingi laut; kamera di lepas pantai
+        // melihat tepi batu edge-on). v3 puncak mound (66,2,47.5) GAGAL
+        // juga — kaki di batu ✓, tapi dinding menara menelan separuh kanan
+        // frame + menyembunyikan uap. v4 pantai (32,44) GAGAL — pohon
+        // tree_cone (34,44) 5 m dari kamera menutupi seluruh frame.
+        // r3 (26,42) GAGAL — kamera efektif 1,65 m dari batang (34,44):
+        // DI DALAM bola kanopi bawah, separuh kiri frame hijau.
+        // Darma PINDAH KE (20,0,44) skala 1,5: kamera (33.8,2.5,42.5)
+        // efektif (31,5,2,5,42,4) — 3,0 m dari batang, di luar semua
+        // lobe; badan 22%, uap di kanan-atas (arah tunjuk), pasir
+        // terbentang di bawah kaki.
+        put({ i: 91, o: DARMA, okey: "darma" }, 20, 0, 44, { mode: "stand", expr: "relief", headTilt: -0.2, wave: 0.7 }, 1.5);
       } else if (t < 57.5) {
         // S9b: medium, Darma + the kid looking up together toward the cone
-        put({ i: 91, o: DARMA, okey: "darma" }, 60, 0, 48, { mode: "stand", expr: "relief", headTilt: -0.25, wave: 0.5 }, 1.2);
-        put({ i: 92, o: KID, okey: "kid" }, 57, 0, 47, { mode: "stand", expr: "laugh", headTilt: -0.25 }, 0.72);
+        // D4 (3 Des): f1700-d4 @0.5 MEMBUKTIKAN kid (57,47) berdiri DI AIR
+        // (r=73,9 > disc pasir r58; bukan di batu apa pun — kaki di tengah
+        // laut biru, tanpa tanah). Darma (60,48) di lereng batu r4
+        // (62.5,46.5) tapi kaki y=0 TERKUBUR 0,4 m (permukaan batu +0,41).
+        // Pindah ke lereng batu yang sama, kaki menapak permukaan:
+        // Darma (60, 0.4, 48) — permukaan 2,6-(2,92/4)*3 = +0,41;
+        // kid (59, 0, 47) — permukaan 2,6-(3,54/4)*3 = -0,05.
+        put({ i: 91, o: DARMA, okey: "darma" }, 60, 0.4, 48, { mode: "stand", expr: "relief", headTilt: -0.25, wave: 0.5 }, 1.2);
+        put({ i: 92, o: KID, okey: "kid" }, 59, 0, 47, { mode: "stand", expr: "laugh", headTilt: -0.25 }, 0.72);
       } else {
         // S9c: wide from the cape — Darma back at his post, small; the wide
         // is about the three landmarks (lighthouse + Anak + old cone)
-        put({ i: 91, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "relief", headTilt: -0.2 });
+        // D3d (3 Des): Darma di puncak mound (66,2,47.5) — melawan dinding
+        // menara PUTIH (kontras) supaya sosok 2,1%-nya terbaca, bukan
+        // menyatu batu gelap di kaki menara seperti di f1796-d3c.
+        put({ i: 91, o: DARMA, okey: "darma" }, 66, 2, 47.5, { mode: "stand", expr: "relief", headTilt: -0.2 });
       }
       break;
     }

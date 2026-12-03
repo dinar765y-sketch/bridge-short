@@ -157,7 +157,13 @@ export class GradeEffect extends Effect {
 export const GRADE_DAY2: GradeParams = {
   ky: [0, 0.1, 0.28, 0.6, 0.835, 0.945, 1],
   sat: [1.0, 1.05, 1.0],
-  tintS: [0.01, 0.002], tintM: [0, 0], tintH: [0.006, 0],
+  // D2-bis (QA C B6/B7 f1796: lereng kerucut day B−R +27, hue 210°): tintS
+  // lama [0.01,0.002] SENGAJA "a hint of violet in shadows" (komentar refit
+  // round-2) — itu pendorong biru ke-2 sesudah fog biru. Diubah ke [-0.01,0.002]
+  // (cermin perbaikan F-01 golden tintS [-0.01,0.004]) + tintH [0.006,0]->[0,0]:
+  // bayangan + highlight day tidak lagi didorong ke biru. BUKAN tebakan angka
+  // kontras (F-09 tetap terbuka): ini perbaikan hue terukur, penyebab dikutip.
+  tintS: [-0.01, 0.002], tintM: [0, 0], tintH: [0, 0],
   vig: [0.12, 0.45],
 };
 export const GRADE_GOLDEN2: GradeParams = {

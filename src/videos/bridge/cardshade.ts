@@ -37,20 +37,23 @@ vec3 outgoingLight = diffuseColor.rgb * tintK;
   outgoingLight *= mix( uCharShade, 1.0, sunVis ) * ( 1.0 - g * dark ) * sideK * top * lift * uGain;
   #ifdef USE_MAP
   {
-    // INNER warm rim, golden only: the outermost ~2 px (at 1080 wide) of the HEAD skin / TORSO silhouette on the
+    // INNER warm rim, golden only: the outermost ~3 px (at 1080 wide) of the HEAD skin / TORSO silhouette on the
     // sun-facing edge. No offset copy: we only test whether the next pixels toward the sun are outside the card.
     // Hats, legs, rifles and other thin parts are skipped (inner sample must be skin, or torso at least ~40 units thick).
+    // D4: gate sl dilonggarkan (0.1,0.4)->(0.05,0.2) + lebar 2.0->3.0 — di
+    // backlight golden (az 6°) sl kecil sehingga rim lama mati tepat saat
+    // dibutuhkan; golden-only dipertahankan (tanpa rim day).
     float warm = smoothstep( 0.2, 0.4, 1.0 - uCharTint.b );
     float sl = length( sunV.xy );
     vec2 d2 = sunV.xy / max( sl, 1e-4 );
-    vec2 duv = 2.0 * uPx * ( d2.x * dFdx( vMapUv ) + d2.y * dFdy( vMapUv ) );
+    vec2 duv = 3.0 * uPx * ( d2.x * dFdx( vMapUv ) + d2.y * dFdy( vMapUv ) );
     float edge = step( texture2D( map, vMapUv + duv ).a, 0.5 );
     vec2 dirU = normalize( duv + vec2( 1e-9 ) );
     vec4 c1 = texture2D( map, vMapUv - dirU * vec2( 0.027, 0.016 ) );   // ~16 design units inward (past the ink line)
     vec4 c2 = texture2D( map, vMapUv - dirU * vec2( 0.067, 0.04 ) );    // ~40 units inward: thick parts only
     float skin = step( 0.5, c1.a ) * step( 0.3, c1.r ) * step( c1.b + 0.12, c1.r ) * step( c1.g, c1.r + 0.02 );
     float torso = step( 0.27, vMapUv.y ) * step( vMapUv.y, 0.57 ) * step( 0.5, c1.a ) * step( 0.5, c2.a ) * step( 0.04, max( c1.r, max( c1.g, c1.b ) ) );
-    float rim = warm * smoothstep( 0.1, 0.4, sl ) * edge * max( skin * head, torso ) * mix( 0.6, 1.0, sunVis );
+    float rim = warm * smoothstep( 0.05, 0.2, sl ) * edge * max( skin * head, torso ) * mix( 0.6, 1.0, sunVis );
     outgoingLight += vec3( 0.95, 0.52, 0.16 ) * rim;
   }
   #endif

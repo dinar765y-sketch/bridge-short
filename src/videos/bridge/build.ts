@@ -282,14 +282,15 @@ const LEAF = ["#5aa83c", "#4c9a37", "#69b545", "#55a243", "#3f8f3c"];
 /** canopy paint (equal px per metre on a unit sphere: 256 around x 128 pole to pole): light crown, darker belly,
  *  soft leaf-clump dabs (kept low contrast: the two-tone sun term does the main modelling) */
 const leafTex = (i: number) => ctex("leafHD" + i, 256, 128, (g, r) => {
-  const base = new THREE.Color(LEAF[i]), top = base.clone().offsetHSL(0.012, 0.03, 0.08), bot = base.clone().offsetHSL(-0.015, 0.0, -0.08);
+  // D2: sebaran terang-gelap mahkota/perut diperlebar (+0.08/-0.08 -> +0.12/-0.12) + dabs 46 -> 70, alpha naik — kanopi f584 dulu gumpalan hijau datar
+  const base = new THREE.Color(LEAF[i]), top = base.clone().offsetHSL(0.012, 0.03, 0.12), bot = base.clone().offsetHSL(-0.015, 0.0, -0.12);
   const gr = g.createLinearGradient(0, 0, 0, 128);
   gr.addColorStop(0, "#" + top.getHexString()); gr.addColorStop(0.42, "#" + base.getHexString()); gr.addColorStop(1, "#" + bot.getHexString());
   g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
-  for (let k = 0; k < 46; k++) {
+  for (let k = 0; k < 70; k++) {
     const x = r() * 256, y = 10 + r() * 108, rad = 5 + r() * 9, light = y < 64 ? r() < 0.7 : r() < 0.25;
     for (const ox of [-256, 0, 256]) {
-      g.strokeStyle = light ? "rgba(225,255,170,0.22)" : "rgba(20,70,30,0.2)"; g.lineWidth = 2.5; g.lineCap = "round";
+      g.strokeStyle = light ? "rgba(225,255,170,0.32)" : "rgba(20,70,30,0.3)"; g.lineWidth = 2.5; g.lineCap = "round";
       g.beginPath(); g.arc(x + ox, y + rad * 0.6, rad, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
     }
   }

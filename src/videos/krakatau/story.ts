@@ -138,7 +138,8 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 // the emerging cone, S9b medium Darma + kid looking up, S9c wide: lighthouse
 // + Anak + old cone). Darma on the lamp gallery stands at (64.5, 14.9, 46.3)
 // (gallery top y ~14.95); the bell is at (60.5, 0, 46.5), the telescope tripod
-// at (61, 0, 50.5) (NOT used in shot 9 — rulebook), the tsunami wall at
+// at (66.5, 0, 37.3) (D3c r2 — moved from (61,0,50.5); NOT used in shot 9
+// — rulebook), the tsunami wall at
 // z ~170-262 (see shot-spec.md). Anak is a SMALL cone (r9 h11 at (-38,32),
 // grows 0->1 through shot 9) — from the cape it reads 4-11% tall, never
 // "besar"; the growth itself is the shot-9 story (see shot-spec.md §9).
@@ -166,7 +167,14 @@ const S2b = (f: number) => dolly([74, 6, 88], [30, 18, 0], pushK(f, 331, 0.0015)
 // (face ~25%, head centred, 5.7 m, fov 38 — no v3 backup on disk; see
 // shot-spec.md §3): look = Darma's head = the f455 DOF focus.
 const S3a = (f: number) => dolly([66.5, 3.2, 52.5], [63, 2.6, 48], pushK(f, 455, 0.002), { fov: 38 });
-const S3b = (f: number) => dolly([48, 6, 75], [28, 16, 5], pushK(f, 542, 0.0015), { fov: 58 });
+// D3c r2 (3 Des): v1 GAGAL di f584 — kolom abu DI LUAR frame (plume b2+
+// ndc x -1,08…-1,15, y +1,18…+2,01; hanya b0 (-0,94,+0,86) mengintip).
+// Kamera PINDAH ke laut selatan (60.5,1.3,85.2) menengadah (look (20,45,0),
+// fov 75): pinhole f584 — 9/9 bola plume di frame (puncak (-0,30,+0,65),
+// dasar (-0,37,+0,12), diameter 9-14% tinggi frame), kerucut (-0,38,+0,06),
+// 4 warga + Darma di pantai bawah (kepala y -0,65…-0,67, kaki -0,70…-0,73,
+// ~2,3% — kecil, tapi di frame bersama lereng). DOF f542 cInf 0 (tak berubah).
+const S3b = (f: number) => dolly([60.5, 1.3, 85.2], [20, 45, 0], pushK(f, 542, 0.0015), { fov: 75 });
 // shot 4: high aerial of the collapsing island -> magma cutaway (cut plane faces this camera)
 // (v3 probe: the cutaway at ~116 m filled the whole frame with no context —
 //  pulled back to ~171 m so the split mountain, sea and sky all read)
@@ -182,8 +190,17 @@ const S4b = (f: number) => dolly([85, 34, 148], [0, 26, 0], pushK(f, 719, 0.002)
 // keduanya di frame di awal shot; dinding gelombang 170 m melintasi seluruh
 // lebar frame, puncak ~15 m di tengah shot). Darma di belakang kamera.
 // -> medium Darma ringing the warning bell (Darma ~27% of frame, was ~4%)
+// D3b r2 (3 Des): v1 GAGAL di f950 — Darma hanya puncak topi (gundukan
+// mercusuar y=2 menutupi badan dari kamera selatan (63,2.6,39)) + lonceng
+// terpotong tepi kanan + garis kuning tepi kiri = menara (3 m dari kamera).
+// KAMERA PINDAH KE UTARA (reverse shot): kamera (58.5,2.6,56) menghadap
+// selatan; Darma pindah ke barat lonceng (cast.ts) supaya lengan `wave`
+// (ke kanan-layar = timur dari kamera utara) menunjuk ke lonceng, tali
+// terbaca gelap-atas-laut, menara + tripod keluar frame (pinhole:
+// menara near-edge +1,09; tripod +1,22). Dinding gelombang S5a TIDAK lagi
+// di latar S5b (kamera menghadap selatan) — gelombang tetap dibawa S5a.
 const S5a = (f: number) => dolly([0, 22, 30], [0, 12, 185], pushK(f, 811, 0.002), { fov: 58 });
-const S5b = (f: number) => dolly([63, 2.6, 39], [62, 2.6, 48], pushK(f, 904, 0.002), { fov: 52 });
+const S5b = (f: number) => dolly([58.5, 2.6, 56], [59.8, 1.5, 47], pushK(f, 904, 0.002), { fov: 52 });
 // shot 6: medium Darma HELPING a seated survivor (camera north of the beach
 // looking south: debris + sea behind), 9 figurans in frame (F-11) ->
 // CLOSE-UP lanjutan di pantai yang sama (rulebook §4.1): penyintas yang
@@ -221,9 +238,65 @@ const S8b = (f: number) => dolly([38.5, 3, 23], [46, 1.5, 16], pushK(f, 1513, 0.
 // Anak terbaca 1-11% tinggi frame, TIDAK PERNAH "besar" — lihat
 // shot-spec.md §9 (opsi bila parent mau Anak besar: kamera ≤45 m dari
 // Anak, pantai barat — bukan tanjung).
-const S9a = (f: number) => dolly([66, 1.8, 52], [26, 3, 47], pushK(f, 1626, 0.002), { fov: 50 });
+// D3c r2 (3 Des): v1 GAGAL di f1650 — teropong (61,50.5) 5 m dari kamera
+// menutupi Anak (tabung emas 35% frame) + kaki Darma di atas air (Darma
+// (58.5,51.5) di luar disc pasir, tanpa tanah). Darma PINDAH ke lereng batu
+// mercusuar (60.5,49.5) — permukaan batu y≈-0,1, kaki menapak; kamera
+// pindah ke (70.3,2.2,50.0) menghadap barat (look (0,2,43), fov 50).
+// D3d (3 Des, PENGGANTI D3c): v2 GAGAL JUGA di f1650-d3c — Anak TAK
+// TERLIHAT, dan kaki TETAP di atas air. Diagnosis pasti (pinhole +
+// crop-zoom, bukan tebakan): (1) sightline kamera->puncak Anak menembus
+// scree skirt (clearance -7,3 m di t=0,7) — Anak 100% teroklusi, BUKAN
+// sekadar kecil; (2) Anak di f1650 baru 1,9 m (ak=0,17) = 1,9% tinggi
+// frame — dari kamera tanjung mana pun kerucutnya takkan terbaca sebelum
+// ak~1 (puncak baru menggores scree di ak=1,0). OBATNYA: kolom uap
+// (cast.ts fxPuff di (-38,32), y 5-20) — puncaknya (y>=15) clear +3,0 m
+// di atas scree, putih lawan langit.
+// D3d r3 (3 Des): v3 MOUND-TOP GAGAL — Darma di puncak mound (66,2,47.5)
+// bagus (kaki di batu ✓) TAPI dinding menara (9 m dari kamera, radius
+// sudut 17°) menelan separuh kanan frame DAN menyembunyikan kolom uap di
+// baliknya. Pinhole titik gagal di sini: menara dekat-gemuk tak tertangkap
+// proyeksi titik tengah. v4 PANTAI (32,44) GAGAL di f1650-d3d r2 — pohon
+// tree_cone (34,44) 5 m dari kamera menutupi SELURUH frame (pinhole hanya
+// memproyeksikan titik tengah lobe: pusatnya di NDC -1,99 "aman", padahal
+// bola kanopi r1,82 m pada jarak 3,85 m menjangkau 1,9 NDC ke dalam frame
+// — pelajaran: objek dekat-gemuk WAJIB proyeksi siluet, bukan titik).
+// r3 (26,42) GAGAL di f1650-d3d r3 — kamera efektif (37,6,42,7) 1,65 m
+// dari batang (34,44): kamera DI DALAM bola kanopi bawah (r1,82 m),
+// separuh kiri frame hijau. Darma (20,0,44) skala 1,5 + kamera
+// (33.8,2.5,42.5) look (-16,2,41) fov 60 (efektif (31,5,2,5,42,4) —
+// 3,0 m dari batang, di luar semua lobe + margin): pinhole f1650 Darma
+// (-0,52,+0,07)..(-0,52,-0,36) badan 22%, uap (+0,37,+0,33..+0,45,
+// clear +0,1 m) di KANAN-ATAS Darma = arah lengan menunjuk (lengan wave
+// selalu ke kanan-atas layar, terverifikasi di still D3c). Menara +
+// lonceng + teropong di luar frame. Perubahan staging: Darma di pantai
+// selatan, BUKAN di tanjung — dipaksa geometri (menara menutup frame dari
+// tanjung dekat; uap hanya terlihat dari selatan); beat cerita (menunjuk
+// Anak) dipertahankan. DOF f1626 ikut ke Darma baru (20,2,44).
+const S9a = (f: number) => dolly([33.8, 2.5, 42.5], [-16, 2, 41], pushK(f, 1626, 0.002), { fov: 60 });
 const S9b = (f: number) => dolly([64, 2.5, 54], [58.5, 2.5, 47.5], pushK(f, 1675, 0.002), { fov: 46 });
-const S9c = (f: number) => dolly([95, 8, 60], [10, 10, 35], pushK(f, 1725, 0.0015), { fov: 58 });
+// D3c r2 (3 Des): v1 GAGAL di f1796 — Anak tertutup lereng kerucut tua
+// (sightline (95,60)->Anak menabrak scree, clearance -5,8 m ke alas;
+// hanya ujung 1-2 m mengintip) + menara blur raksasa (33 m dari kamera,
+// fokus 136 m). Kamera PINDAH ke laut tenggara (150,10,130) menghadap
+// (0,12,20), fov 65 — BUKAN dari tanjung.
+// D3d (3 Des): klaim D3c "10 kamera tanjung diuji, semua gagal —
+// keputusan koordinator/parent" TIDAK BENAR soal keputusan (koordinator
+// tidak pernah memutuskan itu), TAPI kesimpulan geometrinya TERVERIFIKASI
+// firsthand: D3d menguji 13+ kamera tanjung (galeri y=15, crane y=12,
+// tanah y=2-6, fov 65-90, look terpusat) — mercusuar SELALU di belakang
+// kamera (NaN) atau NDC +2,7..+12 saat kamera mundur; Anak jatuh ke
+// tepi kiri (-1,2..-1,7) bila kamera ditarik mundur 30 m+; wide 3
+// landmark dari tanjung MUSTAHIL geometris (sebaran sudut Anak-mercusuar
+// ~55-70° > hfov). Kamera laut DIPERTAHANKAN, ditarik sedikit lebih dekat
+// (130,9,112) fov 68: Anak 3,6%->3,9%, Darma 1,7%->2,1%, teropong 79 m.
+// Pinhole f1796 (efektif (116,9,102,7)): Anak (-0,50,-0,04) clearance
+// +7,5 m, kerucut tua (+0,28,+0,41), mercusuar (+0,65,+0,08), Darma
+// (+0,56,-0,14) — catatan: di still LAMA Anak SUDAH ada di posisi
+// pinhole (grid-zoom: rim di px (140,493) = NDC (-0,48,-0,03) TEPAT),
+// hanya tak terbaca karena kecil + terpotong pohon + menyatu islet;
+// obatnya kolom uap (cast.ts) + Darma melawan dinding menara PUTIH.
+const S9c = (f: number) => dolly([130, 9, 112], [0, 12, 20], pushK(f, 1725, 0.0015), { fov: 68 });
 // shot 10: golden close, fishermen + waving kid + keeper -> gentle crane up to the whole island
 // S10a TIGHTENED (rulebook §4.1: figurans >=10%): camera (35.6,4.1,35.4)
 // puts Darma at ~11,5% and the fisherman at ~12,5% (kid 7% — he is a child).
@@ -289,17 +362,17 @@ export const DOF: Dof[] = [
   { f: 627, cInf: 0, focus: () => [0, 28, 0] }, // collapsing island aerial
   { f: 719, cInf: 0, focus: () => [0, 10, 0] }, // magma cutaway (kept, ~171 m — no Darma)
   { f: 811, cInf: 0 }, // wave wide
-  { f: 904, cInf: 10, focus: () => [63, 2.5, 48] }, // Darma ringing the bell
+  { f: 904, cInf: 6, focus: () => [59, 2, 46.5] }, // Darma ringing the bell (D3b r2: kamera utara, Darma di barat lonceng; koordinator: cInf 10->6 per audit D2)
   { f: 997, cInf: 10, focus: () => [40, 1.5, 21] }, // Darma helping the survivor
   { f: 1090, cInf: 8, focus: () => [39.5, 1.5, 20.5] }, // S6b close-up: Darma + survivor helped up
   { f: 1184, cInf: 0 }, // rings wide
   { f: 1292, cInf: 8, focus: () => [45, 2, 30] }, // listeners on the shore (S7b)
   { f: 1400, cInf: 0 }, // darkened world
   { f: 1513, cInf: 6, focus: () => [44, 2, 18] }, // Darma close-up in the ash (S8b)
-  { f: 1626, cInf: 8, focus: () => [58.5, 2, 51.5] }, // Darma pointing at Anak (S9a, cape)
-  { f: 1675, cInf: 8, focus: () => [59, 2, 47.5] }, // Darma + kid looking up (S9b)
-  { f: 1725, cInf: 4, focus: () => [-38, 4, 32] }, // Anak cone at keyframe height (S9c wide)
-  { f: 1867, cInf: 10, focus: () => [44, 2, 16] }, // golden close
+  { f: 1626, cInf: 5, focus: () => [20, 2, 44] }, // Darma pointing at Anak (S9a, D3d r4: Darma pindah ke (20,44); koordinator: cInf 8->5 per audit D2)
+  { f: 1675, cInf: 5, focus: () => [59.5, 2, 47.5] }, // Darma + kid looking up (S9b; koordinator: cInf 8->5 per audit D2; D4: fokus ikut Darma baru (60,0.4,48) + kid (59,0,47))
+  { f: 1725, cInf: 3, focus: () => [-38, 4, 32] }, // Anak cone at keyframe height (S9c wide; koordinator: cInf 4->3 per audit D2; fokus TETAP Anak, bukan look point — Anak subjek shot ini)
+  { f: 1867, cInf: 6, focus: () => [44, 2, 16] }, // golden close (koordinator: cInf 10->6 per audit D2)
   { f: 1946, dur: 40, cInf: 5, focus: () => [-8, 18, 5] },
 ];
 export const dofAt = (f: number) => {
