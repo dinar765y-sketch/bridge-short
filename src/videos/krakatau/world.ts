@@ -132,8 +132,8 @@ const wallTex = () => ctex("wallKrakTex", 512, 512, (g, r) => {
 // bertekstur, bukan krem polos. Tetap PLESTER (base #f2ede2, tanpa bata).
 const lightTex = () => ctex("lightWhiteKrakTex", 512, 512, (g, r) => {
   g.fillStyle = "#f2ede2"; g.fillRect(0, 0, 512, 512);
-  for (let y = 0; y < 512; y += 64) {
-    g.fillStyle = "rgba(120,105,85,0.2)"; g.fillRect(0, y, 512, 3);
+  for (let y = 0; y < 512; y += 64) { // D5b: seam 0.2 -> 0.35 — plester f268 masih krem datar
+    g.fillStyle = "rgba(120,105,85,0.35)"; g.fillRect(0, y, 512, 3);
     g.fillStyle = "rgba(255,255,255,0.45)"; g.fillRect(0, y + 3, 512, 2);
   }
   for (let i = 0; i < 36; i++) { // rain streaks (26->36, alpha 0.16->0.3)
@@ -146,19 +146,27 @@ const lightTex = () => ctex("lightWhiteKrakTex", 512, 512, (g, r) => {
     g.fillStyle = r() < 0.5 ? "rgba(90,80,60,0.4)" : "rgba(255,255,255,0.55)";
     g.beginPath(); g.arc(r() * 512, r() * 512, 1 + r() * 2, 0, 7); g.fill();
   }
-  for (let i = 0; i < 10; i++) { // grime blotches baru — noda besar pemecah bidang
+  for (let i = 0; i < 20; i++) { // D5b: grime 10->20, alpha 0.18->0.35 — noda besar pemecah bidang
     const x = r() * 512, y = r() * 512, rad = 20 + r() * 60;
     const gr = g.createRadialGradient(x, y, 0, x, y, rad);
-    gr.addColorStop(0, "rgba(105,90,65,0.18)"); gr.addColorStop(1, "rgba(105,90,65,0)");
+    gr.addColorStop(0, "rgba(105,90,65,0.35)"); gr.addColorStop(1, "rgba(105,90,65,0)");
     g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
-  g.strokeStyle = "rgba(110,95,70,0.45)"; g.lineWidth = 1.3; // hairline cracks baru
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 4; i++) { // D5b: +4 noda besar @0.3 — pemecah bidang plester
+    const x = r() * 512, y = r() * 512, rad = 60 + r() * 80;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, "rgba(90,75,55,0.3)"); gr.addColorStop(1, "rgba(90,75,55,0)");
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  g.strokeStyle = "rgba(110,95,70,0.6)"; g.lineWidth = 1.3; // D5b: hairline cracks 6->12, alpha 0.45->0.6
+  for (let i = 0; i < 12; i++) {
     let x = r() * 512, y = r() * 350;
     g.beginPath(); g.moveTo(x, y);
     for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 20; y += 10 + r() * 28; g.lineTo(x, y); }
     g.stroke();
   }
+  g.fillStyle = "rgba(70,58,45,0.55)"; g.fillRect(0, 472, 512, 40); // D5b: plinth gelap di dasar menara
+  g.fillStyle = "rgba(255,255,255,0.3)"; g.fillRect(0, 470, 512, 2);
   for (const y0 of [0, 512]) for (let i = 0; i < 10; i++) { // moss at the edges
     const x = r() * 512, y = y0 === 0 ? r() * 46 : 512 - r() * 46, rad = 12 + r() * 30;
     const gr = g.createRadialGradient(x, y, 0, x, y, rad);
@@ -241,7 +249,7 @@ const metalTex = () => ctex("lightMetalKrakTex", 256, 256, (g, r) => {
 
 // Brass (bell + telescope tube): brushed gold with patina blotches.
 const brassTex = () => ctex("brassKrakTex", 256, 256, (g, r) => {
-  g.fillStyle = "#a8823c"; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = "#b8924a"; g.fillRect(0, 0, 256, 256); // D5b: base #a8823c -> #b8924a — kuningan lebih terang (lonceng f498)
   for (let i = 0; i < 90; i++) {
     const y = r() * 256;
     g.strokeStyle = r() < 0.5 ? "rgba(230,200,130,0.25)" : "rgba(90,65,25,0.25)"; g.lineWidth = 1 + r() * 2;
@@ -404,8 +412,10 @@ export class KrakatauWorld {
   private waveSprayBase: number[] = [];
   private seaBoats: THREE.Object3D[] = [];
   private seaBoatShadows: THREE.Object3D[] = [];
+  private boatFoam: THREE.Object3D[] = []; // D5b: cincin busa perahu (ikut bobbing + visibilitas perahu)
   private birds = new THREE.Group();
   private debris = new THREE.Group();
+  private fgDebris = new THREE.Group(); // D5b: puing apung foreground tsunami (shot 5-8)
   private village = new THREE.Group();
   private canoes: THREE.Object3D[] = [];
   private frustum = new THREE.Frustum();
@@ -478,7 +488,7 @@ export class KrakatauWorld {
     // cone = a tile of ~63 x 27.5 m, fractal blotches, NO ashlar courses.
     // bumpMap = the same map (T-3), bumpScale 0.03.
     M.rock = lam("rockKrak", () => { const t = rep(rockHD(), 4, 2); return { map: t, bumpMap: t, bumpScale: 0.03 }; });
-    M.rockDark = lam("rockDarkKrak", () => { const t = rep(rockHD("rockDarkHD", ["#3a3230", "#332c2a", "#453a34", "#2a2422"], "#1e1a18"), 4, 2); return { map: t, bumpMap: t, bumpScale: 0.03 }; });
+    M.rockDark = lam("rockDarkKrak", () => { const t = rep(rockHD("rockDarkHD", ["#4a3f38", "#423832", "#554640", "#332b28"], "#2a211c"), 4, 2); return { map: t, bumpMap: t, bumpScale: 0.03 }; }); // D5b: palet lebih hangat/terang — batu f498/f1456 terlalu gelap
     M.sand = lam("sandKrak", () => { const t = rep(sandHD(), 6, 6); return { map: t, bumpMap: t, bumpScale: 0.02 }; });
     // D5a: rep (6,6) -> (12,12) — tile 133 -> 67 m, busur 2-8 m: baru terbaca
     // di medium S9b/S9c (di (6,6) hanya 1-2 busur per bidang pandang).
@@ -501,9 +511,9 @@ export class KrakatauWorld {
     M.lightRed = lam("lightRedKrak", () => ({ map: lightRedTex() }));
     // F-06: gallery + lamp-room metal and the brass bell / telescope are
     // Phong now (phong() in build.ts) — Lambert had no specular term, so
-    // they read as matte paper. Iron shininess 60, brass (kuningan) 90.
+    // they read as matte paper. Iron shininess 60, brass (kuningan) 120 (D5b: 90->120 + specular #a8a8a8 — lonceng f498 butuh kilau).
     M.metal = phong("lightMetalKrak", () => { const t = metalTex(); return { map: t, bumpMap: t, bumpScale: 0.02, specular: "#8a8a8a", shininess: 60 }; });
-    M.brass = phong("brassKrak", () => { const t = brassTex(); return { map: t, bumpMap: t, bumpScale: 0.02, specular: "#808080", shininess: 90 }; });
+    M.brass = phong("brassKrak", () => { const t = brassTex(); return { map: t, bumpMap: t, bumpScale: 0.02, specular: "#a8a8a8", shininess: 120 }; });
     M.glass = lam("glassKrak", () => ({ map: glassTex() }));
     // D4: lamp-room glass is lit — warm amber, lam() so it takes scene
     // light like the rest of the tower instead of a flat Basic disc.
@@ -638,11 +648,14 @@ export class KrakatauWorld {
     // stop reading as flat translucent discs (v3 t22/t25); colour lives in the map
     this.plumeMat = new THREE.MeshBasicMaterial({ map: smokeHD(7), transparent: true, opacity: 0.0, depthWrite: false });
     const plumeSpots: [number, number, number, number][] = [
-      [0, 60, 0, 9], [3, 68, -2, 11], [-4, 76, 2, 12], [6, 85, -3, 13], [-6, 93, 3, 12],
-      [2, 102, -4, 13], [-8, 110, 2, 12], [5, 118, 4, 11], [0, 126, 0, 10],
+      [0, 60, 0, 9], [3, 68, -2, 11], [-4, 76, 2, 12], [8, 85, -5, 13], [-6, 93, 3, 12],
+      [2, 102, -4, 13], [-10, 110, 4, 12], [7, 118, 2, 11], [0, 126, 0, 10],
+      // D5b: 5 bola pengisi (r 5-7) di antara bola utama + jitter x/z tangan
+      // (±6-8, deterministik) — kolom abu S3b terbaca bola bertumpuk.
+      [2, 64, -1, 6], [-1, 72, 1, 7], [1, 80, -4, 6], [-3, 89, -1, 7], [4, 97, 2, 6],
     ];
     for (const [x, y, z, r] of plumeSpots) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), this.plumeMat);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(r * 1.1, 14, 10), this.plumeMat); // D5b: radius +10%
       b.position.set(x, y, z); b.frustumCulled = false; this.plumeBalls.push(b); this.plume.add(b);
     }
     R.add(this.plume);
@@ -654,7 +667,7 @@ export class KrakatauWorld {
     anakCone.position.y = 5.5; anakCone.castShadow = true; this.anak.add(anakCone);
     const anakRim = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.7, 8, 16), M.rockDark);
     anakRim.rotation.x = Math.PI / 2; anakRim.position.y = 11; this.anak.add(anakRim);
-    const anakLava = new THREE.Mesh(new THREE.CircleGeometry(1.4, 16), new THREE.MeshBasicMaterial({ color: "#ff8a2a" }));
+    const anakLava = new THREE.Mesh(new THREE.CircleGeometry(2.2, 16), new THREE.MeshBasicMaterial({ color: "#ff8a2a" })); // D5b: r 1.4 -> 2.2 — lava Anak terbaca di S9c
     anakLava.rotation.x = -Math.PI / 2; anakLava.position.y = 11.1; this.anak.add(anakLava);
     const anakSand = new THREE.Mesh(new THREE.CylinderGeometry(12, 14, 1.5, 20), M.sand);
     anakSand.position.y = 0.4; this.anak.add(anakSand);
@@ -678,6 +691,30 @@ export class KrakatauWorld {
     band.position.y = 8; band.castShadow = true; this.lighthouse.add(band);
     const gallery = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 0.5, 16), M.metal);
     gallery.position.y = 14.7; gallery.castShadow = true; this.lighthouse.add(gallery);
+    // D5b: bounce disc di bawah galeri — bawah galeri f268 LUBANG HITAM
+    // (M.metal dalam bayangan, tanpa bounce). Disc menghadap bawah, map halo
+    // hangat #a8906c, opacity 0,95.
+    const galBounce = new THREE.Mesh(new THREE.CircleGeometry(2.9, 24),
+      new THREE.MeshBasicMaterial({ map: haloTex(), color: "#a8906c", transparent: true, opacity: 0.95 }));
+    galBounce.rotation.x = Math.PI / 2; galBounce.position.y = 14.42; this.lighthouse.add(galBounce);
+    // D5b: lentera gantung Kenney di bawah galeri (2.2, 13.9, 0.8) + tali +
+    // core hangat r 0,1 #ffd98a; + lentera di ATAS galeri (-1.8, 14.95, 1.2,
+    // terlihat S1b); + pennant merah (-2.2, 15.7, 1.4) sebagai aksen jenuh
+    // f103/f268 (standar JRENG L).
+    const galLantern = kitClone(kit, "lantern", 0.8);
+    if (galLantern) { galLantern.position.set(2.2, 13.9, 0.8); this.lighthouse.add(galLantern); }
+    const galRope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 4), M.rockDark);
+    galRope.position.set(2.2, 14.25, 0.8); this.lighthouse.add(galRope);
+    const galCore = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6),
+      new THREE.MeshBasicMaterial({ color: "#ffd98a" }));
+    galCore.position.set(2.2, 13.9, 0.8); this.lighthouse.add(galCore);
+    const topLantern = kitClone(kit, "lantern", 0.8);
+    if (topLantern) { topLantern.position.set(-1.8, 14.95, 1.2); this.lighthouse.add(topLantern); }
+    const penPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 4), M.wood);
+    penPole.position.set(-2.2, 15.7, 1.4); this.lighthouse.add(penPole);
+    const pennant = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.4),
+      lam("pennantKrak", () => ({ color: "#b03a2e", side: THREE.DoubleSide })));
+    pennant.position.set(-1.9, 15.9, 1.4); pennant.rotation.y = 0.2; this.lighthouse.add(pennant);
     // D4: shell was a flat MeshBasicMaterial #ffe9a8 (bypassed lam/shade/
     // paint/lights/grade entirely) + an HDR core (4.0,3.0,1.2) that blew the
     // whole room out to one pale-yellow disc. Now: lam() warm lamp glass
@@ -776,8 +813,10 @@ export class KrakatauWorld {
       // D5a: variasi material per rumah — rumah #2/#3 (paling tengah di
       // frame S9b) berdinding bata merah, rumah #0/#2 beratap genteng merah;
       // sisanya tetap plester + jerami. Aksen warna + tekstur di latar S9b.
+      // D5b: genteng ke rumah #1/#4 juga (rumah tengah f1700 = #4 jerami,
+      // masih kuning datar) — kini hanya #3/#5/#6 yang jerami.
       const wallMat = (i === 2 || i === 3) ? M.wallBrick : M.wall;
-      const roofMat = (i === 0 || i === 2) ? M.roofTile : M.thatch;
+      const roofMat = (i === 0 || i === 1 || i === 2 || i === 4) ? M.roofTile : M.thatch;
       const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3, 3.6), wallMat);
       body.position.y = 1.5; body.castShadow = true; h.add(body);
       const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 3.4, 2.2, 4), roofMat);
@@ -825,6 +864,32 @@ export class KrakatauWorld {
     mkClothesline(52, 40);
     R.add(this.village);
 
+    // D5b: bushHD() — semak berdaun (batang + 6 bola dedaunan hijau dalam
+    // bervariasi + 1 bola bawah gelap) menggantikan kitClone plant_bush /
+    // plant_bushDetailed — model Kenney itu bola hijau polos (blob 3-bola di
+    // f950/f1796). s ≈ tinggi semak (m).
+    const bushHD = (s: number) => {
+      const b = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.5, 6), M.wood);
+      trunk.position.y = 0.25; b.add(trunk);
+      const greens = ["#2e7d32", "#388e3c", "#1b5e20", "#43a047", "#33691e", "#2e7d32"];
+      const leafSpots: [number, number, number, number][] = [
+        [0, 0.75, 0, 0.5], [0.38, 0.62, 0.12, 0.38], [-0.36, 0.64, -0.14, 0.4],
+        [0.12, 0.95, -0.18, 0.36], [-0.14, 0.92, 0.2, 0.34], [0.05, 0.6, 0.34, 0.36],
+      ];
+      for (let i = 0; i < 6; i++) {
+        const [x, y, z, rr] = leafSpots[i];
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(rr, 10, 8),
+          lam("bushLeafKrak" + i, () => ({ color: greens[i] })));
+        leaf.position.set(x, y, z); b.add(leaf);
+      }
+      const dark = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8),
+        lam("bushLeafDarkKrak", () => ({ color: "#14301a" })));
+      dark.position.set(0, 0.42, 0); b.add(dark);
+      b.scale.setScalar(s);
+      return b;
+    };
+
     // ---- beach scatter: pebbles, driftwood, grass tufts (no more empty sand) ----
     const pebbleSpots: [number, number, number][] = [];
     for (let i = 0; i < 20; i++) {
@@ -835,15 +900,19 @@ export class KrakatauWorld {
       const p = new THREE.Mesh(new THREE.SphereGeometry(0.25 + (x % 1) * 0.1 + 0.2, 8, 6), M.rockDark);
       p.scale.y = 0.55; p.position.set(x, 0.05, z); R.add(p);
     }
+    // D5b: driftwood dipindah — yang terakhir (58,28) r=64,5 mengapung di laut;
+    // kini semua r<58 (terakhir (48,32) r=57,6).
     for (let i = 0; i < 5; i++) {
       const dw = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.3), M.wood);
-      dw.position.set(30 + i * 7, 0.1, 40 - i * 3); dw.rotation.y = i * 1.1; dw.castShadow = true; R.add(dw);
+      dw.position.set(30 + i * 4.5, 0.1, 40 - i * 2); dw.rotation.y = i * 1.1; dw.castShadow = true; R.add(dw);
     }
-    for (const [x, z, k, hh] of [[-20, 44, "plant_bush", 1.2], [20, 46, "plant_bushDetailed", 1.5], [-48, -6, "plant_bush", 1.1],
-      [52, 34, "plant_bushDetailed", 1.4], [38, 32, "plant_bush", 1.0], [62, 26, "plant_bushDetailed", 1.3],
-      [44, -32, "plant_bush", 1.2], [-52, 20, "plant_bushDetailed", 1.4], [58, -26, "plant_bush", 1.0], [30, 38, "plant_bushDetailed", 1.2]] as const) {
-      const o = kitClone(kit, k, hh);
-      if (!o) continue;
+    // D5b: bushHD() ganti kitClone plant_bush/plant_bushDetailed (blob polos);
+    // koordinat D5b: (62,26)->(53,21), (58,-26)->(50,-22), (52,34)->(46,30) —
+    // ketiganya r>58 = mengapung di laut (C2 §8).
+    for (const [x, z, hh] of [[-20, 44, 1.2], [20, 46, 1.5], [-48, -6, 1.1],
+      [46, 30, 1.4], [38, 32, 1.0], [53, 21, 1.3],
+      [44, -32, 1.2], [-52, 20, 1.4], [50, -22, 1.0], [30, 38, 1.2]] as const) {
+      const o = bushHD(hh);
       o.position.set(x, 0, z); R.add(o);
     }
 
@@ -856,19 +925,35 @@ export class KrakatauWorld {
       }
       const beam = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 0.16), M.wood);
       beam.position.y = 3.1; bell.add(beam);
-      const bellMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.55, 0.8, 12), M.brass);
+      // D5b: lonceng silinder -> LatheGeometry profil lonceng (kerucut halus
+      // f950 seperti kap lampu) + rim torus terang + streak highlight.
+      const bellPts = [[0.02, 0.4], [0.1, 0.38], [0.16, 0.3], [0.2, 0.15], [0.3, -0.05], [0.45, -0.25], [0.55, -0.38], [0.58, -0.4]]
+        .map(([a, b]) => new THREE.Vector2(a, b));
+      const bellMesh = new THREE.Mesh(new THREE.LatheGeometry(bellPts, 16), M.brass);
       bellMesh.position.y = 2.6; bellMesh.castShadow = true; bell.add(bellMesh);
-      const rim2 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 8, 16), M.brass);
+      const rim2 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 8, 16),
+        new THREE.MeshBasicMaterial({ color: "#ffe9b0" }));
       rim2.rotation.x = Math.PI / 2; rim2.position.y = 2.2; bell.add(rim2);
+      // D5b: streak highlight — bidang tipis #fff2c0 di sisi kamera (+z/+x),
+      // menempel di flare lonceng (kilau specular yang tak bisa dibuat Phong).
+      const bellStreak = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.55),
+        new THREE.MeshBasicMaterial({ color: "#fff2c0", transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+      bellStreak.position.set(0.12, 2.45, 0.54); bellStreak.rotation.y = 0.2; bell.add(bellStreak);
       const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 4), M.rockDark);
-      rope.position.y = 1.5; bell.add(rope);
+      rope.position.set(-0.3, 1.5, 0); bell.add(rope); // D5b: tali geser x 0 -> -0,3 (ke arah Darma)
+      // D5b: lentera gantung di balok lonceng (aksen hangat f498).
+      const bellLantern = kitClone(kit, "lantern", 0.7);
+      if (bellLantern) { bellLantern.position.set(0.75, 2.85, 0); bell.add(bellLantern); }
       // D5a: bendera merah kecil di tiang lonceng — aksen merah di ketinggian
       // yang memecah langit biru S9b (lonceng ~7 m dari kamera S9b).
+      // D5b: bendera + tiang pindah ke sisi BARAT (-0,9/-1,28) + besar
+      // 0,85x0,55 — di timur ia terpotong frame S9b; barat masuk frame S9b
+      // dan tetap terlihat S5b. (Tiang ikut pindah — kalau tidak, bendera melayang.)
       const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 4), M.wood);
-      flagPole.position.set(0.9, 3.5, 0); bell.add(flagPole);
-      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45),
+      flagPole.position.set(-0.9, 3.5, 0); bell.add(flagPole);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.55),
         lam("flagKrak", () => ({ color: "#b03a2e", side: THREE.DoubleSide })));
-      flag.position.set(1.28, 3.72, 0); flag.rotation.y = 0.15; bell.add(flag);
+      flag.position.set(-1.28, 3.72, 0); flag.rotation.y = -0.15; bell.add(flag);
       bell.position.set(60.5, 0, 46.5); R.add(bell);
       const scope = new THREE.Group();
       for (let i = 0; i < 3; i++) {
@@ -887,8 +972,24 @@ export class KrakatauWorld {
       // (-0,01,-0,33): tabung kuningan blur raksasa di depan Darma + kid
       // (f1700 tidak pernah di-render di v1/r2, cacat ini belum pernah
       // tertangkap); di S9c ia mengapung di tengah laut (d2-report-r2:168).
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.7, 10), M.brass);
-      tube.rotation.x = Math.PI / 2 - 0.18; tube.position.y = 1.85; scope.add(tube);
+      // D5b: tabung diperpendek (1,7->1,2 m) + dimiringkan ke WNW (dir
+      // -0,93,0,10,-0,35 ≈14° off sumbu pandang S9a) — foreshortened, bukan
+      // batang emas full-length; + eyepiece timur + cincin objektif barat.
+      // Ujung +Y tabung (r 0,12, sempit) menghadap timur (eyepiece), ujung
+      // -Y (r 0,15, lebar) menghadap barat (objektif, ke arah Anak).
+      const scopeDir = new THREE.Vector3(-0.93, 0.10, -0.35).normalize();
+      const scopeEast = scopeDir.clone().negate();
+      const tubeC = new THREE.Vector3(0, 1.6, 0);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.2, 10), M.brass);
+      tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), scopeDir);
+      tube.position.copy(tubeC); scope.add(tube);
+      const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.28, 8), M.brass);
+      eye.quaternion.copy(tube.quaternion);
+      eye.position.copy(tubeC).addScaledVector(scopeEast, 0.7); scope.add(eye);
+      const objRim = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 8, 16),
+        new THREE.MeshBasicMaterial({ color: "#ffe9b0" }));
+      objRim.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), scopeEast);
+      objRim.position.copy(tubeC).addScaledVector(scopeDir, 0.58); scope.add(objRim);
       scope.position.set(61, 0, 50.5); R.add(scope); this.scope = scope;
     }
 
@@ -901,11 +1002,14 @@ export class KrakatauWorld {
     // with a soft contact shadow glued to the water (y -0.35, follows x/z).
     // Other shots are unaffected: the boats were out of frame there already.
     const boatShadowMat = new THREE.MeshBasicMaterial({ map: boatShadowTex(), transparent: true, depthWrite: false, opacity: 0.5 });
+    const foamMat = new THREE.MeshBasicMaterial({ color: "#eef8fa", transparent: true, opacity: 0.65, depthWrite: false }); // D5b: cincin busa perahu
     // D5a: perahu merah KETIGA di (-10,90) — dua perahu lama (z 118/132) hanya
     // terbaca di shot 5; yang baru masuk frame S9c (jarak ~140 m dari kamera
     // lepas pantai) + shot 1/2/7/10 sebagai aksen merah di laut.
-    for (const [x, z, ry, red] of [[8, 118, 1.25, true], [-10, 132, -1.35, false], [-10, 90, 1.1, true]] as const) {
-      const o = kitClone(kit, "canoe", 1.0);
+    // D5b: perahu merah (-10,90) skala 1,0 -> 1,5 + cincin busa putih
+    // (ikut bobbing di update() via boatFoam) — di f1796 ia tak terbaca.
+    for (const [x, z, ry, red, sc] of [[8, 118, 1.25, true, 1.0], [-10, 132, -1.35, false, 1.0], [-10, 90, 1.1, true, 1.5]] as const) {
+      const o = kitClone(kit, "canoe", sc);
       if (!o) continue;
       if (red) {
         o.traverse((m) => {
@@ -919,9 +1023,13 @@ export class KrakatauWorld {
       o.position.set(x, 0, z); o.rotation.y = ry; R.add(o); this.seaBoats.push(o);
       const sh = new THREE.Group();
       const shM = new THREE.Mesh(new THREE.CircleGeometry(1, 24), boatShadowMat);
-      shM.rotation.x = -Math.PI / 2; shM.scale.set(1.2, 3.5, 1);
+      shM.rotation.x = -Math.PI / 2; shM.scale.set(1.2 * sc, 3.5 * sc, 1);
       sh.add(shM); sh.position.set(x, -0.35, z); sh.rotation.y = ry; R.add(sh);
       this.seaBoatShadows.push(sh);
+      const foamG = new THREE.Group();
+      const foam = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 24), foamMat);
+      foam.rotation.x = -Math.PI / 2; foam.scale.set(1.5 * sc, 4.2 * sc, 1); foamG.add(foam);
+      foamG.position.set(x, -0.15, z); foamG.rotation.y = ry; R.add(foamG); this.boatFoam.push(foamG);
     }
 
     // ---- distant ships on the horizon + far islets (depth layers for the wides) ----
@@ -940,6 +1048,11 @@ export class KrakatauWorld {
     for (const [x, z, r2, h2] of [[-230, -60, 18, 10], [250, 140, 14, 8]] as const) {
       const islet = new THREE.Mesh(new THREE.ConeGeometry(r2, h2, 12), M.rockDark);
       islet.position.set(x, h2 / 2 - 1, z); R.add(islet);
+    }
+    // D5b: 2 sea stack (tebing latar tsunami) — lapis latar S5a di belakang gelombang.
+    for (const [x, z] of [[-55, 235], [55, 240]] as const) {
+      const stack = new THREE.Mesh(new THREE.CylinderGeometry(6, 11, 38, 12), M.rockDark);
+      stack.position.set(x, 18, z); R.add(stack);
     }
 
     // ---- bird flock: dark chevrons high over the strait ----
@@ -982,11 +1095,53 @@ export class KrakatauWorld {
       R.add(this.debris);
     }
 
+    // ---- D5b: floating foreground debris for the tsunami (shot 5) ----
+    // 3 papan + 1 tong + 1 kano terbalik di laut depan gelombang (x -15..15,
+    // z 80-130) — lapis foreground S5a; bobbing + visibilitas di update().
+    {
+      for (let i = 0; i < 3; i++) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.35), M.wood);
+        p.position.set(-12 + i * 11, 0.12, 88 + (i % 2) * 22); p.rotation.set(0.1 * i, i * 0.9, 0.12 * (i % 2 ? 1 : -1));
+        this.fgDebris.add(p);
+      }
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 1.1, 10), M.wood);
+      barrel.position.set(8, 0.55, 112); barrel.rotation.z = Math.PI / 2 - 0.15; this.fgDebris.add(barrel);
+      const up = kitClone(kit, "canoe", 1.0);
+      if (up) { up.position.set(-4, 0.5, 122); up.rotation.set(Math.PI, 0.4, 0); this.fgDebris.add(up); }
+      this.fgDebris.visible = false;
+      R.add(this.fgDebris);
+    }
+
+    // ---- D5b: props per frame (f498/f950/f584/f1796/f1456) ----
+    const mkCrate = (x: number, z: number, s = 1) => {
+      const c = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), M.wood);
+      box.position.y = 0.45; box.castShadow = true; c.add(box);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.08, 0.94), M.rockDark);
+      lid.position.y = 0.92; c.add(lid);
+      c.position.set(x, 0, z); c.rotation.y = (x * 7 + z * 3) % 1.2; c.scale.setScalar(s); R.add(c);
+    };
+    const mkBarrel = (x: number, z: number) => {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 1.1, 10), M.wood);
+      b.position.set(x, 0.55, z); b.castShadow = true; R.add(b);
+    };
+    mkCrate(61.8, 49.8); // f498: peti di samping teropong
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.12, 8, 16), M.wood); // f498: gulungan tali
+    coil.rotation.x = Math.PI / 2; coil.position.set(64.8, 0.12, 50.2); R.add(coil);
+    mkBarrel(62.3, 44.8); mkCrate(57.5, 44.2); // f950: tong + peti dekat lonceng
+    mkCrate(50, 42); mkCrate(57, 39); mkBarrel(55, 43); // f584: peti + tong dekat warga lari
+    mkBarrel(68, 40); mkBarrel(70, 44); mkCrate(66, 38); // f1796: tong + peti di kaki mercusuar
+    const cart = kitClone(kit, "cart", 1.0); // f1456: gerobak Kenney di desa
+    if (cart) { cart.position.set(50, 0, 30); cart.rotation.y = 0.6; R.add(cart); }
+    mkCrate(48, 32); mkCrate(53, 28); // f1456: 2 peti dekat gerobak
+
     // ---- foreground bushes near the lighthouse mediums (low, off Darma's sightline) ----
-    for (const [x, z, hh] of [[71, 57, 1.6], [55, 58, 1.3], [74, 34, 1.5]] as const) {
-      const o = kitClone(kit, "plant_bushDetailed", hh);
-      if (!o) continue;
-      o.position.set(x, 0, z); R.add(o);
+    // D5b: 3 semak pindah ke atas mound (y=1,9) — posisi lama (71,57),(55,58),
+    // (74,34) r 13-18 m dari sumbu menara = di luar mound, mengapung di
+    // lereng/laut; posisi baru r 2,8-3,6 m = di atas mound (top y=2).
+    for (const [x, z, hh] of [[68, 46, 1.6], [64, 41, 1.3], [69, 42, 1.5]] as const) {
+      const o = bushHD(hh);
+      o.position.set(x, 1.9, z); R.add(o);
     }
 
     // ---- canoes (Kenney) beached near the village + trees on the island edge ----
@@ -1013,18 +1168,18 @@ export class KrakatauWorld {
     // Bukan di jalur kamera wide S1c/S3b (pohon lama di posisi yang sama sudah lolos).
     const treeSpots: [number, number, string, number][] = [
       [-44, 18, "tree_oak", 8], [40, -38, "tree_default", 7], [-38, -30, "tree_cone", 8], [46, -34, "tree_oak", 7],
-      [-52, -12, "tree_default", 7], [-50, 34, "tree_oak", 8], [52, -42, "tree_cone", 9], [-20, -48, "tree_oak", 7],
-      [24, -46, "tree_default", 8], [-56, 6, "tree_cone", 7], [60, 6, "tree_oak", 7], [14, 48, "tree_default", 7],
+      [-52, -12, "tree_default", 7], [-46, 30, "tree_oak", 8], [44, -34, "tree_cone", 9], [-20, -48, "tree_oak", 7],
+      [24, -46, "tree_default", 8], [-56, 6, "tree_cone", 7], [54, 6, "tree_oak", 7], [14, 48, "tree_default", 7],
       [-8, 50, "tree_oak", 8], [34, 44, "tree_cone", 7],
-    ];
+    ]; // D5b: (52,-42)->(44,-34), (60,6)->(54,6), (-50,34)->(-46,30) — ketiganya r>60 = mengapung di laut; kini semua r<58
     for (const [x, z, kind, h] of treeSpots) {
       const o = kitClone(kit, kind, h);
       if (!o) continue;
       o.position.set(x, 0, z); o.rotation.y = (x * 13 + z * 7) % 6; R.add(o);
     }
-    for (const [x, z] of [[-20, 44], [20, 46], [-48, -6], [52, 34]] as const) {
-      const o = kitClone(kit, "plant_bushDetailed", 1.4);
-      if (!o) continue;
+    // D5b: bushHD() + (52,34)->(46,30) — sama seperti scatter di atas.
+    for (const [x, z] of [[-20, 44], [20, 46], [-48, -6], [46, 30]] as const) {
+      const o = bushHD(1.4);
       o.position.set(x, 0, z); R.add(o);
     }
   }
@@ -1273,6 +1428,15 @@ export class KrakatauWorld {
       b.rotation.x = (id === 5 ? ts * 0.16 * Math.sin(t * 1.7 + i) : 0.03 * Math.sin(t * 0.9 + i));
       b.rotation.z = 0.04 * Math.sin(t * 0.8 + i * 1.3);
     }
+    // D5b: cincin busa ikut perahu (visibilitas + bobbing); puing foreground
+    // tsunami hanya shot 5-8, mengapung pelan.
+    for (let i = 0; i < this.boatFoam.length; i++) {
+      const fg = this.boatFoam[i];
+      fg.visible = this.seaBoats[i].visible;
+      fg.position.y = this.seaBoats[i].position.y - 0.25;
+    }
+    this.fgDebris.visible = id === 5 || id === 6 || id === 7 || id === 8;
+    if (this.fgDebris.visible) this.fgDebris.position.y = 0.1 + 0.12 * Math.sin(t * 1.1);
     this.birds.visible = id === 1 || id === 2 || id === 5 || id === 7 || id === 9 || id === 10;
     if (this.birds.visible) this.birds.position.x = 10 * Math.sin(t * 0.07);
     // D5a: teropong HANYA di S9a (f1626-1674) — lihat komentar di konstruktor:

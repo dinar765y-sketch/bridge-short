@@ -97,7 +97,7 @@ export const LOOK: Record<"day" | "golden", WorldLook> = {
     // menumpuk di midtone; horizon terang dipertahankan.
     sky: { c: ["#ffc47c", "#f7ae78", "#e8967c", "#b87a86", "#6b5570"], e: [0, 4, 10, 20, 40] },
     water: { near: "#1e3a6e", mid: "#355f96", far: "#d4a48e", crest: "#d9a088", trough: "#16294f", glint: "#ffe2b0", shade: [0.42, 0.46, 0.72] },
-    cloud: { lit: "#ffd2a8", mid: "#f2a08f", shade: "#a98fc4" },
+    cloud: { lit: "#ffd2a8", mid: "#f2a08f", shade: "#b08a70" }, // D5b: shade #a98fc4 -> #b08a70 — fringe ungu awan (lihat CLOUD_GOLD paint.ts)
     bounce: [0.05, 0.025, 0.01], // D2: bounce golden 0.10->0.05 — bounce mengangkat sisi teduh yang menghadap lensa (kerucut f584) ke midtone; hue hangat dipertahankan
     sat: 1.1,
   },

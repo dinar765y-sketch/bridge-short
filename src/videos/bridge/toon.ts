@@ -821,11 +821,11 @@ export const fxSplash = (p: Pen, t: number) => {
   }
 };
 
-/** dust puff on a 300 x 300 canvas; t in 0..1 */
-export const fxPuff = (p: Pen, t: number) => {
+/** dust puff on a 300 x 300 canvas; t in 0..1; tint = "r,g,b" (D5b: uap Anak pakai abu-abu "168,160,150" supaya pisah dari awan putih) */
+export const fxPuff = (p: Pen, t: number, tint = "238,225,205") => {
   for (let i = 0; i < 5; i++) {
     const a = rad(160 + i * 55), d = 40 + 70 * t, r = (34 + 20 * (i % 2)) * (1 - 0.6 * t);
-    p.ell(150 + d * Math.cos(a), 180 + d * 0.45 * Math.sin(a), r, r * 0.8, `rgba(238,225,205,${(1 - t).toFixed(3)})`, 0);
+    p.ell(150 + d * Math.cos(a), 180 + d * 0.45 * Math.sin(a), r, r * 0.8, `rgba(${tint},${(1 - t).toFixed(3)})`, 0);
   }
 };
 

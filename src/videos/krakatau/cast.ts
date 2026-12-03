@@ -254,18 +254,19 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       // S9c 3.9-11 m — the growth IS the story; see shot-spec.md §9.
       // D3d (3 Des): dari tanjung, kerucut Anak di S9a MUSTAHIL terbaca —
       // sightline menembus scree (-7,3 m) + tinggi baru 1,9 m (1,9%).
-      // Yang terbaca = KOLOM UAP di atas vent (-38,32): 4 fxPuff bertumpuk
-      // y 5-20 (puncak clear +3,0 m di atas scree dari kamera S9a, +11,9 m
-      // dari kamera S9c) — uap putih lawan langit menandai lokasi Anak
-      // selagi kerucutnya masih di balik lereng; di S9c uap yang sama
-      // memisahkan Anak dari islet di belakangnya. Berlaku sepanjang shot 9
-      // (kontinuitas antar sub-shot); di S9b uap di luar frame, tak mengganggu.
-      const STEAM: [number, number, number][] = [[-38, 5, 32], [-38, 10, 32], [-38, 15, 32], [-38, 20, 32]];
-      const STEAM_W = [6, 8, 11, 14];
-      for (let n = 0; n < 4; n++) {
+      // Yang terbaca = KOLOM UAP di atas vent (-38,32): 5 fxPuff bertumpuk
+      // y 5-25 (D5b: 4->5, lebar 7-20) — uap putih lawan langit menandai
+      // lokasi Anak selagi kerucutnya masih di balik lereng; di S9c uap yang
+      // sama memisahkan Anak dari islet di belakangnya. Berlaku sepanjang
+      // shot 9 (kontinuitas antar sub-shot); di S9b uap di luar frame, tak
+      // mengganggu. D5b: tint abu-abu "168,160,150" — pisah dari awan putih
+      // (di f1650 uap menyatu awan).
+      const STEAM: [number, number, number][] = [[-38, 5, 32], [-38, 10, 32], [-38, 15, 32], [-38, 20, 32], [-38, 25, 32]];
+      const STEAM_W = [7, 10, 13, 17, 20];
+      for (let n = 0; n < 5; n++) {
         const u = q(((t * 0.5 + n * 0.33) % 1), 30);
         const [sx, sy, sz] = STEAM[n];
-        out.fx.push({ key: `anakSteam${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: sx, y: sy, z: sz, w: STEAM_W[n], h: STEAM_W[n], soft: true });
+        out.fx.push({ key: `anakSteam${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u, "168,160,150"), x: sx, y: sy, z: sz, w: STEAM_W[n], h: STEAM_W[n], soft: true });
       }
       if (t < 55.833) {
         // S9a: low-angle, Darma on the cape pointing NW at the emerging cone

@@ -663,7 +663,7 @@ export const waterFar = () => waterMarks("far", 220, 30);  // ~2.5 % crest + gli
  *  (median ~10), no dark rim in 9 of 11 clouds. Ours: one flat tone (#f0f0f0 = 83 % of the cloud), 4-5 px edge.
  *  Golden: use CLOUD_GOLD instead of multiplying the white sprite by #ffd6b8 (a tint cannot make the cool belly). */
 export const CLOUD_DAY = { lit: "#fbf8f1", mid: "#e1e5f3", shade: "#c3cbe9" };
-export const CLOUD_GOLD = { lit: "#ffd2a8", mid: "#f2a08f", shade: "#a98fc4" };
+export const CLOUD_GOLD = { lit: "#ffd2a8", mid: "#f2a08f", shade: "#b08a70" }; // D5b: shade #a98fc4 (ungu-lavender) -> #b08a70 — fringe UNGU/PINK di tepi awan f950 = warna shade ini, BUKAN LensBlur/bloom
 export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.lit}_${seed}`, 1024, 512, (g) => {
   const r = rng(seed * 7919 + 17); // own seed: ctex keys of equal length would otherwise share shapes
   const W = 1024, H = 512, base = 400;
@@ -808,12 +808,18 @@ export const rockHD = (key = "rockHD", cols = ["#17100b", "#3e2f28", "#54433a", 
     const x = r() * S, y = r() * S, rad = 60 + r() * 140;
     wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.6, hx(pick(r, ["#a08055", "#8a6a48", "#96744e"])), 0.65));
   }
-  for (let i = 0; i < 8; i++) { // soft geological strata: wide wavy bands, alternating light/dark (D2) — soft-edged, never hard courses (B2: no ashlar on the cone)
-    const y = (i + 0.5) * (S / 8) + (r() - 0.5) * 40, light = i % 2 === 0;
+  for (let i = 0; i < 8; i++) { // soft geological strata: wide wavy bands, alternating light/dark (D2) — soft-edged, never hard courses (B2: no ashlar on the cone); D5b: regularitas dipecah — y band-center ±45, y per segmen ±60, radius 90-170, alpha 0.30-0.55, band ke-3 (i===3) membalik nada
+    const y = (i + 0.5) * (S / 8) + (r() - 0.5) * 90, light = (i % 2 === 0) !== (i === 3);
     for (let k = 0; k < 5; k++) {
-      const x = (k / 5) * S + (r() - 0.5) * 60;
-      wrap2(S, S, x, y, 130, (xx, yy) => blotch(g, xx, yy, 130, 2.2, light ? "150,116,78" : "22,15,10", 0.45)); // D5a: alpha 0.30->0.45 — pita strata lereng S9a (f1650, sisi teduh) masih terbaca sebagai gradasi cokelat, bukan lapisan
+      const x = (k / 5) * S + (r() - 0.5) * 60, yy = y + (r() - 0.5) * 120, rad = 90 + r() * 80, al = 0.30 + r() * 0.25;
+      wrap2(S, S, x, yy, rad, (xx, y2) => blotch(g, xx, y2, rad, 2.2, light ? "150,116,78" : "22,15,10", al)); // D5a: alpha 0.30->0.45 — pita strata lereng S9a (f1650, sisi teduh) masih terbaca sebagai gradasi cokelat, bukan lapisan; D5b: radius/alpha acak per segmen
     }
+  }
+  for (let i = 0; i < 5; i++) { // D5b: 5 retakan vertikal lebar memotong pita strata — putus garis horizontal yang terlalu teratur (f1700/f1796/f1650 seperti dinding kayu)
+    const x = r() * S, w = 20 + r() * 24, y0 = r() * 200, h = 300 + r() * 500;
+    const gr = g.createLinearGradient(0, y0, 0, y0 + h);
+    gr.addColorStop(0, "rgba(20,12,8,0.75)"); gr.addColorStop(1, "rgba(20,12,8,0)");
+    g.fillStyle = gr; g.fillRect(x, y0, w, h);
   }
   for (let i = 0; i < 12; i++) { // vertical rubble / lava-flow streaks (D2: alpha 0.5 -> 0.65)
     const x = r() * S, w = 10 + r() * 26, y0 = r() * 300, h = 220 + r() * 500;
@@ -965,6 +971,11 @@ export const thatchHD = () => ctex("thatchHD", 512, 512, (g, r) => {
   for (let i = 0; i < 700; i++) { // D5a: 400->700 goresan, 20-60->40-90 px — atap f1700 terbaca kuning polos
     const x = r() * S, y = r() * S, l = 40 + r() * 50;
     g.strokeStyle = pick(r, straw); g.globalAlpha = 0.45 + r() * 0.35; g.lineWidth = 1.5 + r() * 1.5;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + l); g.stroke();
+  }
+  for (let i = 0; i < 120; i++) { // D5b: 120 goresan gelap — jerami f1700 masih kuning datar di ~25 m
+    const x = r() * S, y = r() * S, l = 40 + r() * 50;
+    g.strokeStyle = pick(r, ["#4a3416", "#5a4020"]); g.globalAlpha = 0.55 + r() * 0.3; g.lineWidth = 2 + r() * 1.5;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + l); g.stroke();
   }
   g.globalAlpha = 1;
