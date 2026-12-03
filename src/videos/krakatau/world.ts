@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
 import { V, lam, phong, Kit, kitClone } from "../bridge/build";
-import { ctex, grassHD, cloudHD, planksHD, rep, seaHD, rockHD, sandHD, ashHD, smokeHD, thatchHD, roofHD, brickHD } from "../bridge/paint";
+import { ctex, grassHD, cloudKrakHD, planksHD, rep, seaHD, rockHD, sandHD, ashHD, smokeHD, thatchHD, roofHD, brickHD } from "../bridge/paint";
 import { LIGHTS, LOOK, LightPreset } from "../bridge/lights";
 import { TONE, CHAR, untone } from "../bridge/shade";
 import { NOINK, noInkFallback } from "../bridge/ink";
@@ -419,6 +419,7 @@ export class KrakatauWorld {
   private waveCrestBandMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.95 });
   private waveBaseFoamMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.9 });
   private waveSpray: THREE.Mesh[] = [];
+  private seaStacks: THREE.Mesh[] = []; // D7a-bis: tebing latar tsunami — hanya shot 5
   private waveSprayBase: number[] = [];
   private seaBoats: THREE.Object3D[] = [];
   private seaBoatShadows: THREE.Object3D[] = [];
@@ -477,7 +478,7 @@ export class KrakatauWorld {
     // tanpa awan. Posisi dihitung dari kamera S9a (33.8,2.5,42.5, az -92°)
     // dan S9c (130,9,112, az -125°): bearing -70°..-140°, elev 10-15°,
     // jarak ~500 m, lebar 180-240 m (~25° di frame).
-    this.cloudMaps = { day: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => cloudHD(k, LOOK.golden.cloud)) };
+    this.cloudMaps = { day: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => cloudKrakHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => cloudKrakHD(k, LOOK.golden.cloud)) }; // D7a: cloudKrakHD (tekstur internal + strata + rim) — cloudHD bersama Bridge TIDAK disentuh
     // D6: +5 awan TETAP — 2 di atas S3b (langit f584 kosong), 2 di selatan
     // S5a (langit f857 cokelat datar), 1 di utara-tinggi S1b (langit f103
     // atas datar). Posisi terverifikasi NDC di frame target + tidak
@@ -491,8 +492,18 @@ export class KrakatauWorld {
       [-101, 320, -262, 200], [-245, 251, -221, 180], [0, 177, 505, 200], [-102, 126, 508, 180], [189, 121, -416, 200],
       [-160, 82, -329, 200], [-167, 413, -99, 200], [69, 416, -203, 180], [259, 244, -325, 200], [345, 262, -250, 180], // D6c: f498 cloud (-206,78,-298) TERTUTUP kerucut -> (-160,82,-329) = px (900,150) langit kanan-atas yang terlihat
       [100, 200, 500, 200], [247, 118, -341, 180], [348, 333, -198, 200], [401, 341, -103, 180],
-      [407, 246, -108, 180], [445, 187, -99, 180]]; // D7: +2 awan S2a f268 (ray-cast NDC: (+0.5,+0.3) dan (+0.8,-0.1) — langit kosong ~55%)
-    for (let i = 0; i < 37; i++) {
+      [407, 246, -108, 180], [445, 187, -99, 180],
+      // D7a-bis: +12 awan TETAP RENDAH (ganti 16 awan D7a yang ketinggian —
+      // pinhole: NDC y +2,7..+7, JAUH di luar frame dari kamera rendah y~3).
+      // Posisi DIVERIFIKASI NDC per frame target (pusat IN, y +0,65..+0,92):
+      // S (f1346, kamera y 2,9 menghadap selatan): y 45-73, z 220-245.
+      // N (f1906, kamera y 3,9 menghadap utara): y 45-68, z -160..-230.
+      // NW (f1985, kamera y 45 menghadap barat-laut): y 130-170.
+      // Satu awan w 180-220 di ~200 m = ±24° — 2-3 awan sudah memenuhi lebar frame.
+      [0, 45, 220, 180], [-40, 60, 245, 200], [-55, 73, 220, 110],
+      [80, 50, -200, 200], [40, 45, -180, 180], [120, 55, -230, 200], [100, 68, -190, 110], [130, 65, -160, 120],
+      [-120, 130, -180, 220], [-70, 160, -210, 130], [-180, 140, -120, 200], [-150, 170, -230, 120]]; // D7: +2 awan S2a f268 (ray-cast NDC: (+0.5,+0.3) dan (+0.8,-0.1) — langit kosong ~55%)
+    for (let i = 0; i < 49; i++) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 8], color: new THREE.Color(1.1, 1.1, 1.1), transparent: true, depthWrite: false, fog: false }));
       if (i < 14) {
         const a = (i / 14) * Math.PI * 2 + 0.3, d = 480 + (i % 4) * 70;
@@ -669,6 +680,40 @@ export class KrakatauWorld {
     // line). Top radius 33 meets the cone flank exactly at y=12 (no ledge).
     const scree = new THREE.Mesh(new THREE.CylinderGeometry(33, 47, 12, 32), M.rockDark);
     scree.position.y = 6; scree.castShadow = true; scree.receiveShadow = true; this.volcano.add(scree);
+    // ---- D7a: tekstur kerucut SKALA BESAR — di 230 m (f1985) detail halus
+    // rockHD tak terbaca (tile 63 m) dan kerucut tetap massa cokelat datar
+    // ~60% frame walau sudah tajam (lens-off). Yang terbaca di jarak itu:
+    // (a) 4 PITA STRATA horizontal (silinder terbuka, 0,35 m di depan
+    // permukaan lereng r(y)=40-32y/55, warna selang-seling gelap/terang);
+    // (b) 7 JURANG gelap vertikal mengikuti lereng (pola grup-azimuth yang
+    // sama seperti rivulet: rotation.x -0,527 = kemiringan lereng);
+    // (c) 8 BONGKAH besar di lereng (memecah siluet mulus + memberi relief).
+    // Semua parented ke this.volcano (ikut collapse + tersembunyi di cutaway).
+    for (const [yc, rTop, rBot, col] of [
+      [14, 30.7, 33.0, "#2e2118"], [24, 24.9, 27.2, "#7a5f42"],
+      [34, 19.1, 21.4, "#241a12"], [44, 13.3, 15.6, "#8a6a48"],
+    ] as const) {
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(rTop + 0.35, rBot + 0.35, 4, 32, 1, true),
+        lam(`strataKrak${yc}`, () => ({ color: col })));
+      band.position.y = yc; band.castShadow = true; band.receiveShadow = true; this.volcano.add(band);
+    }
+    for (const azDeg of [10, 30, 55, 80, 130, 200, 300]) {
+      const g2 = new THREE.Group();
+      g2.rotation.y = (azDeg * Math.PI) / 180;
+      const gul = new THREE.Mesh(new THREE.BoxGeometry(1.6, 22, 0.5), M.rockDark);
+      gul.position.set(0, 30, 22.65); gul.rotation.x = -0.527; gul.castShadow = true; g2.add(gul);
+      this.volcano.add(g2);
+    }
+    for (const [azDeg, yb, br, bh] of [
+      [25, 18, 2.5, 5], [45, 26, 3, 6], [70, 15, 2, 4], [120, 30, 3.5, 7],
+      [200, 22, 2.5, 5], [290, 18, 3, 6], [330, 32, 2, 4.5], [55, 38, 2.5, 5],
+    ] as const) {
+      const a = (azDeg * Math.PI) / 180, rr = 40 - (32 * yb) / 55;
+      const boulder = new THREE.Mesh(new THREE.ConeGeometry(br, bh, 8), M.rockDark);
+      boulder.position.set(Math.sin(a) * rr, yb + bh / 2 - 1, Math.cos(a) * rr);
+      boulder.castShadow = true; boulder.receiveShadow = true; this.volcano.add(boulder);
+    }
     // ---- D6: aliran lava di lereng kerucut (aksen jenuh f584 + S4a) ----
     // 3 rivulet oranye mengikuti garis lereng (tenggelam 0,4 m di permukaan
     // kerucut) di sisi tenggara (az 20/35/50° — menghadap kamera S3b/S4a,
@@ -971,7 +1016,7 @@ export class KrakatauWorld {
     // koordinat D5b: (62,26)->(53,21), (58,-26)->(50,-22), (52,34)->(46,30) —
     // ketiganya r>58 = mengapung di laut (C2 §8).
     for (const [x, z, hh] of [[-20, 44, 1.2], [20, 46, 1.5], [-48, -6, 1.1],
-      [46, 30, 1.4], [38, 32, 1.0], [53, 21, 1.3],
+      [46, 30, 1.4], [38, 32, 1.0], [58, 18, 1.3], // D7a-bis: (53,21)->(58,18) — semak lama TEPAT di garis pandang S10a ke nelayan (NDC x +0,15 vs nelayan +0,29, menutupi 2/3 badan); di (58,18) x +0,84, tepi kanan, bersih
       [44, -32, 1.2], [-52, 20, 1.4], [50, -22, 1.0], [30, 38, 1.2]] as const) {
       const o = bushHD(hh);
       o.position.set(x, 0, z); R.add(o);
@@ -1109,9 +1154,12 @@ export class KrakatauWorld {
       islet.position.set(x, h2 / 2 - 1, z); R.add(islet);
     }
     // D5b: 2 sea stack (tebing latar tsunami) — lapis latar S5a di belakang gelombang.
+    // D7a-bis: disembunyikan di luar shot 5 (update()) — stack (-55,235) TEPAT
+    // di tengah frame f1346 (NDC x +0,12, y +0,18..+0,69) dan terbaca sebagai
+    // TRAPESIUM ABU raksasa = "kerucut palsu" yang dituduhkan ke tree_cone D7.
     for (const [x, z] of [[-55, 235], [55, 240]] as const) {
       const stack = new THREE.Mesh(new THREE.CylinderGeometry(6, 11, 38, 12), M.rockDark);
-      stack.position.set(x, 18, z); R.add(stack);
+      stack.position.set(x, 18, z); R.add(stack); this.seaStacks.push(stack);
     }
 
     // ---- bird flock: dark chevrons high over the strait ----
@@ -1125,6 +1173,9 @@ export class KrakatauWorld {
         [-60, 72, 90], [-40, 68, 110], [-20, 76, 80], [0, 70, 120], [25, 78, 95],
         [45, 66, 130], [60, 74, 85], [-75, 64, 140], [80, 70, 110],
         [-114, 42, 16], [-135, 34, 104], [-105, 54, -37],
+        // D7a: +4 burung tinggi — langit f1985 (barat-laut) + f1346 (selatan)
+        // + f1906 (utara) masih kosong di antara awan.
+        [-150, 90, -80], [-80, 100, -150], [30, 95, 160], [60, 110, -140],
       ];
       for (const [x, y, z] of spots) {
         const b = new THREE.Group();
@@ -1207,7 +1258,10 @@ export class KrakatauWorld {
     mkCrate(50, 42); mkCrate(57, 39); mkBarrel(55, 43); // f584: peti + tong dekat warga lari
     mkBarrel(68, 40); mkBarrel(70, 44); mkCrate(66, 38); // f1796: tong + peti di kaki mercusuar
     const cart = kitClone(kit, "cart", 1.0); // f1456: gerobak Kenney di desa
-    if (cart) { cart.position.set(50, 0, 30); cart.rotation.y = 0.6; R.add(cart); }
+    // D7a-bis: (50,30)->(56,32) — gerobak lama TEPAT di garis pandang S10a ke
+    // kid (NDC x -0,18, menutupi kid D7); di (56,32) keluar frame S10a
+    // (x +2,02) dan tetap di luar frame S8a (x -2,20, sudah di luar sejak D7).
+    if (cart) { cart.position.set(56, 0, 32); cart.rotation.y = 0.6; R.add(cart); }
     mkCrate(48, 32); mkCrate(53, 28); // f1456: 2 peti dekat gerobak
     // D6b: tong oranye (59,41) + peti merah (52,40) di pantai — posisi
     // terverifikasi NDC IN di f498/f950/f584/f393/f1700 (f584: peti merah di
@@ -1269,7 +1323,7 @@ export class KrakatauWorld {
       [-44, 18, "tree_oak", 8], [40, -38, "tree_default", 7], [-38, -30, "tree_cone", 8], [46, -34, "tree_oak", 7],
       [-52, -12, "tree_default", 7], [-46, 30, "tree_oak", 8], [44, -34, "tree_cone", 9], [-20, -48, "tree_oak", 7],
       [24, -46, "tree_default", 8], [-56, 6, "tree_cone", 7], [54, 6, "tree_oak", 7], [14, 48, "tree_default", 7],
-      [-8, 50, "tree_oak", 8], [34, 44, "tree_cone", 7],
+      [-8, 50, "tree_oak", 8], [34, 44, "tree_oak", 7], // D7a: tree_cone->tree_oak — di f1346 (S7b) prop ini TEPAT di garis pandang dan terbaca sebagai KERUCUT trapesium abu (kerucut asli 86° off-axis); pohon berdaun lebar terbaca sebagai pohon, bukan gunung palsu
     ]; // D5b: (52,-42)->(44,-34), (60,6)->(54,6), (-50,34)->(-46,30) — ketiganya r>60 = mengapung di laut; kini semua r<58
     for (const [x, z, kind, h] of treeSpots) {
       const o = kitClone(kit, kind, h);
@@ -1277,7 +1331,7 @@ export class KrakatauWorld {
       o.position.set(x, 0, z); o.rotation.y = (x * 13 + z * 7) % 6; R.add(o);
     }
     // D5b: bushHD() + (52,34)->(46,30) — sama seperti scatter di atas.
-    for (const [x, z] of [[-20, 44], [20, 46], [-48, -6], [46, 30]] as const) {
+    for (const [x, z] of [[-20, 44], [20, 46], [-48, -6], [38, 34]] as const) { // D7a: (46,30)->(38,34) — semak lama di garis pandang trio S10a baru
       const o = bushHD(1.4);
       o.position.set(x, 0, z); R.add(o);
     }
@@ -1346,10 +1400,12 @@ export class KrakatauWorld {
     // LIGHTS/LOOK TIDAK disentuh; TONE di-set ulang tiap frame di atas, jadi
     // override ini tidak bocor ke shot lain / video lain).
     if (id === 3 && f < 542) { // S3a f498 — lereng paling gelap (lum 54,7): sisi teduh diangkat
-      TONE.uShadeCol.value.set(0.42, 0.30, 0.27); TONE.uShadeLift.value.set(0.08, 0.06, 0.045);
+      // D7a: lift +0,02 / shade +0,04 — f498 tetap tergelap setelah lens-off (lum 69,3), tekstur ada tapi kontras rendah dalam bayangan; secukupnya, jangan cuci mood golden.
+      TONE.uShadeCol.value.set(0.46, 0.33, 0.29); TONE.uShadeLift.value.set(0.10, 0.075, 0.055);
       TONE.uBounce.value.set(0.13, 0.06, 0.02); TONE.uTerm.value = 0.15; TONE.uSat.value = 1.25;
     } else if (id === 3) { // S3b f584 — kolom + kerucut
-      TONE.uShadeCol.value.set(0.40, 0.28, 0.25); TONE.uShadeLift.value.set(0.07, 0.05, 0.04);
+      // D7a: lift +0,02 / shade +0,04 (sama seperti S3a).
+      TONE.uShadeCol.value.set(0.44, 0.31, 0.27); TONE.uShadeLift.value.set(0.09, 0.065, 0.05);
       TONE.uBounce.value.set(0.12, 0.06, 0.02); TONE.uTerm.value = 0.18; TONE.uSat.value = 1.25;
     } else if (id === 7 && f < 1292) { // S7a f1238 — frame paling muram (cf 44, range 102)
       TONE.uLitCol.value.set(1.6, 1.15, 1.05); TONE.uShadeCol.value.set(0.38, 0.27, 0.24);
@@ -1393,7 +1449,7 @@ export class KrakatauWorld {
     } else {
       untone(L.fog, this.fog.color);
       this.fog.near = s.light === "day" ? 70 : 90;
-      this.fog.far = s.light === "day" ? 700 : 750;
+      this.fog.far = s.light === "day" ? 900 : 900; // D7a: far 700/750->900 (faktor fog wide 0,25->0,17) — kerucut berhenti tercuci di 230 m; near TIDAK disentuh
     }
     // D7: fog lokal per sub-shot — S7a jauhkan kabut (cincin + laut), S8a
     // matahari redup lebih hadir.
@@ -1413,7 +1469,9 @@ export class KrakatauWorld {
       (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(ashSun ? 0.8 : 1.3);
     }
     // D7: disc matahari S8a lebih besar (1.7° walau ashSun) — S8b tetap 1.1°.
-    if (showSun && id === 8 && f < 1513) this.sunDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(1.7)));
+    // D7a: 1.7->2.4° — disc merah D7 "tidak terlihat jelas" (mungkin tertutup
+    // menara / terlalu kecil); kamera S8a juga digeser 2 m (story.ts).
+    if (showSun && id === 8 && f < 1513) this.sunDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(2.4)));
     const cloudT = t * 1.5 + (id === 3 || id === 4 ? (t - 15.16) * 10 : 0);
     const ash = Math.max(ashAt(t), hookDark);
     for (let i = 0; i < this.clouds.length; i++) {
@@ -1452,7 +1510,8 @@ export class KrakatauWorld {
       plumeScale * (1 + 0.04 * Math.sin(t * 1.3 + 1)));
     // D7: kepala plume S4a (f673) terpotong tepi atas — pipihkan kolom 0.6×
     // hanya di S4a (S4b = cutaway, kolom tidak terlihat di sana).
-    if (id === 4 && f < 719) this.plume.scale.y *= 0.6;
+    // D7a: 0.6->0.5 — kepala MASIH menyentuh tepi atas di D7.
+    if (id === 4 && f < 719) this.plume.scale.y *= 0.5;
     // the island itself shrinks a touch as it collapses (shot 4): cone sinks + tilts
     const collapse = id === 4 ? smooth((t - 20.91) / 6.12) : id > 4 && id <= 6 ? 1 : 0;
     this.volcano.position.y = -7 * collapse;
@@ -1495,7 +1554,8 @@ export class KrakatauWorld {
     }
     this.veil.visible = id === 8;
     // D7: veil S8a lebih tipis (0.08) — matahari redup lebih hadir; S8b tetap 0.16.
-    (this.veil.material as THREE.MeshBasicMaterial).opacity = (id === 8 && f < 1513) ? 0.08 : 0.16;
+    // D7a: S8a 0.08->0.05 — disc merah lebih hadir.
+    (this.veil.material as THREE.MeshBasicMaterial).opacity = (id === 8 && f < 1513) ? 0.05 : 0.16;
     // ---- Anak Krakatau grows in shot 9 ----
     const ak = anakAt(t);
     this.anak.visible = ak > 0.01;
@@ -1580,6 +1640,7 @@ export class KrakatauWorld {
     if (this.fgDebris.visible) this.fgDebris.position.y = 0.1 + 0.12 * Math.sin(t * 1.1);
     this.birds.visible = id === 1 || id === 2 || id === 5 || id === 7 || id === 9 || id === 10;
     if (this.birds.visible) this.birds.position.x = 10 * Math.sin(t * 0.07);
+    for (const st of this.seaStacks) st.visible = id === 5; // D7a-bis: stack hanya latar tsunami (f857); di f1346 terbaca trapesium abu di tengah laut
     // D5a: teropong HANYA di S9a (f1626-1674) — lihat komentar di konstruktor:
     // di S9b ia 4,6 m dari kamera (NDC -0,01,-0,33, tabung blur raksasa di
     // depan Darma + kid); di S9c ia mengapung di laut. Pola yang sama dengan

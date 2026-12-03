@@ -691,6 +691,62 @@ export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.li
   g.globalCompositeOperation = "source-over";
 });
 
+/** D7a Krakatau-only cloud variant (cloudHD dipakai Bridge juga — JANGAN
+ *  diubah): lobus lebih banyak (9-13) + tekstur internal (bintik terang/gelap
+ *  alpha rendah di dalam siluet) + 3 pita strata horizontal + rim terang di
+ *  mahkota + gumpalan bawah lebih gelap. Awan D7 lens-off terbukti TAJAM
+ *  tepinya tapi tetap BLOB (tanpa detail dalam) — varian ini memberi isi,
+ *  bukan sekadar lebih banyak blob. Dipakai hanya world.ts Krakatau. */
+export const cloudKrakHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudKrakHD_${pal.lit}_${seed}`, 1024, 512, (g) => {
+  const r = rng(seed * 7919 + 17);
+  const W = 1024, H = 512, base = 400;
+  const n = 9 + Math.floor(r() * 5), lobes: { x: number; y: number; r: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n, rad = (55 + 105 * Math.sin(Math.PI * t) ** 0.8) * U(r, 0.75, 1.15);
+    lobes.push({ x: 150 + t * 724 + U(r, -30, 30), y: base - rad * U(r, 0.35, 0.65), r: rad });
+  }
+  for (let i = 0; i < Math.floor(n / 2); i++) {
+    const t = U(r, 0.25, 0.75), rad = U(r, 55, 105);
+    lobes.push({ x: 150 + t * 724, y: base - 150 - rad * U(r, 0.3, 0.7), r: rad });
+  }
+  const layer = (dx: number, dy: number, k: number, col: string, blur: number) => {
+    g.save(); g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath();
+    for (const l of lobes) { const x = l.x + dx * l.r, y = l.y + dy * l.r; g.moveTo(x + l.r * k, y); g.arc(x, y, l.r * k, 0, TAU); }
+    g.fill(); g.restore();
+  };
+  layer(0, 0, 1.0, pal.shade, 6);
+  layer(-0.04, -0.12, 0.9, pal.mid, 8);
+  layer(-0.1, -0.26, 0.72, pal.lit, 10);
+  // D7a: tekstur internal — bintik terang di mahkota + bintik teduh di perut,
+  // digambar SEBELUM mask bawah supaya ikut terpotong rata di dasar.
+  for (let i = 0; i < 46; i++) {
+    const l = lobes[Math.floor(r() * lobes.length)];
+    const a = r() * TAU, d = Math.sqrt(r()) * l.r * 0.8;
+    const x = l.x + Math.cos(a) * d, y = l.y - l.r * 0.25 + Math.sin(a) * d * 0.6;
+    const rad = 8 + r() * 26;
+    g.save(); g.filter = `blur(${2 + r() * 4}px)`;
+    g.fillStyle = r() < 0.55 ? `rgba(${hx(pal.lit)},${0.10 + r() * 0.10})` : `rgba(${hx(pal.shade)},${0.08 + r() * 0.08})`;
+    g.beginPath(); g.ellipse(x, y, rad * 1.6, rad * 0.7, 0, 0, TAU); g.fill(); g.restore();
+  }
+  // D7a: 3 pita strata horizontal (lapis awan) di 2/3 bawah — bayangan lembut.
+  for (let i = 0; i < 3; i++) {
+    const y = base - 150 + i * 62;
+    g.save(); g.filter = "blur(10px)"; g.fillStyle = `rgba(${hx(pal.shade)},0.10)`;
+    g.fillRect(120, y, 784, 26); g.restore();
+  }
+  // D7a: rim terang di mahkota 3 lobus terbesar — tepi atas berkilau.
+  const top3 = [...lobes].sort((a, b) => b.r - a.r).slice(0, 3);
+  for (const l of top3) {
+    g.save(); g.filter = "blur(4px)"; g.strokeStyle = `rgba(${hx(pal.lit)},0.55)`; g.lineWidth = 7;
+    g.beginPath(); g.arc(l.x, l.y - l.r * 0.12, l.r * 0.72, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.restore();
+  }
+  g.globalCompositeOperation = "destination-in";
+  const m = g.createLinearGradient(0, base - 18, 0, base + 6);
+  m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = m; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = "source-over";
+});
+
 /** Chain strand: 4 faces side by side (Strand uv: u = k / 4 around the tube), 1024 px = 2 m along (512 texels/m).
  *  Ref iron: blue-grey with a painted matcap-like bright band (#e3d5c6-#e8e7df, ~25-30 % of the area), mids
  *  #586076 / #8790a6, darks #282f41 (L* 19). Ours renders #040d16 / #050b1b (L* 3-5). */

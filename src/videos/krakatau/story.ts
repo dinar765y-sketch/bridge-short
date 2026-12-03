@@ -224,7 +224,7 @@ const S7b = (f: number) => dolly([50, 3, 19], [45, 2, 30], pushK(f, 1292, 0.002)
 // MENUNJUK langit merah (lengan terangkat ke matahari — "menatap pasif"
 // bukan aksi menurut R3, jadi kata kerjanya MENUNJUK), abu jatuh terlihat;
 // rumah desa di latar. Darma ~27% (kamera (38.5,3,23)).
-const S8a = (f: number) => dolly([50, 3, 62], [60, 6, 48], pushK(f, 1400, 0.0015), { fov: 50 });
+const S8a = (f: number) => dolly([50, 3, 62], [60, 6, 48], pushK(f, 1400, 0.0015), { fov: 50 }); // D7a-bis: kamera D7a (52,59) DI-REVERT — pinhole: Darma kaki y -1,19 (terpotong bawah) + FOLK[1] x +1,01 (keluar frame); Darma tetap ~12%, disc 2,4° + veil 0,05 yang memperbaiki matahari
 const S8b = (f: number) => dolly([38.5, 3, 23], [46, 1.5, 16], pushK(f, 1513, 0.002), { fov: 52 });
 // shot 9: 1927 callback — GANTI TOTAL per rulebook §4.1, DARI ATAS TANJUNG
 // (never the shot-1 cameras): low-angle Darma MENUNJUK kerucut Anak yang
@@ -296,7 +296,7 @@ const S9c = (f: number) => dolly([130, 9, 112], [0, 12, 20], pushK(f, 1725, 0.00
 // shot 10: golden close, fishermen + waving kid + keeper -> gentle crane up to the whole island
 // S10a TIGHTENED (rulebook §4.1: figurans >=10%): camera (35.6,4.1,35.4)
 // puts Darma at ~11,5% and the fisherman at ~12,5% (kid 7% — he is a child).
-const S10a = (f: number) => dolly([48, 4, 44], [52, 2, 22], pushK(f, 1867, 0.002), { fov: 46 }); // D7: re-stage total — kamera turun ke pantai (dulu (35.6,4.1,35.4)->(42,3,16): Anak+nelayan terkubur lereng)
+const S10a = (f: number) => dolly([48, 4, 44], [52, 2, 22], pushK(f, 1867, 0.002), { fov: 46 }); // D7: re-stage total — kamera turun ke pantai (dulu (35.6,4.1,35.4)->(42,3,16): Anak+nelayan terkubur lereng); D7a-bis: look D7a (49,22) DI-REVERT — trio D7a keluar frame kiri (Darma x -1,17); yang digeser = GEROBAK-nya (world.ts), bukan trio
 const S10b = (f: number) => dolly([120, 45, 190], [-8, 18, 5], pushK(f, 1946, 0.0015), { fov: 48 }); // D7: crane naik+mundur (dulu (95,30,150)) — kerucut + pantai + figur depan masuk frame
 
 const CAMS: Record<number, Key[]> = {
@@ -346,30 +346,34 @@ const CAMS: Record<number, Key[]> = {
 export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
 
 // ---------------- lens: depth of field ----------------
+// D7a (3 Des, perintah L 18:27 MENGIKAT): blur DIMATIKAN TOTAL — semua cInf 0
+// (passthrough shader lensblur.ts: cInf < 0.25 kembalikan input utuh, kedua
+// pass). Usulan cInf D2 (3-6 per shot) MOOT. Verifikasi vs baseline lens-off
+// Worker 1 di work/krakatau-rework/dof-test-report.md.
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
   { f: 0, cInf: 0, focus: () => [63, 2.6, 48] }, // Darma close-up, sharp
-  { f: 69, cInf: 8, focus: () => [65, 15.8, 46] }, // Darma on the lamp gallery (S1b)
+  { f: 69, cInf: 0, focus: () => [65, 15.8, 46] }, // Darma on the lamp gallery (S1b)
   { f: 138, cInf: 0, focus: () => [30, 14, 30] }, // hook wide
-  { f: 206, cInf: 8, focus: () => [65, 15.5, 46.5] }, // keeper on the gallery (S2a)
+  { f: 206, cInf: 0, focus: () => [65, 15.5, 46.5] }, // keeper on the gallery (S2a)
   { f: 331, cInf: 0, focus: () => [0, 35, 0] }, // smoking volcano medium-wide
-  { f: 455, cInf: 6, focus: () => [63, 2.6, 48] }, // Darma shielding his face
+  { f: 455, cInf: 0, focus: () => [63, 2.6, 48] }, // Darma shielding his face
   { f: 542, cInf: 0 },
   { f: 627, cInf: 0, focus: () => [0, 28, 0] }, // collapsing island aerial
   { f: 719, cInf: 0, focus: () => [0, 10, 0] }, // magma cutaway (kept, ~171 m — no Darma)
   { f: 811, cInf: 0 }, // wave wide
-  { f: 904, cInf: 6, focus: () => [59, 2, 46.5] }, // Darma ringing the bell (D3b r2: kamera utara, Darma di barat lonceng; koordinator: cInf 10->6 per audit D2)
-  { f: 997, cInf: 10, focus: () => [40, 1.5, 21] }, // Darma helping the survivor
-  { f: 1090, cInf: 8, focus: () => [39.5, 1.5, 20.5] }, // S6b close-up: Darma + survivor helped up
+  { f: 904, cInf: 0, focus: () => [59, 2, 46.5] }, // Darma ringing the bell (D3b r2: kamera utara, Darma di barat lonceng; koordinator: cInf 10->6 per audit D2)
+  { f: 997, cInf: 0, focus: () => [40, 1.5, 21] }, // Darma helping the survivor
+  { f: 1090, cInf: 0, focus: () => [39.5, 1.5, 20.5] }, // S6b close-up: Darma + survivor helped up
   { f: 1184, cInf: 0 }, // rings wide
-  { f: 1292, cInf: 8, focus: () => [45, 2, 30] }, // listeners on the shore (S7b)
+  { f: 1292, cInf: 0, focus: () => [45, 2, 30] }, // listeners on the shore (S7b)
   { f: 1400, cInf: 0 }, // darkened world
-  { f: 1513, cInf: 6, focus: () => [44, 2, 18] }, // Darma close-up in the ash (S8b)
-  { f: 1626, cInf: 5, focus: () => [58.5, 2, 51.5] }, // Darma pointing at Anak (S9a, D5a: REVERT v1/r2 — fokus kembali ke Darma lama; cInf 5 DIPERTAHANKAN dari dd81d63, bukan 8 v1, per audit D2)
-  { f: 1675, cInf: 5, focus: () => [59.5, 2, 47.5] }, // Darma + kid looking up (S9b; koordinator: cInf 8->5 per audit D2; D4: fokus ikut Darma baru (60,0.4,48) + kid (59,0,47))
-  { f: 1725, cInf: 3, focus: () => [-38, 4, 32] }, // Anak cone at keyframe height (S9c wide; koordinator: cInf 4->3 per audit D2; fokus TETAP Anak, bukan look point — Anak subjek shot ini)
-  { f: 1867, cInf: 6, focus: () => [44, 2, 16] }, // golden close (koordinator: cInf 10->6 per audit D2)
-  { f: 1946, dur: 40, cInf: 5, focus: () => [-8, 18, 5] },
+  { f: 1513, cInf: 0, focus: () => [44, 2, 18] }, // Darma close-up in the ash (S8b)
+  { f: 1626, cInf: 0, focus: () => [58.5, 2, 51.5] }, // Darma pointing at Anak (S9a, D5a: REVERT v1/r2 — fokus kembali ke Darma lama; cInf 5 DIPERTAHANKAN dari dd81d63, bukan 8 v1, per audit D2)
+  { f: 1675, cInf: 0, focus: () => [59.5, 2, 47.5] }, // Darma + kid looking up (S9b; koordinator: cInf 8->5 per audit D2; D4: fokus ikut Darma baru (60,0.4,48) + kid (59,0,47))
+  { f: 1725, cInf: 0, focus: () => [-38, 4, 32] }, // Anak cone at keyframe height (S9c wide; koordinator: cInf 4->3 per audit D2; fokus TETAP Anak, bukan look point — Anak subjek shot ini)
+  { f: 1867, cInf: 0, focus: () => [44, 2, 16] }, // golden close (koordinator: cInf 10->6 per audit D2)
+  { f: 1946, dur: 40, cInf: 0, focus: () => [-8, 18, 5] },
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

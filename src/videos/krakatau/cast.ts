@@ -211,9 +211,16 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // the injured up), the rulebook's first S6b alternative.
         // D7 A2: penyintas BERDIRI di posisi SAMA (kontinuitas), helper
         // FOLK[4] merapat ((41,22)->(40.6,21.8)), Darma condong (tilt +0.21).
-        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6, tilt: 0.21 }, 1.2);
-        put({ i: 62, o: FOLK[2], okey: "f2" }, 38.9, 0, 20.6, { mode: "stand", expr: "pained", headTilt: -0.15 });
-        put({ i: 63, o: FOLK[4], okey: "f4" }, 40.6, 0, 21.8, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.5 });
+        // D7a: KONTAK MENOLONG (vonis D7: helper MEMISAHKAN Darma-penyintas —
+        // pinhole: helper x -0,03 di antara Darma -0,42 dan penyintas +0,54).
+        // Penyintas RAPAT ke Darma ((38.9,20.6)->(39.4,20.2), jarak 1,2->0,7 m,
+        // NDC x -0,02: kartu bersentuhan tepi, lengan `wave` Darma menjangkau
+        // bahunya); helper ke BELAKANG-KANAN ((40.6,21.8)->(40,24), NDC +0,82,
+        // dist 9,4 m — di belakang bahu penyintas, bukan di antara mereka);
+        // Darma condong lebih (tilt 0.21->0.30) ke arah penyintas.
+        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6, tilt: 0.30 }, 1.2);
+        put({ i: 62, o: FOLK[2], okey: "f2" }, 39.4, 0, 20.2, { mode: "stand", expr: "pained", headTilt: -0.15 });
+        put({ i: 63, o: FOLK[4], okey: "f4" }, 40, 0, 24, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.5 });
         put({ i: 64, o: KID, okey: "kid" }, 41, 0, 26, { mode: "stand", expr: "nervous" }, 0.72);
       }
       break;
@@ -317,6 +324,12 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       // D7 re-stage: kamera turun ke pantai (story.ts) — trio ke tepi pasir
       // yang menghadap kamera (dulu (43,15)/(38,18)/(46,16.5): Anak+nelayan
       // terkubur lereng scree, hanya Darma ~7% terbaca).
+      // D7a-bis: trio D7a DI-REVERT ke D7 ((45,26)/(48,19)/(44,25) -> trio
+      // KELUAR frame kiri, Darma NDC x -1,17 — geser barat + look (49,22)
+      // salah arah). Yang menutupi kid di D7 ternyata GEROBAK (50,30), bukan
+      // kano/semak: pinhole gerobak x -0,18 y -0,50..-0,17 = TEPAT di atas kid
+      // (x -0,02) — gerobak dipindah ke (56,32) di world.ts (keluar frame
+      // S10a, tetap di luar frame S8a), trio kembali ke posisi D7 yang terbaca.
       put({ i: 101, o: KID, okey: "kid" }, 51, 0, 27, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
       put({ i: 102, o: FISHER[2], okey: "f2" }, 54, 0, 20, { mode: "stand", expr: "smile" });
       put({ i: 103, o: DARMA, okey: "darma" }, 50, 0, 26, { mode: "stand", expr: "relief", wave: 0.6 + 0.4 * Math.sin(t * 8) }, 1.2);
