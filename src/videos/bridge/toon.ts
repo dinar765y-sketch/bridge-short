@@ -429,7 +429,12 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
 export type Arms = [P2[], P2[]];
 /** held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck) */
 /** "letter": a folded parchment letter / lontar leaf, held out in the right hand (Majapahit v2: the raja's letter) */
-export type Prop = null | "icecream" | "shako" | "letter" | ["hammer", number];
+/** D8: "jug" = clay water jug offered forward; "palm" = open palm catching ash;
+ *  array props share the hammer's up-down arm path, k = 0 (raised) .. 1 (pulled down):
+ *  "rope" = the warning-bell rope (hand stays near the body's midline so it tracks the
+ *  vertical rope; the left hand joins it for a two-handed pull),
+ *  "lever" = the lamp-room lever (a short handle + pivot, pulled down to light the lamp). */
+export type Prop = null | "icecream" | "shako" | "letter" | "jug" | "palm" | ["hammer" | "rope" | "lever", number];
 
 const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number }> = {
   adult: { a: 118, torso: 1.1, legs: 1.4, tw: 0.8 },
@@ -440,6 +445,13 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
 export type FrontOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
+  /** D8: reach = both arms forward-down (bend over a survivor / push a boat / touch new ground) */
+  reach?: boolean;
+  /** D8: cup = right hand cupped at the ear (listening); left arm hangs */
+  cup?: boolean;
+  /** D8: point = the raised arm fully extended and straighter than `wave`, with a pointing
+   *  finger drawn at the hand — a point at the red sun, not a wave goodbye */
+  point?: boolean;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
 };
@@ -451,6 +463,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
+    reach = false, cup = false, point = false,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -515,24 +528,69 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const rifle = !!o.rifle && (mode === "march" || mode === "stand" || mode === "stroll");
   type Arm = { pts: [P2, P2, P2]; front: boolean };
   const arms: Arm[] = [];
+  /** D8: the pointing hand, captured here so a finger can be drawn at it after the torso */
+  let pointHand: P2 | null = null;
+  /** D8b: the cupped hand at the ear, captured so a skin disc can be drawn at it after
+   *  the torso (D8's thin dark arm + 5.5u dot vanished against the cap/hair). */
+  let cupHand: P2 | null = null;
   if (mode === "sit") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.1 * T.a + 6 * u), sh(side)[1] + 0.4 * HH], [tcx + side * (1.2 * T.a + 10 * u), torsoBot + 0.04 * HH]], front: false });
   else if (mode === "fall") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.15 * T.a + 12 * u), sh(side)[1] - 0.25 * HH], [tcx + side * (1.3 * T.a + 24 * u), sh(side)[1] - 0.68 * HH]], front: false });
-  else {
+  else if (reach) {
+    // D8b: both arms forward-down — bend over a fallen survivor, touch new ground.
+    // D8's hands ended INSIDE the torso silhouette (±0.55*T.a, same dark blue as the
+    // jacket) so the gesture was invisible in every still (S4a/S6a/S9b). Hands now
+    // OUTSIDE the torso (±1.3*T.a) so the reach reads against the background.
+    for (const side of [-1, 1]) {
+      const S = sh(side);
+      arms.push({ pts: [S, [tcx + side * 1.12 * T.a, S[1] + 0.3 * HH], [tcx + side * 1.3 * T.a, S[1] + 0.62 * HH]], front: true });
+    }
+  } else if (cup) {
+    // D8: right hand cupped at the ear (listening for the sound rings); left arm hangs.
+    arms.push({ pts: hang(-1, -sw), front: false });
+    const S = sh(1);
+    cupHand = [tcx + 1.12 * H.a, hc + 0.18 * HH];
+    arms.push({ pts: [S, [tcx + 1.05 * T.a + 6 * u, S[1] - 0.42 * HH], cupHand], front: true });
+  } else {
     arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (rifle) {
       const G = lerp2(R0, R1, 0.1);
       arms.push({ pts: [sh(1), [tcx + 1.12 * T.a + 5 * u, sh(1)[1] + 0.45 * HH], G], front: false });
-    } else if (wave !== undefined) {
+    } else if (wave !== undefined || point) {
       const S = sh(1);
-      arms.push({ pts: [S, [tcx + 1.1 * T.a + 10 * u + 3 * u * wave, S[1] - 0.22 * HH], [tcx + 1.18 * T.a + 16 * u + 12 * u * wave, S[1] - 0.6 * HH]], front: false });
+      // D8: point = the same raised arm, fully extended (wv 1) and straighter (0.78 vs 0.6) —
+      // a finger is drawn at the hand after the torso, so it reads as pointing, not waving.
+      const wv = point ? 1 : wave!;
+      const Hd: P2 = [tcx + 1.18 * T.a + 16 * u + 12 * u * wv, S[1] - (point ? 0.78 : 0.6) * HH];
+      arms.push({ pts: [S, [tcx + 1.1 * T.a + 10 * u + 3 * u * wv, S[1] - 0.22 * HH], Hd], front: false });
+      if (point) pointHand = Hd;
+    } else if (prop === "palm") {
+      // D8b: catching ash needs the hand UP (palm up, under the falling ash), not at
+      // the waist — D8's waist palm + 2u ash dots were invisible. Raised arm (wave
+      // geometry) so the open palm + ash read against the sky.
+      const S = sh(1);
+      const Hd: P2 = [tcx + 1.18 * T.a + 16 * u + 12 * u, S[1] - 0.6 * HH];
+      arms.push({ pts: [S, [tcx + 1.1 * T.a + 10 * u + 3 * u, S[1] - 0.22 * HH], Hd], front: true });
+    } else if (prop === "jug") {
+      // D8b: offering water needs the jug HELD OUT, not at the hip — D8's 11u jug at
+      // the waist read as a pot on his belt. Arm extended to the side at chest height.
+      const S = sh(1);
+      arms.push({ pts: [S, [tcx + 1.12 * T.a + 4 * u, S[1] + 0.2 * HH], [tcx + 1.28 * T.a, S[1] + 0.45 * HH]], front: true });
     } else if (prop === "icecream" || prop === "letter") {
       const S = sh(1);
       arms.push({ pts: [S, [tcx + 1.05 * T.a + 4 * u, S[1] + 0.45 * HH], [tcx + 0.5 * T.a, S[1] + 0.4 * HH]], front: true });
     } else if (Array.isArray(prop)) {
       const S = sh(1), k = clamp(prop[1], 0, 1);
-      const E = lerp2([tcx + 1.1 * T.a + 10 * u, S[1] - 0.15 * HH], [tcx + 1.2 * T.a + 10 * u, S[1] + 0.3 * HH], k);
-      const Hd = lerp2([tcx + 1.15 * T.a + 14 * u, S[1] - 0.55 * HH], [tcx + 1.45 * T.a + 22 * u, S[1] + 0.35 * HH], k);
+      // D8: the rope hangs vertical — the pulling hand must stay near the body's midline
+      // so it tracks the rope (rx < 1), unlike the hammer's wide swing.
+      const rx = prop[0] === "rope" ? 0.85 : 1;
+      const E = lerp2([tcx + 1.1 * T.a * rx + 10 * u, S[1] - 0.15 * HH], [tcx + 1.2 * T.a * rx + 10 * u, S[1] + 0.3 * HH], k);
+      const Hd = lerp2([tcx + 1.15 * T.a * rx + 14 * u, S[1] - 0.55 * HH], [tcx + 1.45 * T.a * rx + 22 * u, S[1] + 0.35 * HH], k);
       arms.push({ pts: [S, E, Hd], front: true });
+      if (prop[0] === "rope") {
+        // D8: two-handed pull — the left hand crosses to the rope, lower than the right.
+        const SL = sh(-1);
+        arms.push({ pts: [SL, [tcx + 0.7 * T.a, S[1] - 0.2 * HH], [tcx + 0.95 * T.a, S[1] - 0.38 * HH]], front: true });
+      }
     } else arms.push({ pts: hang(1, sw), front: false });
   }
   const drawArm = (a: Arm) => { p.stroke(curve(a.pts[0], a.pts[1], a.pts[2]), 5.2 * u, armCol); p.dot(a.pts[2][0], a.pts[2][1], 5.5 * u); };
@@ -612,13 +670,51 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.band([[hx - 8 * u, hy - 2 * u], [hx + 4 * u, hy - 2 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
       p.ell(hx + 6 * u, hy + 8 * u, 4.5 * u, 4.5 * u, "#a02828", 1.5 * u);
       p.dot(hx, hy, 5.5 * u);
-    } else if (Array.isArray(prop)) {
-      const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
-      const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
-      p.band(Rh([[hx, hy + 12 * u], [hx, hy - 44 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
-      p.poly(Rh([[hx - 12 * u, hy - 58 * u], [hx + 20 * u, hy - 58 * u], [hx + 20 * u, hy - 42 * u], [hx - 12 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
+    } else if (prop === "jug") {
+      // D8: clay water jug offered forward — rounded body, neck, handle.
+      // D8b: enlarged 11u->14u (D8's jug was a ~10px pot at the waist).
+      p.ell(hx, hy - 2 * u, 14 * u, 16 * u, "#a8643c", 2 * u);
+      p.poly([[hx - 6 * u, hy - 18 * u], [hx + 6 * u, hy - 18 * u], [hx + 4 * u, hy - 10 * u], [hx - 4 * u, hy - 10 * u]], "#a8643c", 1.8 * u);
+      p.band([[hx + 13 * u, hy - 14 * u], [hx + 17 * u, hy + 2 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
       p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "palm") {
+      // D8: open palm held out to catch falling ash — flat hand + two ash flakes above it.
+      // D8b: enlarged (12u->16u, ash dots 2.2u->3.5u) + the hand is now RAISED (palm arm).
+      p.ell(hx, hy, 16 * u, 6 * u, skin, 2 * u);
+      p.dot(hx - 5 * u, hy - 20 * u, 3.5 * u, "#f5f0e6");
+      p.dot(hx + 6 * u, hy - 30 * u, 3 * u, "#f5f0e6");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (Array.isArray(prop)) {
+      if (prop[0] === "rope") {
+        // D8: the bell rope — a short segment from the gripping hand up toward the bell
+        // (the 3D rope in world.ts carries the rest of the line); knot at the hand.
+        p.band([[hx, hy + 8 * u], [hx + 7 * u, hy - 55 * u]], "#a08055", 3.5 * u, 1.2 * u, "round");
+        p.dot(hx + 2 * u, hy - 4 * u, 4 * u, "#8a6a45");
+        p.dot(hx, hy, 5.5 * u);
+      } else if (prop[0] === "lever") {
+        // D8: lamp-room lever — short handle + pivot the hand pulls down.
+        p.band([[hx, hy], [hx + 14 * u, hy + 30 * u]], "#5a4632", 4.5 * u, 1.5 * u, "round");
+        p.dot(hx + 14 * u, hy + 30 * u, 5 * u, "#3a2f24");
+        p.dot(hx, hy, 5.5 * u);
+      } else {
+        const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
+        const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
+        p.band(Rh([[hx, hy + 12 * u], [hx, hy - 44 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
+        p.poly(Rh([[hx - 12 * u, hy - 58 * u], [hx + 20 * u, hy - 58 * u], [hx + 20 * u, hy - 42 * u], [hx - 12 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
+        p.dot(hx, hy, 5.5 * u);
+      }
     }
+  }
+  if (pointHand) {
+    // D8: pointing finger — a short line up-right from the hand, so the point reads
+    // as pointing (at the red sun), not waving.
+    p.band([pointHand, [pointHand[0] + 11 * u, pointHand[1] - 15 * u]], skin, 3 * u, 1.2 * u, "round");
+  }
+  if (cupHand) {
+    // D8b: the cupped hand itself — a skin disc at the ear, so the listening gesture
+    // reads (D8's thin dark arm + 5.5u dot vanished against the cap/hair).
+    p.ell(cupHand[0], cupHand[1], 8 * u, 10 * u, skin, 2 * u);
+    p.band([[cupHand[0] - 6 * u, cupHand[1] + 2 * u], [cupHand[0] + 6 * u, cupHand[1] - 4 * u]], skin, 2.5 * u, 1 * u, "round");
   }
   if (prop === "shako") { // carried by the left hand
     const [hx, hy] = arms[0].pts[2];
@@ -640,7 +736,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
 };
 
 export type SideOpts = {
-  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push"; blink?: boolean | number; stomp?: number; pose?: number;
+  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row"; blink?: boolean | number; stomp?: number; pose?: number;
   /** step length as a multiple of 0.8 m (370 units): matches 1.6 m/s at 2 steps/s; scale by the view's foreshortening */
   stride?: number; light?: number; seed?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
@@ -696,6 +792,15 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
       const knee: P2 = [300 + l1 * 0.98 + dx * u, hipY + 6 * u];
       legs.push({ ank: [knee[0] + l2 * Math.sin(a), knee[1] + l2 * Math.cos(a)], pitch: -a * 0.5, near });
     }
+  } else if (mode === "row") {
+    // D8: seated in a boat, knees bent forward, rocking with the stroke (pose 0..1).
+    hipY = SWING_HIP;
+    const a = rad(45 + 25 * pose);
+    for (const [dx, near] of [[-6, false], [0, true]] as const) {
+      const knee: P2 = [300 + l1 * 0.98 + dx * u, hipY + 6 * u];
+      legs.push({ ank: [knee[0] + l2 * Math.sin(a), knee[1] + l2 * Math.cos(a)], pitch: -a * 0.5, near });
+    }
+    lean = 4 + 12 * pose; // torso rocks forward with each pull
   } else {
     legs.push({ ank: [300 - 4 * u, ankY], pitch: 0, near: false }, { ank: [300 + 4 * u, ankY], pitch: 0, near: true });
   }
@@ -735,6 +840,11 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     }
     near = [S, [(S[0] + hN[0]) / 2, (S[1] + hN[1]) / 2 + 0.06 * HH], hN];
     far = [S, [(S[0] + hN[0]) / 2 - 4 * u, (S[1] + hN[1]) / 2 - 0.02 * HH], [hN[0] - 6 * u, hN[1] - 0.08 * HH]];
+  } else if (mode === "row") {
+    // D8: both hands on the paddle shaft, forward-down; the paddle itself is drawn after the torso.
+    const g: P2 = [S[0] + 0.55 * aLen, S[1] + 0.42 * HH];
+    near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
+    far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
   } else if (rifle) { near = [S, [S[0] - 4 * u, S[1] + 0.42 * HH], B0]; far = mode === "march" ? swingArm(rad(30) * nearFwd) : swingArm(0); }
   else { near = swingArm(rad(-30) * nearFwd); far = mode === "march" ? swingArm(rad(30) * nearFwd) : null; }
   if (far) { p.stroke(curve(far[0], far[1], far[2]), 5.2 * u, farArm); p.dot(far[2][0], far[2][1], 5.5 * u); }
@@ -748,6 +858,17 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   if (rifle) {
     p.band([B0, B1], "#7a4b2a", 5 * u, 1.5 * u, "round");
     p.band([lerp2(B0, B1, 0.6), B1], "#8d949c", 2.4 * u, 1.2 * u, "round");
+  }
+  if (mode === "row") {
+    // D8: the paddle — shaft through the grip, blade in the water ahead; the angle rocks
+    // with the stroke (pose 0 = catch, blade forward-down; pose 1 = finish, blade down-back).
+    const g: P2 = [S[0] + 0.55 * aLen, S[1] + 0.42 * HH];
+    const a = rad(20 + 80 * pose);
+    const L = 1.35 * aLen, d: P2 = [Math.cos(a), Math.sin(a)];
+    const tip: P2 = [g[0] + d[0] * L * 0.7, g[1] + d[1] * L * 0.7];
+    const tail: P2 = [g[0] - d[0] * L * 0.3, g[1] - d[1] * L * 0.3];
+    p.band([tail, tip], "#8a5a34", 4.5 * u, 1.5 * u, "round");
+    p.ell(tip[0], tip[1], 7 * u, 12 * u, "#7d848c", 2 * u);
   }
   p.stroke(curve(near[0], near[1], near[2]), 5.2 * u, armCol); p.dot(near[2][0], near[2][1], 5.5 * u);
   // ---- head ----

@@ -15,7 +15,7 @@ import { LIGHTS, LOOK, LightPreset } from "../bridge/lights";
 import { TONE, CHAR, untone } from "../bridge/shade";
 import { NOINK, noInkFallback } from "../bridge/ink";
 import { Pool, Actor, Fx, krakatauStage } from "./cast";
-import { FPS, SHOTS, camAt, eruptionAt, blastAt, tsunamiAt, ashAt, anakAt, smooth, V3, ShotDef } from "./story";
+import { FPS, SHOTS, camAt, eruptionAt, blastAt, tsunamiAt, ashAt, anakAt, smooth, bellPullAt, pushBoatZ, rowBoatX, V3, ShotDef } from "./story";
 
 const KENNEY = ["canoe", "cart", "tree_oak", "tree_default", "tree_cone", "plant_bushDetailed", "plant_bush", "lantern", "stall-green"];
 let kitP: Promise<Kit> | null = null;
@@ -403,6 +403,7 @@ export class KrakatauWorld {
   private lighthouse = new THREE.Group();
   private beamPivot = new THREE.Group();
   private scope: THREE.Group; // telescope tripod — D5a: member (bukan const lokal) supaya update() bisa menyembunyikannya di luar S9a
+  private bellSwing: THREE.Group; // D8: bell + rim + rope pivot at the beam (y=3.1) — swings in phase with Darma's pull
   private lampHalo: THREE.Sprite;
   private cutaway = new THREE.Group();
   private rings: THREE.Mesh[] = [];
@@ -422,6 +423,7 @@ export class KrakatauWorld {
   private seaStacks: THREE.Mesh[] = []; // D7a-bis: tebing latar tsunami — hanya shot 5
   private waveSprayBase: number[] = [];
   private seaBoats: THREE.Object3D[] = [];
+  private pushBoat: THREE.Object3D | null = null; // D8: the canoe Darma pushes into the sea (S4a only)
   private seaBoatShadows: THREE.Object3D[] = [];
   private boatFoam: THREE.Object3D[] = []; // D5b: cincin busa perahu (ikut bobbing + visibilitas perahu)
   private birds = new THREE.Group();
@@ -1039,12 +1041,16 @@ export class KrakatauWorld {
       // Phong M.brass (shininess 120) yang asli.
       const bellPts = [[0.02, 0.45], [0.07, 0.44], [0.12, 0.40], [0.16, 0.32], [0.15, 0.22], [0.12, 0.12], [0.14, 0.0], [0.20, -0.12], [0.30, -0.24], [0.42, -0.34], [0.49, -0.41], [0.49, -0.45]]
         .map(([a, b]) => new THREE.Vector2(a, b));
+      // D8: the bell + rim + rope hang from a swing group pivoting at the beam (y=3.1),
+      // so update() can swing them in phase with Darma's pull (bellPullAt).
+      const bellSwing = new THREE.Group();
+      bellSwing.position.y = 3.1; bell.add(bellSwing); this.bellSwing = bellSwing;
       const bellMesh = new THREE.Mesh(new THREE.LatheGeometry(bellPts, 16), M.brass);
-      bellMesh.position.y = 2.6; bellMesh.castShadow = true; bell.add(bellMesh);
+      bellMesh.position.y = 2.6 - 3.1; bellMesh.castShadow = true; bellSwing.add(bellMesh);
       const rim2 = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.035, 8, 16), M.brass);
-      rim2.rotation.x = Math.PI / 2; rim2.position.y = 2.2; bell.add(rim2);
+      rim2.rotation.x = Math.PI / 2; rim2.position.y = 2.2 - 3.1; bellSwing.add(rim2);
       const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), lam("ropeKrak", () => ({ color: "#a08055" }))); // D7: tali 0.03->0.05 + cokelat terang (dulu M.rockDark tipis, tak terbaca di f950)
-      rope.position.set(-0.3, 1.5, 0); bell.add(rope); // D5b: tali geser x 0 -> -0,3 (ke arah Darma)
+      rope.position.set(-0.3, 1.5 - 3.1, 0); bellSwing.add(rope); // D5b: tali geser x 0 -> -0,3 (ke arah Darma); D8: Darma pindah ke (60.0,46.5) — tangannya mendarat TEPAT di tali ini (x=60.2)
       // D5b: lentera gantung di balok lonceng (aksen hangat f498).
       const bellLantern = kitClone(kit, "lantern", 0.7);
       if (bellLantern) { bellLantern.position.set(0.75, 2.85, 0); bell.add(bellLantern); }
@@ -1135,6 +1141,11 @@ export class KrakatauWorld {
       foam.rotation.x = -Math.PI / 2; foam.scale.set(1.5 * sc, 4.2 * sc, 1); foamG.add(foam);
       foamG.position.set(x, -0.15, z); foamG.rotation.y = ry; R.add(foamG); this.boatFoam.push(foamG);
     }
+
+    // D8: the push-boat (S4a) — a fourth canoe on the south beach, posed by update()
+    // (z follows pushBoatZ, bow south into the water). Hidden in every other shot.
+    const pb = kitClone(kit, "canoe", 1.0);
+    if (pb) { pb.position.set(10, 0, 50); pb.rotation.y = 0.15; R.add(pb); this.pushBoat = pb; }
 
     // ---- distant ships on the horizon + far islets (depth layers for the wides) ----
     for (const [x, z, s, ry] of [[-190, 250, 1.6, 0.6], [230, -120, 1.4, -2.2]] as const) {
@@ -1533,6 +1544,12 @@ export class KrakatauWorld {
       && cam.position.distanceTo(this.v.set(66, 16, 44)) < 100;
     this.beamPivot.visible = lampOn;
     if (lampOn) this.beamPivot.rotation.y = t * 0.55;
+    // D8: the lamp IGNITES during S1b — the halo swells as Darma works the lever
+    // (t 2.3-4.6), then stays lit. Base scale 14 (constructor).
+    if (id === 1 && f >= 69) this.lampHalo.scale.setScalar(14 * (1 + 0.5 * smooth((t - 2.3) / 2.3)));
+    else this.lampHalo.scale.setScalar(14);
+    // D8: the bell swings in phase with Darma's pull (S5b only; k=1 = hand down = +0.12).
+    this.bellSwing.rotation.z = (id === 5 && f >= 904) ? 0.12 * (2 * bellPullAt(t) - 1) : 0;
     // sound rings (shot 7): four glowing rings racing outward across the sea
     for (let n = 0; n < this.rings.length; n++) {
       const ring = this.rings[n];
@@ -1621,6 +1638,11 @@ export class KrakatauWorld {
     for (let i = 0; i < this.seaBoats.length; i++) {
       const b = this.seaBoats[i];
       b.visible = id === 1 || id === 2 || id === 5 || id === 7 || id === 9 || id === 10;
+      // D8: boat 0 rows west during S5a (rowBoatX, shared with cast.ts — Darma sits in it).
+      if (id === 5 && i === 0) b.position.x = rowBoatX(t);
+      // D8: shadow follows the boat's x/z now (it only followed y before — a moving
+      // boat would leave its shadow behind).
+      this.seaBoatShadows[i].position.x = b.position.x; this.seaBoatShadows[i].position.z = b.position.z;
       // D6: bayangan perahu HANYA bila perahunya di frame — bayangan oval
       // gelap tanpa perahu di f1700/f393 adalah patch gelap seaHD D5a
       // (diperbaiki di paint.ts) + bayangan yang tak digerakkan ini.
@@ -1635,6 +1657,7 @@ export class KrakatauWorld {
       const fg = this.boatFoam[i];
       fg.visible = this.seaBoatShadows[i].visible;
       fg.position.y = this.seaBoats[i].position.y - 0.25;
+      fg.position.x = this.seaBoats[i].position.x; fg.position.z = this.seaBoats[i].position.z; // D8: foam follows a moving boat
     }
     this.fgDebris.visible = id === 5 || id === 6 || id === 7 || id === 8;
     if (this.fgDebris.visible) this.fgDebris.position.y = 0.1 + 0.12 * Math.sin(t * 1.1);
@@ -1645,7 +1668,17 @@ export class KrakatauWorld {
     // di S9b ia 4,6 m dari kamera (NDC -0,01,-0,33, tabung blur raksasa di
     // depan Darma + kid); di S9c ia mengapung di laut. Pola yang sama dengan
     // village/boats/debris di atas.
-    this.scope.visible = id === 9 && f >= 1626 && f < 1675;
+    // D8: the push-boat slides into the water with Darma's push (S4a only, f<719).
+    if (this.pushBoat) {
+      this.pushBoat.visible = id === 4 && f < 719;
+      if (this.pushBoat.visible) {
+        this.pushBoat.position.z = pushBoatZ(t);
+        this.pushBoat.position.y = 0.1 + 0.08 * Math.sin(t * 1.1);
+        this.pushBoat.rotation.z = 0.03 * Math.sin(t * 0.9);
+      }
+    }
+    // D8: the telescope is ALSO the shot-2 action now (Darma aims it at the smoke).
+    this.scope.visible = (id === 9 && f >= 1626 && f < 1675) || (id === 2 && f >= 331);
     // D6: props lonceng disembunyikan di shot 9 — di S9b tong merah menutupi
     // kaki Darma (terverifikasi NDC).
     this.bellProps.visible = id !== 9;

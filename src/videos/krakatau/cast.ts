@@ -3,12 +3,14 @@
 // Characters are front-facing billboards (yawed toward the camera); fishermen,
 // villagers, one 1883 scientist (white cap) — and Pak Darma, the lighthouse
 // keeper (new in v3, the face of the short: close-ups in shots 1/3/9).
-// No props: the toon kit only offers hammer/icecream/shako as held props
-// (Darma's bell-ring is a raised arm, `wave`).
+// D8 (3 Des): Darma ACTS — 15 distinct body verbs, one per (sub-)shot, `wave` ONLY
+// in S10. New kit (toon.ts, additive): rope/lever array props, jug/palm string props,
+// reach (both arms forward-down), cup (hand at the ear), point (straight arm + finger),
+// bodySide "row". Side views via sidePerson() (profile card, mirror = facing).
 import * as THREE from "three";
-import { Pen, bodyFront, townsfolk, KID, fxContact, fxPuff, Outfit, Expr, FrontOpts } from "../bridge/toon";
+import { Pen, bodyFront, bodySide, townsfolk, KID, fxContact, fxPuff, fxSplash, Outfit, Expr, FrontOpts, SideOpts } from "../bridge/toon";
 import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
-import { FPS, SHOTS } from "./story";
+import { FPS, SHOTS, bellPullAt, lampPullAt, pushBoatZ, rowBoatX, smooth, tsunamiAt } from "./story";
 
 export { Pool, Actor, Fx };
 export type { Place, FxPlace, Stage, CamInfo };
@@ -33,6 +35,16 @@ const SCIENTIST = { ...townsfolk(0), hat: "cap" as const, cap: "#f5f0e6", jacket
  * (and helping them STAND in S6b), listening, pointing at the red sky,
  * pointing at the new cone, waving. S3a KEPT head-on (rulebook); S4b has
  * NO people (cutaway kept); shot 9 is the CAPE version (no telescope).
+ * D8 (3 Des — L rejected D7a: "cuman ngeshot krakatau tanpa ada action dari
+ * karakter, dan karakter cuman figuran"): the verbs are REAL now, one distinct
+ * body verb per (sub-)shot — S1 MENYALAKAN (lever), S2 MENCATAT (logbook) +
+ * MENGARAHKAN (telescope + recoil), S3 BERLARI, S4 MENDORONG (boat),
+ * S5 MENDAYUNG (row) + MEMBUNYIKAN (bell, two hands), S6 MENOLONG (fall->sit)
+ * + MEMBERI AIR (jug), S7 MENDENGARKAN (cup ear), S8 MENANGKAP ABU (palm) +
+ * MENUNJUK (point), S9 MENGARUNGI (wade, west beach) + MENYENTUH (shore),
+ * S10 MELAMBAI (the ONLY `wave` left). Shot 9 is the WEST BEACH version now
+ * (the cape could never show Anak big — see shot-spec.md §9); S4a is the boat
+ * push (was the aerial — the collapse is carried by S4b + the cone behind).
  * Every case below branches on `t` (seconds) at the sub-shot cut times, so
  * each camera angle gets its own pose/position (the cast is per-frame, and
  * the branch times ARE the camera cuts). No back view exists in the kit
@@ -72,6 +84,22 @@ const person = (cam: CamInfo, who: Who, x: number, y: number, z: number, fo: Fro
     size: [w, h, k],
   };
 };
+/** D8: side-view person (bodySide profile card, still yawed toward the camera).
+ *  `mirror` flips the profile: false = facing screen-right (the default), true = screen-left.
+ *  No contact blob here — callers add blob() explicitly (a rower in a boat gets none). */
+const sidePerson = (cam: CamInfo, who: Who, x: number, y: number, z: number, so: SideOpts, scale = 1, mirror = false): Place => {
+  const tmp = new THREE.Vector3();
+  const d = cam.pos.distanceTo(tmp.set(x, y + 1.2, z)) / scale;
+  const [w, h, k] = tier(d);
+  const s2: SideOpts = { ...so, seed: seedOf(who.i) };
+  return {
+    key: `S|${who.okey}|${fkey(s2)}`, x, y, z, scale,
+    yaw: Math.atan2(cam.pos.x - x, cam.pos.z - z),
+    mirror,
+    draw: (p: Pen) => bodySide(p, who.o, s2),
+    size: [w, h, k],
+  };
+};
 const blob = (out: Stage, x: number, y: number, z: number, sc = 1) => {
   const cc = hexOf(CONTACT, 1);
   out.fx.push({ key: `blob|contact|${cc}`, cw: 128, ch: 128, draw: (p: Pen) => fxContact(p, cc), x, y: y + 0.022, z, w: 0.52 * sc, h: 0.4 * sc, flat: true, rot: 0 });
@@ -84,6 +112,10 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
     out.places.push(person(cam, who, x, y, z, fo, scale));
     blob(out, x, y, z, scale);
   };
+  /** D8: side-view placement (no blob — callers add blob() where the feet touch ground). */
+  const sput = (who: Who, x: number, y: number, z: number, so: SideOpts, scale = 1, mirror = false) => {
+    out.places.push(sidePerson(cam, who, x, y, z, so, scale, mirror));
+  };
   switch (id) {
     case 1: { // hook: three DIFFERENT setups — close-up (t<2.3) / on the gallery
       // tending the lamp (2.3-4.6) / wide (t>=4.6). Darma looks up as the noon sky blackens.
@@ -94,8 +126,9 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         put({ i: 13, o: FISHER[2], okey: "f2" }, 38, 0, 24, { mode: "stand", expr: "nervous", headTilt: -0.25 });
         put({ i: 14, o: KID, okey: "kid" }, 47, 0, 22, { mode: "stand", expr: "nervous", headTilt: -0.2 }, 0.72);
       } else if (t < 4.6) {
-        // S1b: Darma ON THE GALLERY, arm raised to the lamp (sea-side medium)
-        put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_GALLERY, { mode: "stand", expr: "nervous", headTilt: -0.2, wave: 0.9 }, 1.5);
+        // S1b D8: MENYALAKAN — Darma pulls the lamp-room lever (prop "lever", k =
+        // lampPullAt) and the lamp flares (world.ts lampHalo). No more `wave` here.
+        put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_GALLERY, { mode: "stand", expr: "nervous", headTilt: -0.1, prop: ["lever", lampPullAt(t)] }, 1.5);
       } else {
         // S1c wide: Darma back at his post, small (this is the wide)
         put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "nervous", headTilt: -0.25 });
@@ -107,13 +140,24 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
     }
     case 2: { // May 1883: smoke rises, ships depend on Darma's lamp — he will not leave
       if (t < 11.033) {
-        // S2a: Darma ON THE GALLERY again, but a DIFFERENT setup from S1b —
-        // low angle from the land side, looking up at him and the lamp
-        put({ i: 21, o: DARMA, okey: "darma" }, ...DARMA_GALLERY, { mode: "stand", expr: "nervous", headTilt: -0.2, wave: 0.9 }, 1.5);
+        // S2a D8: MENCATAT — Darma on the gallery with the logbook (prop "letter" =
+        // the log page at his chest), head DOWN at the page, leaning over it.
+        // A different setup from S1b: calm + down + paper, vs lever + flare + nervous.
+        put({ i: 21, o: DARMA, okey: "darma" }, ...DARMA_GALLERY, { mode: "stand", expr: "neutral", headTilt: 0.3, tilt: 0.12, prop: "letter" }, 1.5);
       } else {
-        // S2b: Darma on the cape, arm raised toward the smoking volcano;
-        // fishermen on the beach below (medium-wide, volcano behind)
-        put({ i: 21, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "nervous", headTilt: -0.2, wave: 0.8 }, 1.2);
+        // S2b D8b: MENGARAHKAN — Darma IN PROFILE at the telescope eyepiece (his eye
+        // AT the eyepiece east end (61.78,1.52,50.80), scale 1.0 so eye height matches
+        // the 1.53 m eyepiece), the brass tube running west to the volcano. D8's front
+        // Darma stood IN FRONT of the tube (facing the camera) so the aim never read.
+        // In the last second he RECOILS (steps back east/south, shock) as the smoke
+        // column surges. Camera is tight on him (story.ts).
+        const rk = smooth((t - 13.8) / 1.0);
+        const dx = 61.9 + 0.7 * rk, dz = 50.85 + 0.9 * rk;
+        sput({ i: 21, o: DARMA, okey: "darma" }, dx, 0, dz,
+          rk > 0.5
+            ? { mode: "stand", expr: "shock" }
+            : { mode: "stand", expr: "neutral" }, 1.0, true);
+        blob(out, dx, 0, dz, 1.0);
         put({ i: 22, o: FISHER[0], okey: "f0" }, 42, 0, 14, { mode: "stand", expr: "neutral", headTilt: -0.2 });
         put({ i: 23, o: FOLK[3], okey: "f3" }, 48, 0, 10, { mode: "stand", expr: "stern", headTilt: -0.2 });
         put({ i: 24, o: FOLK[4], okey: "f4" }, 36, 0, 18, { mode: "stand", expr: "nervous", headTilt: -0.2 });
@@ -127,16 +171,22 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // a different setup from S1a — NO 3/4 redesign, NO foreground puffs.
         put({ i: 31, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "shock", headTilt: -0.3, wave: 0.7 }, 1.5);
       } else {
-        // S3b: Darma is DOWN ON THE BEACH with the fleeing villagers now
-        // (he left the lighthouse to warn them); the eruption towers behind
-        put({ i: 31, o: DARMA, okey: "darma" }, 45, 0, 30, { mode: "stand", expr: "shock", headTilt: -0.2, wave: 0.6 }, 1.2);
+        // S3b D8: BERLARI — Darma RUNS east across the frame with the fleeing
+        // villagers (side march, fast phase 2.2 steps/s, long stride); his position
+        // moves (40,32)->(48,26) over the sub-shot, the ash column towering behind.
+        // The camera is close now (story.ts) — Darma ~18-25%, not the old 2.3% speck.
+        const runK = clamp01((t - 18.067) / 2.84);
+        const rx = 40 + 8 * runK, rz = 32 - 6 * runK;
+        sput({ i: 31, o: DARMA, okey: "darma" }, rx, 0, rz,
+          { mode: "march", phase: q(((t * 2.2) % 1), 120), stride: 1.3, expr: "shock" }, 1.2, false);
+        blob(out, rx, 0, rz, 1.2);
         const VILL: [number, number][] = [[42, 20], [38, 24], [46, 16], [40, 26]];
         for (let i = 0; i < 4; i++) {
           const [vx, vz0] = VILL[i];
           const z = vz0 - (((t - 18.067) * 1.1 + i * 2.5) % 8);
           put({ i: 32 + i, o: FOLK[(i * 2 + 1) % 6], okey: `f${(i * 2 + 1) % 6}` },
             vx, 0, z,
-            { mode: "stroll", phase: q(((t * 1.1 + i * 0.31) % 1), 120), expr: "shock" });
+            { mode: "march", phase: q(((t * 2.2 + i * 0.31) % 1), 120), expr: "shock" });
         }
         // D3c r2: v1 puffs sat at GROUND level (30/40/50, y=2.5, z=26) — the n=1
         // puff read in f584 as a white cloud sitting on the beach above the pink
@@ -154,48 +204,64 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 4: {
-      // the biggest blast + magma cutaway. KEPT AS-IS per rulebook §4.1:
-      // S4a aerial + S4b cutaway at ~171 m, NO people in either — the
-      // volcano / magma chamber is the subject (the earlier plan to put
-      // Darma in the S4b foreground is WITHDRAWN with the camera revert).
+      // D8: S4a is the BOAT PUSH now (was the aerial — the collapse is carried by
+      // S4b + the cone looming behind). Darma pushes the canoe south into the water:
+      // reach arms + lean + the boat slides z 50->56 (pushBoatZ, shared with world.ts),
+      // Darma 2.5 m behind it, both moving toward the camera. S4b cutaway KEPT, no people.
+      if (t < 23.97) { // S4a only (f<719) — S4b is the cutaway, no people
+        // D8b: MENDORONG in PROFILE (bodySide "push", braced lean 14° + hands on the
+        // stern) — D8's front reach arms were invisible inside the torso silhouette,
+        // so the push never read. Darma stands 0.3 m north of the boat's north end
+        // (bz-3.15), facing south (mirror = screen-left from the east camera), hands
+        // on the stern as the boat slides z 50->56.
+        const bz = pushBoatZ(t);
+        sput({ i: 41, o: DARMA, okey: "darma" }, 10, 0, bz - 3.45,
+          { mode: "push", pose: 1, expr: "shock" }, 1.2, true);
+        blob(out, 10, 0, bz - 3.45, 1.2);
+      }
       break;
     }
-    case 5: { // tsunami: Darma rings the warning bell (raised arm); villagers flee inland
+    case 5: { // tsunami: Darma rows the survivors' boat, then rings the warning bell
       if (t < 30.133) {
-        // S5a: the wave shot — Darma is behind the camera (sea side), kept for continuity
-        put({ i: 51, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "shock", wave: 0.8 }, 1.2);
-        for (let i = 0; i < 4; i++) {
-          const z = 26 - ((t - 27.03) * 1.1 + i * 4.5) % 16;
-          put({ i: 50 + i, o: FOLK[i % 6], okey: `f${i % 6}` },
-            34 + i * 4.5 + (hh(i) - 0.5), 0, z,
-            { mode: "stroll", phase: q(((t * 1.1 + i * 0.31) % 1), 120), expr: "shock" });
+        // S5a D8: MENDAYUNG — Darma rows HARD in the red boat (seaBoat[0]), fleeing
+        // west across the frame as the wave wall looms behind him. The boat moves
+        // x 20->8 (rowBoatX, shared with world.ts); Darma sits in it (bodySide "row",
+        // 0.8 Hz stroke), facing east (mirror) — rowers face the stern — paddle
+        // dipping on the east side, bow spray at the west end. Camera is close (story.ts).
+        const bx = rowBoatX(t);
+        // Darma rides the boat: D8b raises him 0.4 m (hip on the thwart, AT the
+        // gunwale, not on the boat floor) — D8 sat him so low the gunwale hid his
+        // torso/arms/paddle and only his head showed. Camera raised too (story.ts).
+        const boatY = 0.1 + 0.12 * Math.sin(t * 1.1) + tsunamiAt(t) * 0.5 * Math.sin(t * 2.0);
+        sput({ i: 51, o: DARMA, okey: "darma" }, bx, boatY + 0.3, 118,
+          { mode: "row", pose: q(0.5 + 0.5 * Math.sin((t - 27.03) * Math.PI * 2 * 0.8), 120), expr: "shock" }, 1.0, true);
+        // bow spray: two splashes cycling at the west (leading) end of the hull
+        for (let n = 0; n < 2; n++) {
+          const u = q(((t * 0.8 + n * 0.5) % 1), 30);
+          out.fx.push({ key: `rowsplash${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: bx - 3.2 + n * 0.8, y: 0.2, z: 118, w: 2.2, h: 2.2, soft: true });
         }
       } else {
-        // S5b: Darma BIG at the bell (scale 1.35, ~28% of frame), arm up to
-        // the bell rope; villagers fleeing just behind him by the lighthouse
-        // D3b r2: Darma PINDAH dari post (63,48) ke barat lonceng (59,46.5) —
-        // di post lama, gundukan mercusuar (y=2) menutupi badan dari kamera
-        // selatan; di (59,46.5) kakinya tepat di tepi atas lereng batu
-        // (62.5,46.5) r4 — los-bersih dari kamera utara, lengan `wave`
-        // (kanan-layar = timur) menunjuk ke lonceng + tali (1,5 m).
-        // Warga dipindah ke selatan (lari ke darat), bukan di antara kamera
-        // dan Darma lagi (posisi lama (61,51)/(60,53) jadi foreground raksasa).
-        put({ i: 51, o: DARMA, okey: "darma" }, 59, 0, 46.5, { mode: "stand", expr: "shock", wave: 0.9 }, 1.35);
-        put({ i: 52, o: FOLK[1], okey: "f1" }, 58, 0, 40, { mode: "stroll", phase: q(((t * 1.1) % 1), 120), expr: "shock" });
-        put({ i: 53, o: FOLK[3], okey: "f3" }, 57.2, 0, 41.5, { mode: "stroll", phase: q(((t * 1.1 + 0.31) % 1), 120), expr: "shock" });
+        // S5b D8: MEMBUNYIKAN — Darma at the bell (60.0, 46.5), pulling the rope
+        // with TWO HANDS (prop "rope", k = bellPullAt — the bell swings in phase,
+        // world.ts). Darma moved east from (59,46.5): his hand now lands ON the
+        // rope (x=60.2) instead of 1 m short of it. Villagers flee south behind him.
+        put({ i: 51, o: DARMA, okey: "darma" }, 60.0, 0, 46.5, { mode: "stand", expr: "shock", headTilt: -0.15, prop: ["rope", bellPullAt(t)] }, 1.35);
+        put({ i: 52, o: FOLK[1], okey: "f1" }, 58, 0, 40, { mode: "march", phase: q(((t * 2.0) % 1), 120), expr: "shock" });
+        put({ i: 53, o: FOLK[3], okey: "f3" }, 57.2, 0, 41.5, { mode: "march", phase: q(((t * 2.0 + 0.31) % 1), 120), expr: "shock" });
       }
       break;
     }
     case 6: { // aftermath: grey beach, survivors, debris
       if (t < 36.333) {
-        // S6a: Darma HELPS a seated survivor up — arm stretched toward them
-        // (their right, screen-right); 5 more survivors huddle behind
-        // (F-11: 9 figures, 8 distinct outfits — 6 FOLK palettes + KID + Darma)
-        // D7 A1: penyintas DUDUK digeser ke tengah + lebih dekat ke Darma
-        // ((39,21.2)->(38.9,20.6), look S6a ikut geser), Darma condong ke
-        // penyintas (tilt +0.26), FOLK[0] keluar dari tepi kanan.
-        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6, tilt: 0.26 }, 1.2);
-        put({ i: 62, o: FOLK[2], okey: "f2" }, 38.9, 0, 20.6, { mode: "sit", expr: "pained" });
+        // S6a D8b: MENOLONG — the survivor is DOWN (mode "fall", staggering) BESIDE
+        // Darma (north-west, screen-right, 1.5 m west + 1.2 m north) so Darma's
+        // forward reach arms (D8b: hands outside the torso) extend ONTO him. D8 put
+        // the survivor SOUTH of Darma (behind him from the north camera) so the reach
+        // pointed at nothing and Darma occluded him. Darma bends over (reach + lean
+        // + head down). Across the cut to S6b the survivor STANDS: the helping WORKED,
+        // and the verb changes to giving water.
+        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: 0.2, reach: true, tilt: 0.3 }, 1.2);
+        put({ i: 62, o: FOLK[2], okey: "f2" }, 38.5, 0, 18.8, { mode: "fall", expr: "pained" });
         put({ i: 64, o: KID, okey: "kid" }, 41, 0, 26, { mode: "stand", expr: "nervous" }, 0.72);
         put({ i: 65, o: FOLK[0], okey: "f0" }, 37.5, 0, 24, { mode: "stand", expr: "dazed", headTilt: -0.15 });
         put({ i: 66, o: FOLK[1], okey: "f1" }, 41.5, 0, 21, { mode: "stand", expr: "nervous", headTilt: -0.15 });
@@ -203,78 +269,62 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         put({ i: 68, o: FOLK[4], okey: "f4" }, 41.5, 0, 25, { mode: "stand", expr: "pained", headTilt: -0.15 });
         put({ i: 69, o: FOLK[5], okey: "f5" }, 40.5, 0, 28, { mode: "stand", expr: "dazed", headTilt: -0.15 });
       } else {
-        // S6b CLOSE-UP (rulebook §4.1 — same beach, NO cut to a wide):
-        // the survivor is UP NOW, standing with Darma's support (sit -> stand
-        // across the cut = the helping WORKED); a second helper steadies them.
-        // No water-sharing: no cup/jug prop exists in the kit or the world
-        // (see shot-spec.md §6) — the implemented verb is MENOLONG (helping
-        // the injured up), the rulebook's first S6b alternative.
-        // D7 A2: penyintas BERDIRI di posisi SAMA (kontinuitas), helper
-        // FOLK[4] merapat ((41,22)->(40.6,21.8)), Darma condong (tilt +0.21).
-        // D7a: KONTAK MENOLONG (vonis D7: helper MEMISAHKAN Darma-penyintas —
-        // pinhole: helper x -0,03 di antara Darma -0,42 dan penyintas +0,54).
-        // Penyintas RAPAT ke Darma ((38.9,20.6)->(39.4,20.2), jarak 1,2->0,7 m,
-        // NDC x -0,02: kartu bersentuhan tepi, lengan `wave` Darma menjangkau
-        // bahunya); helper ke BELAKANG-KANAN ((40.6,21.8)->(40,24), NDC +0,82,
-        // dist 9,4 m — di belakang bahu penyintas, bukan di antara mereka);
-        // Darma condong lebih (tilt 0.21->0.30) ke arah penyintas.
-        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6, tilt: 0.30 }, 1.2);
-        put({ i: 62, o: FOLK[2], okey: "f2" }, 39.4, 0, 20.2, { mode: "stand", expr: "pained", headTilt: -0.15 });
-        put({ i: 63, o: FOLK[4], okey: "f4" }, 40, 0, 24, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.5 });
+        // S6b D8: MEMBERI AIR — the survivor is UP NOW (standing, reaching for the
+        // jug with both arms); Darma offers the clay jug (prop "jug") at chest height,
+        // relief on his face. The exchange is two-sided now, not a wave at a bystander.
+        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "relief", headTilt: -0.1, prop: "jug" }, 1.2);
+        put({ i: 62, o: FOLK[2], okey: "f2" }, 39.4, 0, 20.6, { mode: "stand", expr: "pained", headTilt: -0.1, reach: true });
+        put({ i: 63, o: FOLK[4], okey: "f4" }, 40, 0, 24, { mode: "stand", expr: "neutral", headTilt: -0.15 });
         put({ i: 64, o: KID, okey: "kid" }, 41, 0, 26, { mode: "stand", expr: "nervous" }, 0.72);
       }
       break;
     }
     case 7: { // the sound heard 4,800 km away
       // S7a (top-down, t<43.067): the expanding rings themselves are 3D
-      // geometry in world.ts (a top-down aerial needs real rings on the sea,
-      // not camera-facing billboards); the two listeners are tiny specks here
+      // geometry in world.ts; D8 adds Darma to the listening group on the shore
+      // (he is a speck here — the rings are the subject, not him).
       if (t < 43.067) {
-        put({ i: 71, o: SCIENTIST, okey: "sci" }, 42, 0, 16, { mode: "stand", expr: "neutral", headTilt: -0.15 });
-        put({ i: 72, o: FOLK[3], okey: "f3" }, 48, 0, 20, { mode: "stand", expr: "shock", headTilt: -0.2 });
+        put({ i: 71, o: DARMA, okey: "darma" }, 45, 0, 18, { mode: "stand", expr: "neutral", headTilt: -0.2 });
+        put({ i: 72, o: SCIENTIST, okey: "sci" }, 42, 0, 16, { mode: "stand", expr: "neutral", headTilt: -0.15 });
+        put({ i: 73, o: FOLK[3], okey: "f3" }, 48, 0, 20, { mode: "stand", expr: "shock", headTilt: -0.2 });
       } else {
-        // S7b: close-medium, scientist + villager LISTENING on the shore —
-        // heads tilted up, the glowing rings crossing the sea behind them
-        // D7: ilmuwan pegang surat (prop "letter", alat ukur era itu) + scale
-        // 1.3->1.4 — jaket krem (di atas) membedakannya dari FOLK[3].
-        put({ i: 71, o: SCIENTIST, okey: "sci" }, 47, 0, 29, { mode: "stand", expr: "neutral", headTilt: -0.25, prop: "letter" }, 1.4);
-        put({ i: 72, o: FOLK[3], okey: "f3" }, 43, 0, 31, { mode: "stand", expr: "shock", headTilt: -0.2 }, 1.2);
+        // S7b D8: MENDENGARKAN — Darma is the PRIMARY listener now (cup ear, scale
+        // 1.4, foreground ~26%, shock — the sound is overwhelming); the scientist
+        // writes the reading (letter) behind him, a villager listens beside him.
+        // The glowing rings cross the sea behind them.
+        put({ i: 71, o: DARMA, okey: "darma" }, 47, 0, 29, { mode: "stand", expr: "shock", headTilt: -0.25, cup: true }, 1.4);
+        put({ i: 72, o: SCIENTIST, okey: "sci" }, 46.5, 0, 31.5, { mode: "stand", expr: "neutral", headTilt: -0.15, prop: "letter" }, 1.2); // D8 fix2 (probe): (48.8,30.3) still NDC -1.05 — east of Darma maps screen-LEFT from this camera; now behind-west of Darma, writes while he listens
+        put({ i: 73, o: FOLK[3], okey: "f3" }, 45.2, 0, 30.3, { mode: "stand", expr: "shock", headTilt: -0.2 }, 1.2); // D8 fix (probe): was (44,31) — out of frame; now the second listener beside Darma
       }
       break;
     }
     case 8: { // the darkened world: dazed onlookers under a red sun, ash falling
       if (t < 50.433) {
-        // S8a: Darma + villagers at the cape, looking up at the dim red sun
-        put({ i: 81, o: DARMA, okey: "darma" }, 60, 0, 50, { mode: "stand", expr: "dazed", headTilt: -0.25 }, 1.2);
+        // S8a D8: MENANGKAP ABU — Darma holds out his open palm (prop "palm") to
+        // catch the falling ash, head tilted up at the dim red sun; ash falls
+        // (world.ts ashfall) around him. The villagers look up beside him.
+        put({ i: 81, o: DARMA, okey: "darma" }, 60, 0, 50, { mode: "stand", expr: "dazed", headTilt: -0.3, prop: "palm" }, 1.2);
         put({ i: 82, o: FOLK[1], okey: "f1" }, 61, 0, 51, { mode: "stand", expr: "dazed", headTilt: -0.2 });
         put({ i: 83, o: FOLK[4], okey: "f4" }, 59, 0, 52, { mode: "stand", expr: "dazed", headTilt: -0.2 });
       } else {
-        // S8b MEDIUM JALAN DESA (rulebook §4.1): Darma + warga MENUNJUK
-        // langit merah — arm raised toward the red sun (camera-relative,
-        // golden az=6/el=7: the sun sits ~(+0.39,+0.27) in this frame).
-        // "Menatap" alone is NOT an action (R3); the verb is MENUNJUK.
-        put({ i: 81, o: DARMA, okey: "darma" }, 44, 0, 18, { mode: "stand", expr: "shock", headTilt: -0.3, wave: 0.7 }, 1.2);
+        // S8b D8: MENUNJUK — Darma POINTS at the red sun (point: straight arm +
+        // finger, NOT the wave) — the one pointing shot in the video. The sun is
+        // camera-relative (golden az=6/el=7, ~(+0.39,+0.27) in this frame); the
+        // arm's line must land on the disc (probe-d8-ndc verifies).
+        put({ i: 81, o: DARMA, okey: "darma" }, 44, 0, 18, { mode: "stand", expr: "shock", headTilt: -0.35, point: true }, 1.2);
         put({ i: 82, o: FOLK[1], okey: "f1" }, 45, 0, 19, { mode: "stand", expr: "dazed", headTilt: -0.25 });
         put({ i: 83, o: FOLK[4], okey: "f4" }, 47, 0, 16, { mode: "stand", expr: "dazed", headTilt: -0.2 });
       }
       break;
     }
     case 9: { // 1927: a new cone rises from the sea — Darma relieved.
-      // GANTI TOTAL per rulebook §4.1: DARI ATAS TANJUNG (never the shot-1
-      // cameras) — low-angle Darma pointing (t<55.833) / medium Darma + KID
-      // looking up (t<57.5) / wide from the cape (t>=57.5). The telescope
-      // is NOT the shot-9 action. The cone GROWS 0->1 during the shot
-      // (anakAt): S9a it is a 0-1.4 m bump on the sandbar, S9b 1.4-3.9 m,
-      // S9c 3.9-11 m — the growth IS the story; see shot-spec.md §9.
-      // D3d (3 Des): dari tanjung, kerucut Anak di S9a MUSTAHIL terbaca —
-      // sightline menembus scree (-7,3 m) + tinggi baru 1,9 m (1,9%).
-      // Yang terbaca = KOLOM UAP di atas vent (-38,32): 5 fxPuff bertumpuk
-      // y 5-25 (D5b: 4->5, lebar 7-20) — uap putih lawan langit menandai
-      // lokasi Anak selagi kerucutnya masih di balik lereng; di S9c uap yang
-      // sama memisahkan Anak dari islet di belakangnya. Berlaku sepanjang
-      // shot 9 (kontinuitas antar sub-shot); di S9b uap di luar frame, tak
-      // mengganggu. D5b: tint abu-abu "168,160,150" — pisah dari awan putih
-      // (di f1650 uap menyatu awan).
+      // D8: WEST BEACH (was the cape — from the cape Anak reads 1-11% and is
+      // occluded by the scree; from the west beach, ≤45 m away, Anak is BIG).
+      // Darma WADES the shallows toward the newborn cone (S9a), then TOUCHES the
+      // warm new shore (S9b); S9c stays the callback wide from the sea (Darma
+      // small at his post — NOT the subject there; the three landmarks are).
+      // The steam column still marks Anak (cast.ts fxPuff at (-38,32), y 5-25);
+      // from the west beach it rises right behind Darma, not behind a ridge.
       const STEAM: [number, number, number][] = [[-38, 5, 32], [-38, 10, 32], [-38, 15, 32], [-38, 20, 32], [-38, 25, 32]];
       const STEAM_W = [7, 10, 13, 17, 20];
       for (let n = 0; n < 5; n++) {
@@ -283,32 +333,22 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         out.fx.push({ key: `anakSteam${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u, "168,160,150"), x: sx, y: sy, z: sz, w: STEAM_W[n], h: STEAM_W[n], soft: true });
       }
       if (t < 55.833) {
-        // S9a: low-angle, Darma on the cape pointing NW at the emerging cone
-        // (his raised arm, screen-right, points at the cone on the horizon)
-        // D5a (3 Des, QA baseline temuan #1 — REVERT v1/r2): staging D3d r4
-        // (Darma (20,44) skala 1,5) di-REVERT ke v1 (58.5,51.5) skala 1,2 —
-        // Darma kembali ~30% + teropong emas + laut (lihat story.ts S9a).
-        // DITERIMA JUJUR: kaki Darma di titik v1 berdiri di atas AIR
-        // (r=77,9 > disc pasir r58); tidak ada titik darat yang
-        // mempertahankan komposisi ini (batu terdekat NDC +1,77 dari kamera
-        // v1). Cacat ini sudah ada di still r2 yang dinilai terbaik.
-        put({ i: 91, o: DARMA, okey: "darma" }, 58.5, 0, 51.5, { mode: "stand", expr: "relief", headTilt: -0.2, wave: 0.7 }, 1.2);
+        // S9a D8: MENGARUNGI — Darma wades east through the shallows toward Anak
+        // (side march, slow phase, short stride; position (-56,42)->(-48,38));
+        // splash at his feet, steam column marking the cone ahead of him.
+        const wadeK = clamp01((t - 54.2) / 1.63);
+        const wx = -56 + 8 * wadeK, wz = 42 - 4 * wadeK;
+        sput({ i: 91, o: DARMA, okey: "darma" }, wx, 0, wz,
+          { mode: "march", phase: q(((t * 1.4) % 1), 120), stride: 0.8, expr: "relief" }, 1.2, false);
+        blob(out, wx, 0, wz, 1.2);
+        const u = q(((t * 0.8) % 1), 30);
+        out.fx.push({ key: `wadesplash${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: wx, y: 0.1, z: wz, w: 1.6, h: 1.6, soft: true });
       } else if (t < 57.5) {
-        // S9b: medium, Darma + the kid looking up together toward the cone
-        // D4 (3 Des): f1700-d4 @0.5 MEMBUKTIKAN kid (57,47) berdiri DI AIR
-        // (r=73,9 > disc pasir r58; bukan di batu apa pun — kaki di tengah
-        // laut biru, tanpa tanah). Darma (60,48) di lereng batu r4
-        // (62.5,46.5) tapi kaki y=0 TERKUBUR 0,4 m (permukaan batu +0,41).
-        // Pindah ke lereng batu yang sama, kaki menapak permukaan:
-        // Darma (60, 0.4, 48) — permukaan 2,6-(2,92/4)*3 = +0,41;
-        // kid (59, 0, 47) — permukaan 2,6-(3,54/4)*3 = -0,05.
-        // D7: kid (59,47) TERTUTUP kaki Darma (kartu kid seluruhnya di dalam
-        // rentang kartu Darma, NDC +0,11..+0,57 vs Darma +0,02..+0,94) —
-        // pindah ke kanan-layar Darma di lereng batu yang sama:
-        // kid (61, 1.35, 47.3) — permukaan 2,6-(1,68/4)*3 = +1,34; look S9b
-        // ikut geser ke (60,47.5) supaya kid (NDC ~+0,3..+0,84) masuk frame.
-        put({ i: 91, o: DARMA, okey: "darma" }, 60, 0.4, 48, { mode: "stand", expr: "relief", headTilt: -0.25, wave: 0.5 }, 1.2);
-        put({ i: 92, o: KID, okey: "kid" }, 61, 1.35, 47.3, { mode: "stand", expr: "laugh", headTilt: -0.25 }, 0.72);
+        // S9b D8: MENYENTUH — Darma bends over the warm new shore (reach + lean +
+        // head down), the 1.4-3.9 m cone rising right behind him; the kid looks up
+        // at it beside him. Both on the west beach now — feet on sand, not water.
+        put({ i: 91, o: DARMA, okey: "darma" }, -46, 0, 36, { mode: "stand", expr: "relief", headTilt: 0.3, reach: true, tilt: 0.28 }, 1.2);
+        put({ i: 92, o: KID, okey: "kid" }, -44, 0, 38, { mode: "stand", expr: "laugh", headTilt: -0.25 }, 0.72);
       } else {
         // S9c: wide from the cape — Darma back at his post, small; the wide
         // is about the three landmarks (lighthouse + Anak + old cone)
@@ -320,7 +360,8 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 10: { // golden close: waving kid + fishermen + the keeper, smiling (CTA beat, no text)
-      // REWORK: Darma waves too now (he stands by the kid, arm raised)
+      // D8: UNCHANGED staging — this is the ONE place `wave` still lives (the goodbye
+      // is the correct verb here). Camera tightened in story.ts (Darma ~21%, was ~12%).
       // D7 re-stage: kamera turun ke pantai (story.ts) — trio ke tepi pasir
       // yang menghadap kamera (dulu (43,15)/(38,18)/(46,16.5): Anak+nelayan
       // terkubur lereng scree, hanya Darma ~7% terbaca).
