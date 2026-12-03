@@ -780,9 +780,15 @@ export const seaHD = () => ctex("seaHD", 1024, 1024, (g, r) => {
       g.beginPath(); g.ellipse(xx, yy, rx * 0.5, ry * 0.6, 0, 0, TAU); g.fill();
     });
   }
-  for (let i = 0; i < 8; i++) { // big dark depth patches (break the flat blue)
-    const x = r() * S, y = r() * S, rad = 100 + r() * 160;
-    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, "8,31,66", 0.6));
+  // D6: 8 patch gelap D5a (rad 100-260 px = 6,5-17 m di tile 67 m, alpha
+  // 0,6, #081f42) terbaca sebagai OVAL GELAP raksasa di laut f1700/f393 —
+  // BUKAN bayangan perahu (perahu 65-88° off-axis di kedua frame,
+  // terverifikasi NDC): kini 4 patch, lebih kecil + lebih pudar.
+  // D6b: alpha 0,35 -> 0,25 — patch lembut f393/f1700 masih terbaca sebagai
+  // bayangan laut; makin pudar (tetap ada variasi kedalaman).
+  for (let i = 0; i < 4; i++) { // big dark depth patches (break the flat blue)
+    const x = r() * S, y = r() * S, rad = 60 + r() * 70;
+    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, "18,52,98", 0.25));
   }
 });
 
