@@ -780,16 +780,13 @@ export const seaHD = () => ctex("seaHD", 1024, 1024, (g, r) => {
       g.beginPath(); g.ellipse(xx, yy, rx * 0.5, ry * 0.6, 0, 0, TAU); g.fill();
     });
   }
-  // D6: 8 patch gelap D5a (rad 100-260 px = 6,5-17 m di tile 67 m, alpha
-  // 0,6, #081f42) terbaca sebagai OVAL GELAP raksasa di laut f1700/f393 —
-  // BUKAN bayangan perahu (perahu 65-88° off-axis di kedua frame,
-  // terverifikasi NDC): kini 4 patch, lebih kecil + lebih pudar.
-  // D6b: alpha 0,35 -> 0,25 — patch lembut f393/f1700 masih terbaca sebagai
-  // bayangan laut; makin pudar (tetap ada variasi kedalaman).
-  for (let i = 0; i < 4; i++) { // big dark depth patches (break the flat blue)
-    const x = r() * S, y = r() * S, rad = 60 + r() * 70;
-    wrap2(S, S, x, y, rad, (xx, yy) => blotch(g, xx, yy, rad, 1.4, "18,52,98", 0.25));
-  }
+  // D7: 4 patch gelap D6 (rad 60-130 px = 4-8,5 m, alpha 0,25, #123462)
+  // DIHAPUS — patch terakhir tetap terbaca sebagai OVAL GELAP raksasa di
+  // laut f393 (C3 §6, ~15 m, tanpa perahu di atasnya); D6 sudah memangkas
+  // 8->4 patch + alpha 0,6->0,25 dan oval tetap ada. Variasi kedalaman
+  // tetap dibawa 40 blotch lebar + 260 busur + 60 busur besar di atas.
+  // seaHD hanya dipakai Krakatau (world.ts) — edit paint.ts ini tidak
+  // menyentuh video lain.
 });
 
 /** Fractal rock (T-15, F-05): big soft blotches + 800 speckle (2-4 px) +

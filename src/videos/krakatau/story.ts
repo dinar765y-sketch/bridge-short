@@ -157,7 +157,7 @@ const S1c = (f: number) => dolly([108, 28, 168], [38, 28, 32], pushK(f, 138, 0.0
 // + a beached canoe in the foreground (not an empty volcano wide).
 // S2a TIGHTENED (rulebook R4): camera (57,10.5,52) puts Darma at ~28%
 // (was ~24% from (55,10,54)); lamp still in frame at the left edge.
-const S2a = (f: number) => dolly([57, 10.5, 52], [66, 15.5, 46.5], pushK(f, 206, 0.002), { fov: 40 });
+const S2a = (f: number) => dolly([54, 10.5, 54], [66, 15.5, 46.5], pushK(f, 206, 0.002), { fov: 40 }); // D7: base (57,52)->(54,54) — Darma ke tengah, pennant masuk frame
 const S2b = (f: number) => dolly([74, 6, 88], [30, 18, 0], pushK(f, 331, 0.0015), { fov: 58 });
 // shot 3: close-up Darma shielding his face — KEPT AS-IS per rulebook §4.1
 // (head-on CU, face ~25%, shock + golden ash light; the rulebook certifies
@@ -207,7 +207,7 @@ const S5b = (f: number) => dolly([58.5, 2.6, 56], [59.8, 1.5, 47], pushK(f, 904,
 // tadi duduk kini BERDIRI ditolong bangkit — komposisi + aksi + konten
 // beda dari S6a (uji 2-dari-3), TIDAK cut ke wide kerucut (kembar S1c).
 // S6a TIGHTENED (rulebook R4): camera (41,2.8,12) puts Darma at ~33%.
-const S6a = (f: number) => dolly([41, 2.8, 12], [40, 1.5, 28], pushK(f, 997, 0.002), { fov: 42 });
+const S6a = (f: number) => dolly([41, 2.8, 12], [38.7, 1.5, 28], pushK(f, 997, 0.002), { fov: 42 }); // D7: look (40,28)->(38.7,28) — penyintas duduk ke tengah frame
 const S6b = (f: number) => dolly([36, 2.2, 15], [40, 1.5, 21], pushK(f, 1090, 0.0015), { fov: 42 });
 // shot 7: high-angle top-down, sound rings spreading to the horizon -> slow pull-back
 // (the horizon itself is carried by the oblique second angle — a true top-down
@@ -270,7 +270,7 @@ const S8b = (f: number) => dolly([38.5, 3, 23], [46, 1.5, 16], pushK(f, 1513, 0.
 // Anak = kolom uap D3d (cast.ts, DIPERTAHANKAN): uap y10-20 di NDC
 // (+0,25,+0,10..+0,31), tepat di atas Anak, tak tertutup tabung.
 const S9a = (f: number) => dolly([66, 1.8, 52], [26, 3, 47], pushK(f, 1626, 0.002), { fov: 50 });
-const S9b = (f: number) => dolly([64, 2.5, 54], [58.5, 2.5, 47.5], pushK(f, 1675, 0.002), { fov: 46 });
+const S9b = (f: number) => dolly([64, 2.5, 54], [60, 2.5, 47.5], pushK(f, 1675, 0.002), { fov: 46 }); // D7: look (58.5,47.5)->(60,47.5) — kid baru (61,47.3) masuk frame kanan
 // D3c r2 (3 Des): v1 GAGAL di f1796 — Anak tertutup lereng kerucut tua
 // (sightline (95,60)->Anak menabrak scree, clearance -5,8 m ke alas;
 // hanya ujung 1-2 m mengintip) + menara blur raksasa (33 m dari kamera,
@@ -296,8 +296,8 @@ const S9c = (f: number) => dolly([130, 9, 112], [0, 12, 20], pushK(f, 1725, 0.00
 // shot 10: golden close, fishermen + waving kid + keeper -> gentle crane up to the whole island
 // S10a TIGHTENED (rulebook §4.1: figurans >=10%): camera (35.6,4.1,35.4)
 // puts Darma at ~11,5% and the fisherman at ~12,5% (kid 7% — he is a child).
-const S10a = (f: number) => dolly([35.6, 4.1, 35.4], [42, 3, 16], pushK(f, 1867, 0.002), { fov: 46 });
-const S10b = (f: number) => dolly([95, 30, 150], [-8, 18, 5], pushK(f, 1946, 0.0015), { fov: 48 });
+const S10a = (f: number) => dolly([48, 4, 44], [52, 2, 22], pushK(f, 1867, 0.002), { fov: 46 }); // D7: re-stage total — kamera turun ke pantai (dulu (35.6,4.1,35.4)->(42,3,16): Anak+nelayan terkubur lereng)
+const S10b = (f: number) => dolly([120, 45, 190], [-8, 18, 5], pushK(f, 1946, 0.0015), { fov: 48 }); // D7: crane naik+mundur (dulu (95,30,150)) — kerucut + pantai + figur depan masuk frame
 
 const CAMS: Record<number, Key[]> = {
   1: [

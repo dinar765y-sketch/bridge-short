@@ -22,7 +22,7 @@ const CONTACT: [number, number, number] = [0.2, 0.21, 0.33];
 
 const FOLK = [0, 1, 2, 3, 4, 5].map((v) => (v % 2 ? townsfolk(v) : { ...townsfolk(v), hat: "cap" as const, cap: "#d9a441" }));
 const FISHER = [FOLK[0], FOLK[1], FOLK[2]]; // beach fishermen, civilian clothes
-const SCIENTIST = { ...townsfolk(0), hat: "cap" as const, cap: "#f5f0e6" }; // 1883 observer, white cap
+const SCIENTIST = { ...townsfolk(0), hat: "cap" as const, cap: "#f5f0e6", jacket: "#e8e2d0" }; // 1883 observer, white cap — D7: jaket krem (dulu biru #3f6fb5, sama dengan FOLK[0], tak teridentifikasi di S7b)
 /** Pak Darma, penjaga mercusuar Selat Sunda — TOKOH FIKSI (naskah v2).
  * Navy keeper's jacket, dark keeper's cap, moustache. He is the face of the
  * short: shot 1/3 close-ups use scale 1.5 at ~3.5 m (head + shoulders fill
@@ -191,10 +191,13 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // S6a: Darma HELPS a seated survivor up — arm stretched toward them
         // (their right, screen-right); 5 more survivors huddle behind
         // (F-11: 9 figures, 8 distinct outfits — 6 FOLK palettes + KID + Darma)
-        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6 }, 1.2);
-        put({ i: 62, o: FOLK[2], okey: "f2" }, 39, 0, 21.2, { mode: "sit", expr: "pained" });
+        // D7 A1: penyintas DUDUK digeser ke tengah + lebih dekat ke Darma
+        // ((39,21.2)->(38.9,20.6), look S6a ikut geser), Darma condong ke
+        // penyintas (tilt +0.26), FOLK[0] keluar dari tepi kanan.
+        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6, tilt: 0.26 }, 1.2);
+        put({ i: 62, o: FOLK[2], okey: "f2" }, 38.9, 0, 20.6, { mode: "sit", expr: "pained" });
         put({ i: 64, o: KID, okey: "kid" }, 41, 0, 26, { mode: "stand", expr: "nervous" }, 0.72);
-        put({ i: 65, o: FOLK[0], okey: "f0" }, 38.5, 0, 22, { mode: "stand", expr: "dazed", headTilt: -0.15 });
+        put({ i: 65, o: FOLK[0], okey: "f0" }, 37.5, 0, 24, { mode: "stand", expr: "dazed", headTilt: -0.15 });
         put({ i: 66, o: FOLK[1], okey: "f1" }, 41.5, 0, 21, { mode: "stand", expr: "nervous", headTilt: -0.15 });
         put({ i: 67, o: FOLK[3], okey: "f3" }, 38, 0, 26, { mode: "stand", expr: "dazed", headTilt: -0.15 });
         put({ i: 68, o: FOLK[4], okey: "f4" }, 41.5, 0, 25, { mode: "stand", expr: "pained", headTilt: -0.15 });
@@ -206,9 +209,11 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // No water-sharing: no cup/jug prop exists in the kit or the world
         // (see shot-spec.md §6) — the implemented verb is MENOLONG (helping
         // the injured up), the rulebook's first S6b alternative.
-        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6 }, 1.2);
-        put({ i: 62, o: FOLK[2], okey: "f2" }, 39, 0, 21.2, { mode: "stand", expr: "pained", headTilt: -0.15 });
-        put({ i: 63, o: FOLK[4], okey: "f4" }, 41, 0, 22, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.5 });
+        // D7 A2: penyintas BERDIRI di posisi SAMA (kontinuitas), helper
+        // FOLK[4] merapat ((41,22)->(40.6,21.8)), Darma condong (tilt +0.21).
+        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.6, tilt: 0.21 }, 1.2);
+        put({ i: 62, o: FOLK[2], okey: "f2" }, 38.9, 0, 20.6, { mode: "stand", expr: "pained", headTilt: -0.15 });
+        put({ i: 63, o: FOLK[4], okey: "f4" }, 40.6, 0, 21.8, { mode: "stand", expr: "neutral", headTilt: -0.15, wave: 0.5 });
         put({ i: 64, o: KID, okey: "kid" }, 41, 0, 26, { mode: "stand", expr: "nervous" }, 0.72);
       }
       break;
@@ -223,7 +228,9 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       } else {
         // S7b: close-medium, scientist + villager LISTENING on the shore —
         // heads tilted up, the glowing rings crossing the sea behind them
-        put({ i: 71, o: SCIENTIST, okey: "sci" }, 47, 0, 29, { mode: "stand", expr: "neutral", headTilt: -0.25 }, 1.3);
+        // D7: ilmuwan pegang surat (prop "letter", alat ukur era itu) + scale
+        // 1.3->1.4 — jaket krem (di atas) membedakannya dari FOLK[3].
+        put({ i: 71, o: SCIENTIST, okey: "sci" }, 47, 0, 29, { mode: "stand", expr: "neutral", headTilt: -0.25, prop: "letter" }, 1.4);
         put({ i: 72, o: FOLK[3], okey: "f3" }, 43, 0, 31, { mode: "stand", expr: "shock", headTilt: -0.2 }, 1.2);
       }
       break;
@@ -288,8 +295,13 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // Pindah ke lereng batu yang sama, kaki menapak permukaan:
         // Darma (60, 0.4, 48) — permukaan 2,6-(2,92/4)*3 = +0,41;
         // kid (59, 0, 47) — permukaan 2,6-(3,54/4)*3 = -0,05.
+        // D7: kid (59,47) TERTUTUP kaki Darma (kartu kid seluruhnya di dalam
+        // rentang kartu Darma, NDC +0,11..+0,57 vs Darma +0,02..+0,94) —
+        // pindah ke kanan-layar Darma di lereng batu yang sama:
+        // kid (61, 1.35, 47.3) — permukaan 2,6-(1,68/4)*3 = +1,34; look S9b
+        // ikut geser ke (60,47.5) supaya kid (NDC ~+0,3..+0,84) masuk frame.
         put({ i: 91, o: DARMA, okey: "darma" }, 60, 0.4, 48, { mode: "stand", expr: "relief", headTilt: -0.25, wave: 0.5 }, 1.2);
-        put({ i: 92, o: KID, okey: "kid" }, 59, 0, 47, { mode: "stand", expr: "laugh", headTilt: -0.25 }, 0.72);
+        put({ i: 92, o: KID, okey: "kid" }, 61, 1.35, 47.3, { mode: "stand", expr: "laugh", headTilt: -0.25 }, 0.72);
       } else {
         // S9c: wide from the cape — Darma back at his post, small; the wide
         // is about the three landmarks (lighthouse + Anak + old cone)
@@ -302,9 +314,16 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
     }
     case 10: { // golden close: waving kid + fishermen + the keeper, smiling (CTA beat, no text)
       // REWORK: Darma waves too now (he stands by the kid, arm raised)
-      put({ i: 101, o: KID, okey: "kid" }, 43, 0, 15, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
-      put({ i: 102, o: FISHER[2], okey: "f2" }, 38, 0, 18, { mode: "stand", expr: "smile" });
-      put({ i: 103, o: DARMA, okey: "darma" }, 46, 0, 16.5, { mode: "stand", expr: "relief", wave: 0.6 + 0.4 * Math.sin(t * 8) }, 1.2);
+      // D7 re-stage: kamera turun ke pantai (story.ts) — trio ke tepi pasir
+      // yang menghadap kamera (dulu (43,15)/(38,18)/(46,16.5): Anak+nelayan
+      // terkubur lereng scree, hanya Darma ~7% terbaca).
+      put({ i: 101, o: KID, okey: "kid" }, 51, 0, 27, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
+      put({ i: 102, o: FISHER[2], okey: "f2" }, 54, 0, 20, { mode: "stand", expr: "smile" });
+      put({ i: 103, o: DARMA, okey: "darma" }, 50, 0, 26, { mode: "stand", expr: "relief", wave: 0.6 + 0.4 * Math.sin(t * 8) }, 1.2);
+      // D7: 2 nelayan tambahan di pasir depan — hanya terbaca di S10b crane
+      // (di S10a keduanya off-frame kiri, NDC <-2, terverifikasi pinhole).
+      put({ i: 104, o: FISHER[0], okey: "f0" }, 44, 0, 30, { mode: "stand", expr: "smile" });
+      put({ i: 105, o: FISHER[1], okey: "f1" }, 40, 0, 24, { mode: "stand", expr: "smile" });
       break;
     }
     default: break;
