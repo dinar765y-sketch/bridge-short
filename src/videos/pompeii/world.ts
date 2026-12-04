@@ -72,6 +72,13 @@ export class PompeiiWorld {
   private peel = new THREE.Group(); // oven peel (S1a pull) — blade + handle + loaf, animasi di update()
   private strata = new THREE.Group();
   private breadSlab = new THREE.Group();
+  // P5v2 (A1 "ATAU" — prop berubah keadaan): garis tinta S6, debu cetakan S8b,
+  // garis telusur S7, puing S4, roti slab S9b (menyusut saat diangkat).
+  private inkLine: THREE.Mesh;
+  private castDust: THREE.Mesh;
+  private traceLine: THREE.Mesh;
+  private debris = new THREE.Group();
+  private breadLoaf: { m: THREE.Mesh; b: THREE.Vector3 }[] = [];
   private ship = new THREE.Group();
   private terrace = new THREE.Group();
   private town = new THREE.Group();
@@ -320,6 +327,12 @@ export class PompeiiWorld {
       scroll.rotation.z = Math.PI / 2; scroll.position.set(-2, 2.05, 97); this.terrace.add(scroll);
       const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.02, 0.7), M.sail);
       sheet.position.set(-1.2, 2.0, 97); sheet.rotation.y = 0.2; this.terrace.add(sheet);
+      // P5v2: garis tinta di lembaran — TUMBUH saat Pliny menulis (S6, f1000-1100,
+      // update(): scale.x 0.001 -> 1, tumbuh kiri->kanan). Anak sheet (koordinat lokal).
+      // Panjang 0.5 m (bukan 0.7): ujung timur garis (x dunia -1.05) tetap IN di CU
+      // S6b (fov 30 sempit; garis 0.7 m ujungnya -0.85 = OUT ndc 1.09-1.49, probe v2).
+      this.inkLine = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.015, 0.05), M.dark);
+      this.inkLine.position.set(-0.35, 0.02, 0); sheet.add(this.inkLine);
     }
     R.add(this.terrace);
     // ---- rescue ship (shot 6): hull + mast + sail on the bay ----
@@ -369,6 +382,14 @@ export class PompeiiWorld {
       arm.rotation.z = Math.PI / 2 - 0.5; arm.position.set(px - 0.1, -D + 0.3, pz + 0.45);
       this.castFigure.add(arm);
       this.pit.add(this.castFigure);
+      // P5v2: debu abu di atas cetakan — MEMUDAR saat arkeolog menyikat (S8b,
+      // update(): opacity 0.75 -> 0, f1451-1556). Kapsul sedikit lebih besar dari
+      // badan cetakan, menutupi bentuk putihnya saat masih berdebu; saat disikat,
+      // bentuk tubuh muncul (A1: prop berubah keadaan).
+      const dustMat = new THREE.MeshBasicMaterial({ color: "#b9ac93", transparent: true, opacity: 0.75 });
+      this.castDust = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.2, 4, 10), dustMat);
+      this.castDust.rotation.z = Math.PI / 2 - 0.12; this.castDust.position.set(px, -D + 0.35, pz);
+      this.pit.add(this.castDust);
     }
     R.add(this.pit);
     // ---- bakery oven (shot 1 + shot 4 dilemma bg): brick oven + fresh loaves on the slab and side table ----
@@ -434,6 +455,12 @@ export class PompeiiWorld {
       const loaf = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), M.wood);
       loaf.scale.set(1, 0.45, 0.8); loaf.position.set(1.5, 4.9, -12.1); loaf.castShadow = true;
       this.strata.add(loaf);
+      // P5v2: garis telusur di dinding strata — TUMBUH mengikuti tangan arkeolog
+      // (S7, f1167-1350, update(): scale.x 0.001 -> 1, tumbuh dari tangan ke barat).
+      // Muka strata di z=-12.25; garis di z=-12.2 (tepat di depannya), y=1.6 (lapisan abu).
+      this.traceLine = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.05), M.plaster);
+      this.traceLine.position.set(0.8, 1.6, -12.2); this.traceLine.scale.set(0.001, 1, 1);
+      this.strata.add(this.traceLine);
     }
     R.add(this.strata);
     // ---- bread callback (shot 9): the carbonised loaf, black but whole, on a stone slab ----
@@ -445,21 +472,41 @@ export class PompeiiWorld {
       this.breadSlab.add(ped);
       const loaf = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), M.loafBurnt);
       loaf.scale.set(1, 0.42, 0.72); loaf.position.set(2, 0.72, 12); loaf.castShadow = true;
-      this.breadSlab.add(loaf);
+      this.breadSlab.add(loaf); this.breadLoaf.push({ m: loaf, b: loaf.scale.clone() });
       const split = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 8), M.crumb);
       split.scale.set(1, 0.35, 0.7); split.position.set(2, 0.95, 12); split.castShadow = true;
-      this.breadSlab.add(split);
+      this.breadSlab.add(split); this.breadLoaf.push({ m: split, b: split.scale.clone() });
       for (const [cx, cz, ry] of [[1.85, 12.1, 0.4], [2.15, 11.9, -0.3]] as const) {
         const crack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.03, 0.08), M.dark);
         crack.position.set(cx, 0.98, cz); crack.rotation.y = ry; this.breadSlab.add(crack);
+        this.breadLoaf.push({ m: crack, b: crack.scale.clone() }); // P5v2: retak ikut menyusut
       }
       const crumbGeo = new THREE.SphereGeometry(0.09, 8, 6);
       for (const [cx, cz] of [[1.4, 12.4], [2.6, 11.7], [2.3, 12.5]] as const) {
         const c = new THREE.Mesh(crumbGeo, M.loafBurnt);
-        c.position.set(cx, 0.55, cz); this.breadSlab.add(c);
+        c.position.set(cx, 0.55, cz); this.breadSlab.add(c); // remah TETAP di slab (tidak menyusut)
       }
     }
     R.add(this.breadSlab);
+    // ---- P5v2 (A5): puing S4 — genteng jatuh + keranjang terbalik + tumpukan abu
+    // di sepanjang jalur lari Titus (x≈0, z 12-18). Muncul saat abu mulai turun
+    // (ashAt > 0.3, dari S3; update() mengatur visible) — BUKAN di S1 yang damai.
+    {
+      for (const [tx, tz, ry] of [[-0.5, 13, 0.4], [0.8, 15.5, -0.3], [-1.2, 17, 0.9], [1.5, 13.5, 0.2]] as const) {
+        const tile = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.08, 0.5), M.roof);
+        tile.position.set(tx, 0.05, tz); tile.rotation.y = ry; tile.castShadow = true;
+        this.debris.add(tile);
+      }
+      const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.28, 0.5, 10), M.wood);
+      basket.rotation.z = Math.PI / 2; basket.position.set(1.2, 0.3, 16.5); basket.castShadow = true;
+      this.debris.add(basket);
+      for (const [hx, hz, s] of [[-1.5, 14, 1.2], [0.5, 17.5, 1.5], [2, 15, 0.9]] as const) {
+        const heap = new THREE.Mesh(new THREE.ConeGeometry(0.7 * s, 0.5 * s, 10), M.ash);
+        heap.position.set(hx, 0.2 * s, hz); heap.castShadow = true;
+        this.debris.add(heap);
+      }
+      R.add(this.debris);
+    }
   }
 
   private shotSun(id: number, s: ShotDef, L: LightPreset) {
@@ -608,6 +655,28 @@ export class PompeiiWorld {
     }
     this.strata.visible = id === 7;
     this.breadSlab.visible = id === 9;
+    // ---- P5v2 (A1 "ATAU" — prop berubah keadaan, update per-frame) ----
+    // (a) garis tinta TUMBUH saat Pliny menulis (S6, f1000-1100), kiri->kanan.
+    const ik = id === 6 ? smooth((f - 1000) / 100) : 0;
+    this.inkLine.scale.x = Math.max(0.001, ik);
+    this.inkLine.position.x = -0.35 + 0.25 * ik;
+    this.inkLine.visible = id === 6 && ik > 0.001;
+    // (b) debu cetakan MEMUDAR saat disikat (S8b, f1451-1556): opacity 0.75 -> 0.
+    const dk = id === 8 ? smooth((f - 1451) / 105) : 0;
+    (this.castDust.material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - dk);
+    this.castDust.visible = id === 8 && dk < 1;
+    // (c) garis telusur TUMBUH mengikuti tangan (S7, f1167-1350).
+    const tk = id === 7 ? smooth((f - 1167) / 183) : 0;
+    this.traceLine.scale.x = Math.max(0.001, tk);
+    this.traceLine.position.x = 0.8 - 0.8 * tk;
+    this.traceLine.visible = id === 7 && tk > 0.001;
+    // (d) puing S4 muncul saat abu turun (ashAt > 0.3, dari S3), bukan di S1 damai.
+    this.debris.visible = ash > 0.3;
+    // (e) roti 3D di lempengan MENYUSUT saat diangkat (S9b, f1674-1720) — ia
+    // memegang roti itu (toon loaf naik), jadi roti di slab hilang; remah tetap.
+    const lk = id === 9 ? smooth((f - 1674) / 46) : 0;
+    const ls = Math.max(0.001, 1 - lk);
+    this.breadLoaf.forEach(({ m, b }) => m.scale.set(b.x * ls, b.y * ls, b.z * ls));
     // ---- cast ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = pompeiiStage(id, t, { pos: cam.position, right });

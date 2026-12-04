@@ -476,6 +476,17 @@ export type FrontOpts = {
    *  (escape). Both hands at ±1.7*T.a on clear diagonals (D9 reach distance)
    *  so the "torn between two choices" reads in one frame. */
   torn?: boolean;
+  /** P5v2 (STANDAR-AKSI-V2, A1): tiap gestur boolean di atas punya interpolasi
+   *  0..1 dari pose gantung (lengan di sisi) ke pose gestur penuh — lengan
+   *  NAIK / MERENTANG / MENURUN sepanjang sub-shot, bukan pop. Bila K tidak
+   *  diisi, gestur boolean = K 1 (perilaku lama persis, tidak ada yang berubah).
+   *  liftK = lengan prop (loaf/shard/jug): 0 = rendah (dekat slab/pinggang),
+   *  1 = terangkat di atas kepala (roti/cetakan diangkat). sweepK = geser
+   *  horizontal tangan reach (satuan T.a, + = ke kanan layar) untuk sapuan
+   *  menulis/menyikat. waveK = lengan lambaian naik dulu (0 = gantung) baru
+   *  melambai (wave = fase ayun). */
+  pointK?: number; shieldK?: number; coverK?: number; tornK?: number; reachK?: number;
+  liftK?: number; waveK?: number; sweepK?: number;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
 };
@@ -488,6 +499,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
+    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -564,27 +576,23 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   // reaching arms instead of the seated arms — the kneel is what puts the hand
   // on the ground. No existing caller sets sit+reach or fall+reach, so the
   // reorder changes no other shot.
-  if (reach) {
-    // D9: both arms forward-down on a CLEAR DIAGONAL — bend over a fallen survivor,
-    // touch new ground. D8b's hands (±1.3*T.a) were still only ~27u outside the torso
-    // silhouette and dropped almost vertically along the torso edge, so the gesture
-    // read as arms hanging. Hands now at ±1.7*T.a (~65u outside the torso) and the
-    // elbow sits out at ±1.35*T.a, so the arm angles down-FORWARD (39° below
-    // horizontal), not down along the jacket.
-    // D9b (fix S9b): `touch` MUST land on the sole line. The old formula
-    // S[1]+0.85*HH stopped 0.33*HH (~76u, ~14 cm) ABOVE the ground in a kneel:
-    // the sit lowers chin to sole-1.3*HH, so S[1]+0.85*HH = sole-0.33*HH — the
-    // 0.85 factor was computed for a standing shoulder. The hand hovered and the
-    // parent read "tidak sentuh tanah". hy is now measured from `sole` directly.
-    // NOTE the lean rotates the hands: with tilt 15°, targeting the sole itself
-    // would put the downhill hand ~19u UNDER it — below the sand surface, where
-    // the ground occludes the card (invisible hand). sole-0.22*HH lands the
-    // downhill hand ~12u above the sole (planted, visible) and the uphill hand
-    // reaches to ~91u above it — one hand touches, as designed.
+  if (reach || reachK !== undefined) {
+    // P5v2: reachK 0..1 — lengan merentang dari gantung (K 0) ke reach penuh
+    // (K 1). Tanpa reachK = reach penuh (perilaku lama). sweepK menggeser
+    // tangan reach horizontal (sapuan menulis/menyikat).
+    // Geometri D9 (dipertahankan): tangan ±1.7*T.a (~65u di luar torso) +
+    // siku ±1.35*T.a = diagonal 39° ke bawah-depan, bukan vertikal di tepi
+    // torso (D8b: ±1.3*T.a terbaca lengan menggantung). touch: hy = sole -
+    // 0.22*HH (D9b: rumus lama S[1]+0.85*HH berhenti 0.33*HH DI ATAS tanah
+    // saat kneel — tangan melayang, "tidak sentuh tanah").
+    const k = reachK ?? 1;
     for (const side of [-1, 1]) {
       const S = sh(side);
       const hy = touch ? sole - 0.22 * HH : S[1] + 0.55 * HH;
-      arms.push({ pts: [S, [tcx + side * 1.35 * T.a, S[1] + 0.25 * HH], [tcx + side * 1.7 * T.a, hy]], front: true });
+      const hg = hang(side, side > 0 ? sw : -sw);
+      const gE: P2 = [tcx + side * 1.35 * T.a, S[1] + 0.25 * HH];
+      const gH: P2 = [tcx + side * 1.7 * T.a + sweepK * T.a, hy];
+      arms.push({ pts: [S, lerp2(hg[1], gE, k), lerp2(hg[2], gH, k)], front: true });
     }
   } else if (mode === "sit") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.1 * T.a + 6 * u), sh(side)[1] + 0.4 * HH], [tcx + side * (1.2 * T.a + 10 * u), torsoBot + 0.04 * HH]], front: false });
   else if (mode === "fall") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.15 * T.a + 12 * u), sh(side)[1] - 0.25 * HH], [tcx + side * (1.3 * T.a + 24 * u), sh(side)[1] - 0.68 * HH]], front: false });
@@ -597,52 +605,74 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const S = sh(1);
     cupHand = [tcx + 1.6 * H.a, hc + 0.18 * HH];
     arms.push({ pts: [S, [tcx + 1.25 * T.a + 6 * u, S[1] - 0.42 * HH], cupHand], front: true });
-  } else if (shield) {
+  } else if (shield || shieldK !== undefined) {
     // P5: shield the eyes from the eruption column — right hand flat at the
     // forehead, far outside the head edge (1.7*H.a, D9 cup distance) + a flat
     // palm drawn AFTER the head (see below). Left arm hangs. The look-up is
     // set by headTilt in cast.ts (negative = tilt the head back/up).
+    // P5v2: shieldK 0..1 — tangan NAIK dari gantung ke dahi (tanpa shieldK =
+    // penuh, perilaku lama). shieldHand mengikuti (palm digambar setelah kepala).
+    const k = shieldK ?? 1;
     arms.push({ pts: hang(-1, -sw), front: false });
     const S = sh(1);
-    shieldHand = [tcx + 1.7 * H.a, hc - 0.5 * HH];
-    arms.push({ pts: [S, [tcx + 1.25 * T.a + 6 * u, S[1] - 0.55 * HH], shieldHand], front: true });
-  } else if (cover) {
+    const hg = hang(1, sw);
+    const gH: P2 = [tcx + 1.7 * H.a, hc - 0.5 * HH];
+    shieldHand = lerp2(hg[2], gH, k);
+    arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.25 * T.a + 6 * u, S[1] - 0.55 * HH], k), shieldHand], front: true });
+  } else if (cover || coverK !== undefined) {
     // P5: both hands over the head, protecting from falling pumice — hands
     // ABOVE the crown (crown - 0.5*HH), arms up-out on clear diagonals. The
     // hands clear the head entirely, so no after-head drawing is needed.
+    // P5v2: coverK 0..1 — kedua tangan NAIK dari gantung ke atas kepala
+    // (tanpa coverK = penuh, perilaku lama).
+    const k = coverK ?? 1;
     for (const side of [-1, 1]) {
       const S = sh(side);
-      arms.push({ pts: [S, [tcx + side * 1.3 * T.a, S[1] - 0.55 * HH], [tcx + side * 0.9 * H.a, crown - 0.5 * HH]], front: true });
+      const hg = hang(side, side > 0 ? sw : -sw);
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + side * 1.3 * T.a, S[1] - 0.55 * HH], k), lerp2(hg[2], [tcx + side * 0.9 * H.a, crown - 0.5 * HH], k)], front: true });
     }
-  } else if (torn) {
+  } else if (torn || tornK !== undefined) {
     // P5: torn between two choices — left hand down-left (oven/livelihood),
     // right hand up-right (door/escape). Both at ±1.7*T.a (D9 reach distance,
     // ~65u outside the torso) so the dilemma reads in a single frame.
+    // P5v2: tornK 0..1 — kedua lengan MERENTANG dari gantung ke diagonal
+    // torn (tanpa tornK = penuh, perilaku lama).
+    const k = tornK ?? 1;
     const SL = sh(-1), SR = sh(1);
-    arms.push({ pts: [SL, [tcx - 1.35 * T.a, SL[1] + 0.25 * HH], [tcx - 1.7 * T.a, SL[1] + 0.55 * HH]], front: true });
-    arms.push({ pts: [SR, [tcx + 1.35 * T.a, SR[1] - 0.25 * HH], [tcx + 1.7 * T.a, SR[1] - 0.6 * HH]], front: true });
+    const hgL = hang(-1, -sw), hgR = hang(1, sw);
+    arms.push({ pts: [SL, lerp2(hgL[1], [tcx - 1.35 * T.a, SL[1] + 0.25 * HH], k), lerp2(hgL[2], [tcx - 1.7 * T.a, SL[1] + 0.55 * HH], k)], front: true });
+    arms.push({ pts: [SR, lerp2(hgR[1], [tcx + 1.35 * T.a, SR[1] - 0.25 * HH], k), lerp2(hgR[2], [tcx + 1.7 * T.a, SR[1] - 0.6 * HH], k)], front: true });
   } else {
     arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (rifle) {
       const G = lerp2(R0, R1, 0.1);
       arms.push({ pts: [sh(1), [tcx + 1.12 * T.a + 5 * u, sh(1)[1] + 0.45 * HH], G], front: false });
-    } else if (point) {
+    } else if (point || pointK !== undefined) {
       // D9: POINT at the red sun — the arm is a CLEAR DIAGONAL up-right: hand at
       // [S[0]+1.6*T.a, S[1]-0.9*HH] = (518,247), ~100u clear of the head edge, with
       // the elbow out at 1.2*T.a so the arm angles up instead of passing the head.
       // D8's hand (1.18*T.a+28u) sat on the head edge and the finger was drawn
       // before the head (covered). The finger is now drawn AFTER the head.
+      // P5v2: pointK 0..1 — lengan NAIK dari gantung ke tunjuk penuh (tanpa
+      // pointK = penuh, perilaku lama). pointHand mengikuti (jari digambar
+      // setelah kepala).
+      const k = pointK ?? 1;
       const S = sh(1);
-      const Hd: P2 = [S[0] + 1.6 * T.a, S[1] - 0.9 * HH];
-      arms.push({ pts: [S, [tcx + 1.2 * T.a, S[1] - 0.45 * HH], Hd], front: true });
+      const hg = hang(1, sw);
+      const Hd: P2 = lerp2(hg[2], [S[0] + 1.6 * T.a, S[1] - 0.9 * HH], k);
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.2 * T.a, S[1] - 0.45 * HH], k), Hd], front: true });
       pointHand = Hd;
-    } else if (wave !== undefined) {
+    } else if (wave !== undefined || waveK !== undefined) {
       // D8: wave goodbye — raised right arm, palm open; `wave` is a D8c phase 0..1
       // for the small side-to-side sway.
+      // P5v2: waveK 0..1 — lengan NAIK dulu dari gantung ke posisi lambai
+      // (tanpa waveK = terangkat, perilaku lama); ayun sin tetap jalan di atasnya.
       const S = sh(1);
-      const wv = wave!;
-      const Hd: P2 = [tcx + 1.18 * T.a + 16 * u + 12 * u * wv, S[1] - 0.6 * HH];
-      arms.push({ pts: [S, [tcx + 1.1 * T.a + 10 * u + 3 * u * wv, S[1] - 0.22 * HH], Hd], front: false });
+      const wv = wave ?? 0.5;
+      const k = waveK ?? 1;
+      const hg = hang(1, sw);
+      const Hd: P2 = lerp2(hg[2], [tcx + 1.18 * T.a + 16 * u + 12 * u * wv, S[1] - 0.6 * HH], k);
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.1 * T.a + 10 * u + 3 * u * wv, S[1] - 0.22 * HH], k), Hd], front: false });
     } else if (prop === "palm") {
       // D8b: catching ash needs the hand UP (palm up, under the falling ash), not at
       // the waist — D8's waist palm + 2u ash dots were invisible. Raised arm (wave
@@ -662,8 +692,19 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // P5: the same held-out arm serves a fresh loaf to a customer (S1b) and
       // holds a pottery shard up for the camera (S10b) — the object is drawn
       // at this hand in the prop pass below (loaf/shard get their own shape).
+      // P5v2: liftK 0..1 — tangan prop dari RENDAH (dekat slab/pinggang,
+      // S[1]+0.55*HH) ke TERANGKAT di atas kepala (S[1]-0.9*HH): roti/cetakan
+      // DIANGKAT, bukan sudah terangkat. Tanpa liftK = posisi dada lama
+      // (S[1]+0.2*HH, perilaku lama persis).
       const S = sh(1);
-      arms.push({ pts: [S, [tcx + 1.3 * T.a + 4 * u, S[1] + 0.1 * HH], [tcx + 1.6 * T.a, S[1] + 0.2 * HH]], front: true });
+      const hg = hang(1, sw);
+      const lo: P2 = [tcx + 1.6 * T.a, S[1] + 0.55 * HH];
+      const hi: P2 = [tcx + 1.6 * T.a, S[1] - 0.9 * HH];
+      const Hd: P2 = liftK === undefined ? [tcx + 1.6 * T.a, S[1] + 0.2 * HH] : lerp2(lo, hi, liftK);
+      const El: P2 = liftK === undefined
+        ? [tcx + 1.3 * T.a + 4 * u, S[1] + 0.1 * HH]
+        : lerp2(hg[1], [tcx + 1.3 * T.a + 4 * u, S[1] - 0.45 * HH], liftK);
+      arms.push({ pts: [S, El, Hd], front: true });
     } else if (prop === "icecream" || prop === "letter") {
       const S = sh(1);
       arms.push({ pts: [S, [tcx + 1.05 * T.a + 4 * u, S[1] + 0.45 * HH], [tcx + 0.5 * T.a, S[1] + 0.4 * HH]], front: true });
