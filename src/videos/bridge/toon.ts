@@ -457,8 +457,10 @@ export type FrontOpts = {
   drink?: boolean;
   /** D9: touch = the reach goes all the way to the GROUND (one hand touches the
    *  new shore) — the hand drops to the sole line instead of stopping mid-shin.
-   *  Only reaches the ground in a kneel (mode "sit" lowers the torso); in a
-   *  standing bend it is a deep reach toward the ground. */
+   *  D9b: measured from `sole` (sole-0.08*HH); the old S[1]+0.85*HH stopped
+   *  0.33*HH above the ground in a kneel. Only reaches the ground in a kneel
+   *  (mode "sit" lowers the torso); in a standing bend it is a deep reach
+   *  toward the ground. Only S9b sets touch:true. */
   touch?: boolean;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
@@ -551,11 +553,20 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     // silhouette and dropped almost vertically along the torso edge, so the gesture
     // read as arms hanging. Hands now at ±1.7*T.a (~65u outside the torso) and the
     // elbow sits out at ±1.35*T.a, so the arm angles down-FORWARD (39° below
-    // horizontal), not down along the jacket. `touch` (S9b kneel): the hand drops
-    // to S[1]+0.85*HH — in a kneel that lands on the sole line (the ground).
+    // horizontal), not down along the jacket.
+    // D9b (fix S9b): `touch` MUST land on the sole line. The old formula
+    // S[1]+0.85*HH stopped 0.33*HH (~76u, ~14 cm) ABOVE the ground in a kneel:
+    // the sit lowers chin to sole-1.3*HH, so S[1]+0.85*HH = sole-0.33*HH — the
+    // 0.85 factor was computed for a standing shoulder. The hand hovered and the
+    // parent read "tidak sentuh tanah". hy is now measured from `sole` directly.
+    // NOTE the lean rotates the hands: with tilt 15°, targeting the sole itself
+    // would put the downhill hand ~19u UNDER it — below the sand surface, where
+    // the ground occludes the card (invisible hand). sole-0.22*HH lands the
+    // downhill hand ~12u above the sole (planted, visible) and the uphill hand
+    // reaches to ~91u above it — one hand touches, as designed.
     for (const side of [-1, 1]) {
       const S = sh(side);
-      const hy = S[1] + (touch ? 0.85 : 0.55) * HH;
+      const hy = touch ? sole - 0.22 * HH : S[1] + 0.55 * HH;
       arms.push({ pts: [S, [tcx + side * 1.35 * T.a, S[1] + 0.25 * HH], [tcx + side * 1.7 * T.a, hy]], front: true });
     }
   } else if (mode === "sit") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.1 * T.a + 6 * u), sh(side)[1] + 0.4 * HH], [tcx + side * (1.2 * T.a + 10 * u), torsoBot + 0.04 * HH]], front: false });

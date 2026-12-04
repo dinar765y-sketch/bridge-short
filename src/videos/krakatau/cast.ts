@@ -387,8 +387,20 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // the `touch` hand lands ON the sole line — a standing bend cannot reach
         // the ground: the arm + 0.55 tilt only drop the hand to ~0.5 m) + the kid
         // POINTS at the cone (point). The kneel is a bow to the newborn land.
-        put({ i: 91, o: DARMA, okey: "darma" }, -46, 0, 36, { mode: "sit", expr: "relief", headTilt: 0.6, reach: true, touch: true, tilt: 0.55 }, 1.2);
-        put({ i: 92, o: KID, okey: "kid" }, -44, 0, 38, { mode: "stand", expr: "laugh", headTilt: -0.25, point: true }, 0.72);
+        // D9b (fix S9b — parent: "berdiri tegak, tidak sentuh tanah, tidak
+        // ada anak menunjuk"): the kneel DID render (sit legs + reach arms are in
+        // the texture — verified by draw probe), but it READ as standing, because
+        // (1) tilt/headTilt are DEGREES and 0.55/0.6 ≈ 0 — the torso stayed
+        // vertical, the head level (same systemic scale issue in every shot's
+        // tilt/headTilt 0.1-0.6, left untouched elsewhere — those shots are
+        // verified LOLOS); (2) the old touch math stopped 0.33*HH above the
+        // ground (fixed in toon.ts: hy from sole now); (3) the kid was OUT of
+        // frame (NDC x +1.65..+2.08) — kid moved beside Darma (-45,0,37) and the
+        // S9b camera pulled back + re-aimed (story.ts, NDC-verified). Lean 15°
+        // toward the cone + head cocked 10° so the bow reads; one hand plants
+        // on the sand (the downhill hand under the lean).
+        put({ i: 91, o: DARMA, okey: "darma" }, -46, 0, 36, { mode: "sit", expr: "relief", headTilt: 10, reach: true, touch: true, tilt: 15 }, 1.2);
+        put({ i: 92, o: KID, okey: "kid" }, -45, 0, 37, { mode: "stand", expr: "laugh", headTilt: -0.25, point: true }, 0.72);
       } else {
         // S9c: wide from the cape — Darma back at his post, small; the wide
         // is about the three landmarks (lighthouse + Anak + old cone)

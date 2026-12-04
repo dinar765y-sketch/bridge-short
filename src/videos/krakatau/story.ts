@@ -329,7 +329,7 @@ const S9a = (f: number) => {
   const wadeK = clamp01((t - 64.49) / 3.62); // mirrors cast.ts S9a wade
   return dolly([-61 + 6 * wadeK, 2, 47 - 4 * wadeK], [-54 + 8 * wadeK, 1.5, 40 - 3 * wadeK], pushK(f, 1935, 0.002), { fov: 55 });
 };
-const S9b = (f: number) => dolly([-49.5, 2, 39.5], [-44.5, 2, 35.5], pushK(f, 2043, 0.002), { fov: 50 }); // D9: WEST BEACH, CLOSER — Darma KNEELS to touch the new shore (1.04 m tall kneeling, so the camera moves to ~5 m to keep him ≥20% of frame), Anak big behind him, kid pointing
+const S9b = (f: number) => dolly([-51, 2, 41], [-45, 2, 36.5], pushK(f, 2043, 0.002), { fov: 50 }); // D9: WEST BEACH, CLOSER — Darma KNEELS to touch the new shore (1.04 m tall kneeling, so the camera moves to ~5 m to keep him ≥20% of frame), Anak big behind him, kid pointing. D9b: camera pulled back 1.5 m + look re-aimed to the pair midpoint (-45,2,36.5) — the old look (-44.5,2,35.5) put the kid at NDC x +1.65..+2.08 (OUT of frame); NDC-verified f2044/2090/2136: Darma x -0.55..-0.67, kid x +0.21..+0.26, pointing hand +0.43..+0.51, all IN; Darma ~22% frame height.
 // D3c r2 (3 Des): v1 GAGAL di f1796 — Anak tertutup lereng kerucut tua
 // (sightline (95,60)->Anak menabrak scree, clearance -5,8 m ke alas;
 // hanya ujung 1-2 m mengintip) + menara blur raksasa (33 m dari kamera,
