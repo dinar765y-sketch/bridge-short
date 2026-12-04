@@ -171,8 +171,11 @@ const S5b = (f: number) => dolly([-1, 2.5, 106], [-1, 2, 88], pushK(f, 883, 0.00
 // (GAGAL lagi). Pliny PINDAH ke (-2,98) SELATAN meja (cast.ts) + kamera MUNDUR
 // (z=102/100) + lebih rendah (y=3.0/2.5) + look ke Pliny+meja (97.5) — Pliny
 // di DEPAN meja (tidak terhalang), meja + kertas di belakangnya.
-const S6a = (f: number) => dolly([0, 3.0, 102], [-2, 1.2, 97.5], pushK(f, 959, 0.002), { fov: 40 });
-const S6b = (f: number) => dolly([0, 2.5, 100], [-2, 1.3, 97.5], pushK(f, 1063, 0.002), { fov: 36 });
+// FIX restill-3: Pliny BERDIRI + membungkuk (cast.ts) — kamera SEDANG (y=2.0,
+// bukan ATAS) dari tenggara (S6a) + timur (S6b, profile menulis) — badan +
+// reach + quill terlihat penuh (DUDUK dari ATAS = foreshorten, GAGAL).
+const S6a = (f: number) => dolly([2, 2.0, 103], [-2, 1.2, 97.5], pushK(f, 959, 0.002), { fov: 40 });
+const S6b = (f: number) => dolly([2, 1.8, 98], [-2, 1.3, 97.5], pushK(f, 1063, 0.002), { fov: 36 });
 // shot 7: DIAGRAM = DUNIA — strata cutaway, Fiorelli TRACE profile (push) face-on,
 // lalu oblique dari sisi lain (sudut berubah = yang terlihat berubah, R7)
 // FIX restill-1: kamera LAMA dari timur (8,-10) = strata (0,-14) 4 m di utara
@@ -193,7 +196,7 @@ const S7b = (f: number) => dolly([4, 2.5, -7], [0, 1.5, -13], pushK(f, 1259, 0.0
 // putih (di dasar galian, y=-2.6) terlihat + arkeolog (5.5,8) di tepi barat
 // menghadap timur ke cetakan (reach + brush ke cetakan).
 const S8a = (f: number) => dolly([10, 3.5, 12], [7, 0.8, 7], pushK(f, 1350, 0.0012), { fov: 46 }); // FIX restill-2b: kamera y=4.5 + look -0.5 = kepala arkeolog OUT di atas frame (ndc 1.04-1.10, probe) — kamera turun ke y=3.5 + look naik ke 0.8 (kepala IN ~0.3, galian IN ~-0.4)
-const S8b = (f: number) => dolly([11.5, 4.0, 8], [7, 0.0, 8], pushK(f, 1451, 0.002), { fov: 40 }); // FIX restill-2c: look -0.5 + push-in = kepala arkeolog OUT di atas frame (ndc 1.00->1.10, probe) — look naik ke 0.0 (kepala IN ~0.82-0.90, cetakan IN ~-0.65)
+const S8b = (f: number) => dolly([13.5, 3.0, 10], [7, 0.8, 8], pushK(f, 1451, 0.001), { fov: 36 }); // FIX restill-3b: kamera (14,3.0,10) = tinggi arkeolog 19.7% FAIL marginal (<20%) di f1451 — 0.5 m lebih dekat
 // shot 9 (Fiorelli 1863): bread callback — roti gosong CU dari utara (roti di
 // foreground bawah, arkeolog di belakangnya menjangkau menyentuh) -> HOLD roti
 // diangkat (close-up roti + tangan, sudut sisi — setup baru, bukan ulang S9a).

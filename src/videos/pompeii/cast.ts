@@ -182,7 +182,13 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // karena meja terlalu dekat + terlalu besar, mengisi frame). Pliny BARU di
       // (-2,98) = SELATAN meja (di depan meja, sama seperti S5) — ia duduk DI
       // DEPAN meja menghadap utara, kepala + reach + quill terlihat di atas meja.
-      put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "sit", expr: "neutral", reach: true, prop: "quill" }, 1.2);
+      // FIX restill-3: DUDUK + kamera tinggi = Pliny TERFORESHORTEN — hanya puncak
+      // kepala (rambut + mata) terlihat, badan/lengan/quill HILANG (GAGAL lagi,
+      // restill-2). Akar masalah: karakter DUDUK dari kamera ATAS tidak terbaca
+      // (D9: gesture harus besar + jelas). FIX: Pliny BERDIRI + membungkuk ke meja
+      // (tilt 15, menulis sambil berdiri — dramatis, ia menulis tergesa saat
+      // letusan) — badan + reach + quill terlihat penuh dari kamera sedang.
+      put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "stand", expr: "neutral", reach: true, prop: "quill", tilt: 15 }, 1.2);
       break;
     }
     case 7: {
