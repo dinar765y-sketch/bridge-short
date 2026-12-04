@@ -194,7 +194,7 @@ const S4a2 = (f: number) => dolly([0, 3.5, -81], [0, 3.5, -70], pushK(f, 822, 0.
 // probe-p6: 21,9-27,3% LEMAH + pedagang-0 di tepi kiri; probe-p6 ronde 2: 29,9% di
 // awal shot — base didekatkan 0,4 m lagi. Look diarahkan ke pasar (x 16,5) supaya
 // kios ikut masuk frame kanan.
-const S4b = (f: number) => dolly([14.7, 3.5, 18.6], [16.5, 1.4, 13.5], pushK(f, 880, 0.001), { fov: 46 }); // pasar dekat — RESTILL-1: kamera naik 1 m (y 2,5->3,5) melewati konter kios
+const S4b = (f: number) => dolly([12, 2.5, 18.5], [16, 1.2, 14], pushK(f, 880, 0.001), { fov: 46 }); // RESTILL-3: kamera pindah ke barat-daya (dulu [14.7,3.5,18.6] — bangku kios [17,17] menutupi pedagang-0, f880=f1019 identik); kini garis pandang bersih dari bangku, pedagang-0 ~6,2 m (~32%)
 // --- shot 5: juru tulis + peta langit ---
 // A3: look S5a mengikuti quill yang bergerak melintasi lontar (x -2 -> -1,7),
 // lalu NAIK saat quill diangkat (u>0,7).
@@ -203,7 +203,7 @@ const S5a = (f: number) => {
   const lift = clamp01((u - 0.7) / 0.3);
   return dolly([0.2, 2.2, 17.0], [-2 + 0.3 * u, 1.2 + 0.3 * lift, 14], pushK(f, 1020, 0.002), { fov: 44 });
 };
-const S5b = (f: number) => dolly([10, 4, 14], [-2, 0.8, 12], pushK(f, 1127, 0.0015), { fov: 46 }); // RESTILL-1: PETA LANTAI — kamera mundur ke timur (12,8 m) supaya sudut juru tulis<->peta 19° < FOV horizontal 26,8° (dulu [6,3,13]: keduanya OUT, sudut 28°)
+const S5b = (f: number) => dolly([-2, 2.0, 19], [-2, 0.7, 12], pushK(f, 1127, 0.0015), { fov: 46 }); // RESTILL-3: kamera pindah ke SELATAN segaris juru tulis<->peta (dulu timur 12,8 m — juru tulis ~12% + peta blob kuning); kini juru tulis ~5,4 m (~30%, duduk) + peta lantai di belakangnya
 // --- shot 6: Trowulan ---
 const S6a = (f: number) => dolly([-30, 15, 84], [0, 11, 0], pushK(f, 1232, 0.0015), { fov: 46 });
 // A3: look S6b mengikuti surat dari utusan (x 0,2, z 12,2) ke Hayam Wuruk (x -1,5, z 11),
@@ -229,7 +229,7 @@ const S7a = (f: number) => {
 // FIX probe-p6 (KRITIS): kamera dulu tetap di [-6,2.5,12] sementara prajurit di x=-8
 // (2 m ke kiri) sehingga prajurit KELUAR frame (ndc x=-1,18).
 const S7b = (f: number) => {
-  const slz = 19 - 2 * clamp01((f / FPS - SHOT_STARTS_S[6]) / 2); // z prajurit kiri (lihat cast.ts S7)
+  const slz = 19 - 5 * clamp01((f / FPS - SHOT_STARTS_S[6]) / (SHOT_STARTS_S[7] - SHOT_STARTS_S[6])); // RESTILL-3: z prajurit kiri — MAJU TERUS 5 m sepanjang S7 (dulu 2 m lalu BERHENTI, f1520=f1626 identik); kamera ikut (lihat cast.ts S7)
   return dolly([-8, 2.5, slz + 5], [-8, 1.5, slz], pushK(f, 1520, 0.0015), { fov: 46 });
 };
 // --- shot 8: pelabuhan sepi + masjid ---
@@ -263,7 +263,12 @@ const S9a = (f: number) => {
   const fz = 56 - 0.8 * (f / FPS - SHOT_STARTS_S[8]); // z petani-1 (lihat cast.ts S9)
   return dolly([0, 1.3, fz + 5], [0, 1.8, fz], pushK(f, 1828, 0.001), { fov: 48 });
 };
-const S9b = (f: number) => dolly([0, 52, 48], [0, 14, 0], pushK(f, 1889, 0.001), { fov: 46 }); // aerial tinggi, peta di langit (look naik supaya peta tidak terpotong)
+// RESTILL-3: aerial y=52 DIGANTI ground-follow (dulu f1921/f2013 gelap + tanpa aktor, twist tak terbaca);
+// kini kamera mengikuti petani seperti S9a — petani besar + candi + sawah terbaca, transisi S9a->S9b mulus.
+const S9b = (f: number) => {
+  const fz = 56 - 0.8 * (f / FPS - SHOT_STARTS_S[8]); // z petani-1 (lanjut S9a)
+  return dolly([0, 1.5, fz + 5], [0, 1.8, fz], pushK(f, 1889, 0.001), { fov: 48 });
+};
 // --- shot 10: OUTRO SUNYI, surat tua di bata merah -> crane up ---
 const S10a = (f: number) => dolly([13.8, 3.4, 11.5], [12, 2.2, 8], pushK(f, 2014, 0.002), { fov: 42 }); // surat tua close
 // A4: S10b DIPERDEKAT (~3,6 m, anak ~36%) — dulu 18 m (~13%), probe-p6: 26,5% LEMAH.

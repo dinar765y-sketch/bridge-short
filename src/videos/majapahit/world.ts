@@ -343,6 +343,27 @@ export class MajapahitWorld {
     }
     R.add(this.market);
 
+    // ---- dermaga pelabuhan (shot 8b, RESTILL-3): peti + tong + tali di jalur pedagang ----
+    // Plaza S8b dulu KOSONG (f1733=f1827 identik, tracking tak terbaca — tak ada acuan latar).
+    // Peti/tong ini memberi acuan gerak + A5 (set-dressing) di jalur pedagang x -12..-2, z -14..-20.
+    {
+      const harbor = new THREE.Group();
+      const crateMat = M.woodDark;
+      const barrelMat = M.wood;
+      for (const [cx, cz, cs, ry] of [[-11, -15, 0.9, 0.4], [-9.5, -17, 0.7, 1.1], [-3, -16, 1.0, 0.2], [-2, -19, 0.8, 0.9], [-10, -19.5, 0.6, 0.0]] as const) {
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(cs, cs, cs), crateMat);
+        crate.position.set(cx, cs / 2, cz); crate.rotation.y = ry; crate.castShadow = true; harbor.add(crate);
+      }
+      for (const [bx, bz] of [[-8, -14.5], [-4.5, -18], [-11.5, -17.5]] as const) {
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 0.9, 10), barrelMat);
+        barrel.position.set(bx, 0.45, bz); barrel.castShadow = true; harbor.add(barrel);
+      }
+      // tumpukan tali (torus pipih) di dekat dermaga
+      const rope = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.12, 8, 16), new THREE.MeshStandardMaterial({ color: 0x8a6f4d, roughness: 1 }));
+      rope.position.set(-7, 0.12, -16.5); rope.rotation.x = Math.PI / 2; harbor.add(rope);
+      R.add(harbor);
+    }
+
     // ---- forest: dense trees ring the city, thickest to the west (shot 2 clearing) ----
     {
       const spots: [number, number, string, number][] = [
@@ -442,7 +463,7 @@ export class MajapahitWorld {
     // [-2,14]: pusat peta [-2,10], skala 0,5 (lebar ~7 m, tinggi ~3 m). Titik = bola
     // emissive emas (HDR >1); penanda Jawa = bola emas lebih besar di pusat.
     {
-      const dotGeo = new THREE.SphereGeometry(0.22, 10, 8);
+      const dotGeo = new THREE.SphereGeometry(0.4, 10, 8); // RESTILL-3: titik diperbesar 0,22->0,4 (dulu blob kuning tak terbaca dari 12 m)
       for (const p of MAP_POINTS) {
         const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({
           color: new THREE.Color(1.9, 1.15, 0.35), fog: false,
@@ -451,11 +472,24 @@ export class MajapahitWorld {
         dot.layers.set(NOINK);
         this.floorMap.add(dot);
       }
-      const home = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), new THREE.MeshBasicMaterial({
+      const home = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), new THREE.MeshBasicMaterial({
         color: new THREE.Color(2.0, 1.3, 0.4), fog: false,
       }));
       home.position.set(-2, 0.15, 10); home.layers.set(NOINK);
       this.floorMap.add(home);
+      // RESTILL-3: garis penghubung Jawa -> gugus pulau (seperti peta langit) supaya peta lantai terbaca sebagai PETA, bukan blob titik.
+      {
+        const floorHubs: [number, number][] = [[-6, 0.5], [2.5, -2.5], [7.2, -1.2], [8.2, 1.8], [8.6, 3.2], [5.5, -0.5]];
+        const flPts: number[] = [];
+        for (const [hx, hy] of floorHubs) flPts.push(-2, 0.16, 10, -2 + (hx - MAP_JAVA[0]) * 0.5, 0.16, 10 + (hy - MAP_JAVA[1]) * 0.5);
+        const flGeo = new THREE.BufferGeometry();
+        flGeo.setAttribute("position", new THREE.Float32BufferAttribute(flPts, 3));
+        const flLines = new THREE.LineSegments(flGeo, new THREE.LineBasicMaterial({
+          color: new THREE.Color(1.8, 1.1, 0.35), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, fog: false,
+        }));
+        flLines.layers.set(NOINK);
+        this.floorMap.add(flLines);
+      }
       this.floorMap.visible = false;
       R.add(this.floorMap);
     }

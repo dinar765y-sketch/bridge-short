@@ -241,7 +241,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       put({ i: 71, o: HAYAM_WURUK, okey: "hw" }, -5, 0, 16,
         {
           mode: "stand", expr: "stern",
-          point: u >= 0.3, // A1: lengan bawah -> menunjuk menuduh
+          point: u >= 0.15, // RESTILL-3: A1: lengan bawah -> menunjuk menuduh (dulu u>=0,3 — di f1407 belum menunjuk)
           tilt: u >= 0.3 ? 12 : 0,
           headTilt: -20 * u, // A2: kepala menoleh 20° ke Wijaya
         });
@@ -252,9 +252,9 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
           headTilt: 15 * u, // A2: kepala menoleh menjauh
         });
       // Prajurit kiri MAJU ke tengah (posisi bergerak 2 m di 2 dtk pertama)
-      const slz = 19 - 2 * clamp01((t - SHOT_STARTS_S[6]) / 2);
+      const slz = 19 - 5 * clamp01((t - SHOT_STARTS_S[6]) / (SHOT_STARTS_S[7] - SHOT_STARTS_S[6])); // RESTILL-3: prajurit kiri MAJU TERUS 5 m sepanjang S7 (dulu 2 m di 2 dtk pertama lalu BERHENTI — f1520=f1626 identik)
       put({ i: 73, o: SOLDIER, okey: "sold" }, -8, 0, slz,
-        { mode: "march", phase: q((t * 0.8) % 1, 120), expr: u >= 0.5 ? "stern" : "nervous" }); // A2: nervous -> stern
+        { mode: "march", phase: q((t * 0.8) % 1, 120), expr: u >= 0.5 ? "stern" : "nervous", reach: u >= 0.6 }); // RESTILL-3: A1: tangan meraih senjata sambil maju (dulu tanpa aksi lengan); A2: nervous -> stern
       put({ i: 74, o: SOLDIER, okey: "sold" }, 8, 0, 19,
         {
           mode: "stand", expr: "shock",
@@ -275,7 +275,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
         });
       // Pedagang terakhir berjalan pergi dari dermaga (posisi bergerak ke utara)
       put({ i: 81, o: FOLK[1], okey: "f1" }, -6, 0, -20 + ((t - SHOT_STARTS_S[7]) * 0.9),
-        { mode: "march", phase: q((t * 0.7) % 1, 120), expr: u >= 0.5 ? "nervous" : "neutral", headTilt: -10 + 20 * u });
+        { mode: "march", phase: q((t * 0.7) % 1, 120), expr: u >= 0.5 ? "nervous" : "neutral", wave: u >= 0.3 ? 0.5 + 0.5 * Math.sin(t * 5) : undefined, headTilt: -10 + 20 * u }); // RESTILL-3: A1: pedagang MELAMBAI perpisahan ke kapal yang berangkat (dulu hanya berjalan — f1733=f1827 identik)
       break;
     }
     case 9: { // Twist (A1-A6): petani BERJALAN di sawah + MENUNJUK reruntuhan + MELINDUNGI mata
