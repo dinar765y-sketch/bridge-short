@@ -215,19 +215,18 @@ const S7b = (f: number) => dolly([4, 2.5, -7], [0.3 - 0.6 * smooth((f - 1259) / 
 // TIMUR (12,8) tinggi (y=4.5) melihat ke bawah ke dalam galian = cetakan plester
 // putih (di dasar galian, y=-2.6) terlihat + arkeolog (5.5,8) di tepi barat
 // menghadap timur ke cetakan (reach + brush ke cetakan).
-// P5v2 (A3+A4): S8a kamera LEBIH DEKAT (10,12) -> (9,11), arkeolog 25-26% -> ~31%,
-// + look MENUNDUK ke dalam galian saat ia menggali (y 0.8 -> 0.2, f1350-1451).
-const S8a = (f: number) => dolly([9, 3.2, 11], [7, 0.8 - 0.6 * smooth((f - 1350) / 101), 7], pushK(f, 1350, 0.0012), { fov: 46 }); // FIX restill-2b: kamera y=4.5 + look -0.5 = kepala arkeolog OUT di atas frame (ndc 1.04-1.10, probe) — kamera turun ke y=3.5 + look naik ke 0.8 (kepala IN ~0.3, galian IN ~-0.4)
-// P5v2 (A3+A4): S8b kamera (11.5,3.0,9.5) fov 32, arkeolog 21-22% -> ~30.4%,
-// look TETAP di (6.9->6.75, 0.0, 8) + pushK 0 (kamera STATIS — pengecualian:
-// rentang kepala-cetakan ~34° memenuhi frame fov 32°; dolly masuk (pushK 0.001)
-// mendorong kepala OUT atas (ndc 1.01) + cetakan tetap OUT (-1.08), probe v2.
-// Gerakan shot datang dari aksi (reachK + sapuan + debu memudar), bukan kamera.
-// Look bergeser halus 0.15 ke barat mengikuti sapuan tangan (pan, bukan dolly).
-// Kandidat teruji (test-s8b-cam2): E2b — tinggi 30.4% PASS, kepala IN (0.92) +
-// cetakan IN (-0.97) + CastTop IN; E1b (fov 29) cetakan tepat di tepi (-1.00).
-const S8b = (f: number) => dolly([11.5, 3.0, 9.5], [6.9 - 0.15 * smooth((f - 1451) / 105), 0.0, 8], pushK(f, 1451, 0), { fov: 32 }); // FIX restill-3b: kamera (14,3.0,10) = tinggi arkeolog 19.7% FAIL marginal (<20%) di f1451 — 0.5 m lebih dekat
-// P5v2: look MENUNDUK ke cetakan (y 0.6 -> 0.0, f1451-1490) — look 0.8->0.4 TIDAK CUKUP: cetakan (y=-1, di dasar galian) tetap OUT bawah frame (probe v2 ndc -1.30/-1.54); look 0.0 menengahkan kepala (ndc ~0.9) + cetakan (ndc ~-0.9).
+// P5v2 (A3+A4): S8a kamera LEBIH DEKAT (10,12) -> (9,11), arkeolog 25-26% -> ~31%.
+// FIX ronde-2 (stills v2): look MENUNDUK (y 0.8 -> 0.2) DIBATALKAN — mendorong
+// kepala arkeolog OUT atas frame di f1450 (hanya dagu/senyum terlihat; v1 f1450
+// ia UTUH di frame). Look kembali TETAP y=0.8 (v1); gerakan datang dari pick + ekspresi.
+const S8a = (f: number) => dolly([9, 3.2, 11], [7, 0.8, 7], pushK(f, 1350, 0.0012), { fov: 46 }); // FIX restill-2b: kamera y=4.5 + look -0.5 = kepala arkeolog OUT di atas frame (ndc 1.04-1.10, probe) — kamera turun ke y=3.5 + look naik ke 0.8 (kepala IN ~0.3, galian IN ~-0.4)
+// FIX ronde-2b: kompromi (12.5, fov 38, look y=1.0) GAGAL probe — tinggi 21.3%
+// + cetakan OUT bawah (-1.07). Titik tengah: kamera (11.5,3,9.5) fov 34 +
+// look y=0.3 — kepala di bawah 0.85 + cetakan di atas -0.95 + tinggi ~27%.
+// Di bawah 30% (geometri kepala-cetakan ~34° tidak muat + kepala utuh +
+// cetakan terlihat + tinggi >=30% sekaligus) tapi di atas v1 (~20%) dan
+// brush kini ter-render (facing fix) — v1 LOLOS di ~20% tanpa brush.
+const S8b = (f: number) => dolly([11.5, 3.0, 9.5], [6.9 - 0.15 * smooth((f - 1451) / 105), 0.3, 8], pushK(f, 1451, 0), { fov: 34 }); // FIX restill-3b: kamera (14,3.0,10) = tinggi arkeolog 19.7% FAIL marginal (<20%) di f1451 — 0.5 m lebih dekat
 // shot 9 (Fiorelli 1863): bread callback — roti gosong CU dari utara (roti di
 // foreground bawah, arkeolog di belakangnya menjangkau menyentuh) -> HOLD roti
 // diangkat (close-up roti + tangan, sudut sisi — setup baru, bukan ulang S9a).
@@ -242,12 +241,12 @@ const S9b = (f: number) => dolly([2, 2.2, 17], [2, 1.2 + 1.0 * smooth((f - 1674)
 // shot 10: golden medium — pengunjung POINT ke Vesuvius (kamera dekat, Vesuvius di bg atas)
 // -> CUT ke CU shard (bukan crane glide — twin S10a)
 // FIX restill-1 S10a: look y 4 -> 2.5 (karakter lebih ke tengah, Vesuvius tetap di bg).
-// P5v2 (A3+A4): S10a kamera LEBIH DEKAT (z 17 -> 15), pengunjung 24-33% -> ~33%+,
-// + look MENENGADAH mengikuti lengan yang naik menunjuk (y 2.5 -> 3, f1792-1830);
-// puncak Vesuvius tetap di frame (look ke [0,3,-10]). S10b look MENGIKUTI pecahan
-// yang diangkat (y 1.4 -> 2.2, f1930-1970).
-const S10a = (f: number) => dolly([0, 2.2, 15], [0, 2.5 + 0.5 * smooth((f - 1792) / 38), -10], pushK(f, 1792, 0.001), { fov: 46 }); // FIX restill-1b: look y 2.5 -> 3 (puncak Vesuvius ndc y 1.01 = di luar frame di y=2.5; y=3 kompromi: karakter tetap di tengah, puncak masuk)
-// P5v2: kamera x 1 -> 0 (sejajar pengunjung) — kamera di x=1 + dolly mendekat = pengunjung bergeser ke tepi kiri (probe v2: kepala ndc -1.00 di f1860, kaki OUT). Di x=0 ia tetap di tengah saat kamera mendekat.
+// FIX ronde-2 (stills v2): dolly v2 (pushK 0.001) + kamera x=0 TERLALU AGRESIF —
+// pengunjung OUT bawah frame di f1929 (hanya puncak kepala, lengan menunjuk
+// HILANG; v1 f1929 lengan menunjuk MASIH terlihat di kiri bawah). Kamera x 0->0.5
+// (beri ruang lengan di sisi, seperti v1 x=1 tapi lebih dekat), z 15->15.5,
+// pushK 0.001->0.0005 (dolly lebih lambat). Look menengadah (y 2.5->3.0) TETAP.
+const S10a = (f: number) => dolly([0.5, 2.2, 15.5], [0, 2.5 + 0.5 * smooth((f - 1792) / 38), -10], pushK(f, 1792, 0.0005), { fov: 46 }); // FIX restill-1b: look y 2.5 -> 3 (puncak Vesuvius ndc y 1.01 = di luar frame di y=2.5; y=3 kompromi: karakter tetap di tengah, puncak masuk)
 const S10b = (f: number) => dolly([2, 2.2, 17], [2, 1.4 + 0.8 * smooth((f - 1930) / 40), 12], pushK(f, 1930, 0.002), { fov: 40 });
 
 const CAMS: Record<number, Key[]> = {
