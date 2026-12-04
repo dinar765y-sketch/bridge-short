@@ -175,7 +175,7 @@ const S5b = (f: number) => dolly([-1, 2.5, 106], [-1, 2, 88], pushK(f, 883, 0.00
 // bukan ATAS) dari tenggara (S6a) + timur (S6b, profile menulis) — badan +
 // reach + quill terlihat penuh (DUDUK dari ATAS = foreshorten, GAGAL).
 const S6a = (f: number) => dolly([2, 2.0, 103], [-2, 1.2, 97.5], pushK(f, 959, 0.002), { fov: 40 });
-const S6b = (f: number) => dolly([2, 1.8, 98], [-2, 1.3, 97.5], pushK(f, 1063, 0.002), { fov: 36 });
+const S6b = (f: number) => dolly([0, 2.0, 103], [-2, 1.5, 97.3], pushK(f, 1063, 0.002), { fov: 30 }); // FIX restill-4: kamera TIMUR (2,1.8,98) = Pliny terlalu dekat + kepala setengah keluar kiri (ndc -0.69/-0.77) + quill/kertas TIDAK terlihat (tangan kanan di sisi jauh) + meja di tepi berlawanan (komposisi buruk, GAGAL). Kamera BARU dari SELATAN (0,103) + fov 30 (lebih ketat, fokus tangan + kertas) + look ke tangan/kertas (1.5,97.3) — tangan kanan (timur) + quill terlihat, kertas di atas meja terlihat. Beda dari S6a (tenggara, fov 40, look 1.2): fov + look + posisi kamera = 3/3 beda (R1).
 // shot 7: DIAGRAM = DUNIA — strata cutaway, Fiorelli TRACE profile (push) face-on,
 // lalu oblique dari sisi lain (sudut berubah = yang terlihat berubah, R7)
 // FIX restill-1: kamera LAMA dari timur (8,-10) = strata (0,-14) 4 m di utara
