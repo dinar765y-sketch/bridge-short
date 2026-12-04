@@ -125,14 +125,18 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 
 // shot 1: Titus PULL (profile, menarik peel dari oven — kamera dari timur,
 // profile hadap kanan-layar, oven di bg kanan), lalu SERVE medium di stall.
-const S1a = (f: number) => dolly([0, 2.0, 15.5], [-6.5, 1.2, 13.5], pushK(f, 0, 0.0008), { fov: 36 });
-const S1b = (f: number) => dolly([-1, 2.2, 20.5], [-1, 1.4, 14.25], pushK(f, 80, 0.002), { fov: 40 });
+// FIX restill-1 S1a: push 0.0008 -> 0.0004 + look ke Titus (-7,14) —
+// push lama membuat Titus setengah keluar tepi kiri di f79 (LOLOS-LEMAH).
+const S1a = (f: number) => dolly([0, 2.0, 15.5], [-7, 1.2, 14], pushK(f, 0, 0.0004), { fov: 36 });
+const S1b = (f: number) => dolly([-1, 2.2, 20.5], [-1, 1.4, 14.25], pushK(f, 80, 0.001), { fov: 40 }); // FIX restill-1b: push 0.002 -> 0.001 (Titus di ndc -0.98 di f166, nyaris keluar)
 // shot 2: low on the street, Titus SHIELD menatap kolom — kamera TEPAT di selatan
 // Titus (x sama) agar ia di tengah horizontal; kolom di langit atas. fov 54 lebar.
 const S2a = (f: number) => dolly([-2, 2.0, 18], [-3, 10, -50], pushK(f, 167, 0.0002), { fov: 54 });
 const S2b = (f: number) => dolly([-2, 3, 24], [-10, 30, -120], pushK(f, 316, 0.0015), { fov: 50 });
 // shot 3: medium — Titus + warga COVER berlindung dari hujan pumice -> street level
-const S3a = (f: number) => dolly([6, 4, 14], [2, 1.8, 8], pushK(f, 415, 0.002), { fov: 46 });
+// FIX restill-1 S3a: kamera (6,14) di timur = atap merah foreground menutupi Titus
+// + 60% frame (OK-LEMAH) — pindah ke selatan Titus (2,16), atap tidak menghalangi.
+const S3a = (f: number) => dolly([2, 4.5, 16], [2, 1.8, 8], pushK(f, 415, 0.002), { fov: 46 });
 const S3b = (f: number) => dolly([6, 2.5, 16], [1, 1.5, 8], pushK(f, 520, 0.002), { fov: 46 });
 // shot 4 (awan panas): dilemma — Titus TORN close-up dari sisi LAIN (front, kamera
 // selatan; oven di bg kiri, jalan keluar di kanan), lalu TRACKING low dia lari,
@@ -150,27 +154,46 @@ const S4b = (f: number) => {
 const S4c = (f: number) => dolly([3, 2.5, 16], [0, 1.2, 10.5], pushK(f, 745, 0.002), { fov: 46 });
 // shot 5 (Plinius Muda): POINT di teras (kolom di seberang teluk) ->
 // WAVE ke kapal pamannya yang berlayar menyelamatkan (kapal ke utara, ke Pompeii)
-const S5a = (f: number) => dolly([-2, 2.0, 102], [-3, 8, 80], pushK(f, 806, 0.001), { fov: 50 });
-const S5b = (f: number) => dolly([-2, 2.5, 102], [2, 2, 85], pushK(f, 883, 0.0008), { fov: 50 });
+// FIX restill-1: kamera LAMA di x=-2 (tepat di sumbu Pliny-meja) = meja (y=1.9)
+// menutupi Pliny (kepala y=1.74) — hanya puncak kepala terlihat (GAGAL).
+// Pliny pindah ke (-2,98) (selatan meja, di depan meja); kamera digeser ke x=0
+// + S5b mundur jauh agar Pliny + kapal (x=2, world.ts) sama-sama masuk FOV 9:16.
+const S5a = (f: number) => dolly([0, 2.2, 104], [-2, 3, 92], pushK(f, 806, 0.001), { fov: 50 }); // FIX restill-1b: look (-2,85) -> (-2,92) — look lama ke kolom jauh = Pliny di ndc -0.96 (tepi kiri); look baru ke Pliny + kolom di bg atas
+const S5b = (f: number) => dolly([-1, 2.5, 106], [-1, 2, 88], pushK(f, 883, 0.0008), { fov: 50 }); // FIX restill-1c: kamera (0,110) terlalu jauh = Pliny 15.4% (FAIL <20%) — kamera (-1,106) lebih dekat: Pliny ~23%, kapal tetap masuk
 // shot 6 (dua surat): WRITE desk medium -> WRITE CU (quill + kertas dekat).
 // 2 setup untuk 208f (6.9 dtk) — framing baru tiap ~3.5 dtk, bukan 1 setup statis.
-const S6a = (f: number) => dolly([1, 2.2, 101], [-2, 1.6, 96.5], pushK(f, 959, 0.002), { fov: 40 });
-const S6b = (f: number) => dolly([0, 1.8, 99.5], [-2, 1.2, 96.2], pushK(f, 1063, 0.002), { fov: 36 });
+// FIX restill-1: kamera LAMA (y=2.2/1.8, selatan meja) = meja menutupi Pliny
+// DUDUK (kepala y=1.2) — hanya puncak kepala di balik kaki meja (GAGAL).
+// Kamera BARU dari ATAS (y=4.5/3.0): garis pandang ke kepala Pliny lewat DI ATAS
+// meja (y=2.1 di atas meja 1.9) — meja + kertas + quill + Pliny terlihat.
+const S6a = (f: number) => dolly([0, 4.0, 100], [-2, 0.8, 96], pushK(f, 959, 0.002), { fov: 40 }); // FIX restill-1c: kamera (0,101) y=4.5 = Pliny duduk 19.6% (FAIL <20%, marginal) — 1 m lebih dekat + sedikit lebih rendah
+const S6b = (f: number) => dolly([0, 3.0, 99], [-2, 0.9, 96.5], pushK(f, 1063, 0.002), { fov: 36 });
 // shot 7: DIAGRAM = DUNIA — strata cutaway, Fiorelli TRACE profile (push) face-on,
 // lalu oblique dari sisi lain (sudut berubah = yang terlihat berubah, R7)
-const S7a = (f: number) => dolly([8, 2.0, -10], [0, 1.5, -11], pushK(f, 1167, 0.0015), { fov: 40 });
-const S7b = (f: number) => dolly([-8, 2.5, -8], [0, 1.5, -11], pushK(f, 1259, 0.002), { fov: 42 });
+// FIX restill-1: kamera LAMA dari timur (8,-10) = strata (0,-14) 4 m di utara
+// arkeolog = ~20° di luar FOV horizontal 9:16 (strata TIDAK terlihat, GAGAL).
+// Kamera BARU dari barat-daya / tenggara (profile arkeolog + strata di bg).
+const S7a = (f: number) => dolly([-4, 2.0, -7], [1.0, 1.5, -12], pushK(f, 1167, 0.0015), { fov: 40 }); // FIX restill-1c: look (0.5,-13) -> (1.0,-12) — arkeolog (0.8,-11) di ndc 1.16 (keluar kanan) dengan look lama; look baru menengahkan ia + strata
+const S7b = (f: number) => dolly([4, 2.5, -7], [0, 1.5, -13], pushK(f, 1259, 0.002), { fov: 42 });
 // shot 8: medium — archaeologist DIG timbunan abu -> BRUSH di tepi galian
-const S8a = (f: number) => dolly([11, 3, 12], [6.5, 1.2, 6.5], pushK(f, 1350, 0.0012), { fov: 46 });
-const S8b = (f: number) => dolly([9, 2.0, 11], [8, 0.8, 7.5], pushK(f, 1451, 0.002), { fov: 40 });
+// FIX restill-1 S8a: kamera (11,12) terlalu jauh + look (6.5,6.5) = galian tidak
+// terbaca sebagai lubang; S8b: look LAMA (2,12) SALAH (bukan arkeolog/galian) =
+// arkeolog raksasa + kepala terpotong + cast TIDAK terlihat (GAGAL).
+// Kamera BARU: S8a lebih dekat, look ke galian (7,7); S8b look ke arkeolog+galian.
+const S8a = (f: number) => dolly([10, 2.5, 12], [7, 0.5, 7], pushK(f, 1350, 0.0012), { fov: 46 });
+const S8b = (f: number) => dolly([8, 2.5, 13], [8, 0.8, 7], pushK(f, 1451, 0.002), { fov: 40 });
 // shot 9 (Fiorelli 1863): bread callback — roti gosong CU dari utara (roti di
 // foreground bawah, arkeolog di belakangnya menjangkau menyentuh) -> HOLD roti
 // diangkat (close-up roti + tangan, sudut sisi — setup baru, bukan ulang S9a).
 const S9a = (f: number) => dolly([2.5, 1.8, 8.5], [2, 0.8, 12], pushK(f, 1556, 0.002), { fov: 40 });
-const S9b = (f: number) => dolly([7, 2.2, 15], [2, 1.2, 12], pushK(f, 1674, 0.002), { fov: 36 });
+const S9b = (f: number) => dolly([2, 2.2, 17], [2, 1.2, 12], pushK(f, 1674, 0.002), { fov: 36 });
+// FIX restill-1 S9b: kamera LAMA di tenggara (7,15) = arkeolog PROFILE (bodySide)
+// -> prop "loaf" (cabang bodyFront jug) TIDAK digambar = tangan kosong (GAGAL).
+// Kamera BARU di selatan (2,17): arkeolog menghadap kamera (front) -> loaf terangkat.
 // shot 10: golden medium — pengunjung POINT ke Vesuvius (kamera dekat, Vesuvius di bg atas)
 // -> CUT ke CU shard (bukan crane glide — twin S10a)
-const S10a = (f: number) => dolly([1, 2.5, 17], [0, 4, -10], pushK(f, 1792, 0.001), { fov: 46 });
+// FIX restill-1 S10a: look y 4 -> 2.5 (karakter lebih ke tengah, Vesuvius tetap di bg).
+const S10a = (f: number) => dolly([1, 2.5, 17], [0, 3, -10], pushK(f, 1792, 0.001), { fov: 46 }); // FIX restill-1b: look y 2.5 -> 3 (puncak Vesuvius ndc y 1.01 = di luar frame di y=2.5; y=3 kompromi: karakter tetap di tengah, puncak masuk)
 const S10b = (f: number) => dolly([2, 2.2, 17], [2, 1.4, 12], pushK(f, 1930, 0.002), { fov: 40 });
 
 const CAMS: Record<number, Key[]> = {

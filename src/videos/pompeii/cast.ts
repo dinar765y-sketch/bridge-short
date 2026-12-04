@@ -165,9 +165,9 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // S5b (f883-959): Pliny WAVE ke kapal pamannya yang berlayar menyelamatkan
       // (kapal ke utara, ke Pompeii — world.ts, berlayar dari t=26.865).
       if (f < 883) {
-        put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 96, { mode: "stand", expr: "shock", point: true }, 1.2);
+        put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "stand", expr: "shock", point: true }, 1.2);
       } else {
-        put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 96, { mode: "stand", expr: "grin", wave: 0.5 + 0.5 * Math.sin(t * 6) }, 1.2);
+        put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "stand", expr: "grin", wave: 0.5 + 0.5 * Math.sin(t * 6) }, 1.2);
       }
       break;
     }
@@ -183,16 +183,25 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // S7: FIORELLI/ARCHAEOLOGIST TRACE — profile, membungkuk ke strata cutaway,
       // tangan menelusuri lapisan abu (push, pose 0.6, lean ~8 derajat). S7a face-on
       // (f1110-1220) + S7b oblique (f1220-1330, kamera dari sisi lain).
-      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 0, 0, -10, { mode: "stand", expr: "neutral" }, 1.2,
-        { dx: 0, dz: -1, so: { mode: "push", pose: 0.6, phase: 0 } });
+      // FIX restill-1: arkeolog di (1.5,-11) menghadap barat-laut ke strata (0,-14) —
+      // posisi v1 (0,-10) + kamera timur membuat strata 4 m di luar FOV horizontal
+      // 9:16 (strata TIDAK terlihat, ia menelusuri tembok kosong = GAGAL).
+      // FIX restill-1b: (1.5,-11) -> (0.8,-11) — dari kamera barat-daya S7a ia di
+      // ndc 1.50 (keluar kanan); x=0.8 menengahkan ia untuk S7a DAN S7b.
+      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 0.8, 0, -11, { mode: "stand", expr: "neutral" }, 1.2,
+        { dx: -0.3, dz: -1, so: { mode: "push", pose: 0.6, phase: 0 } });
       break;
     }
     case 8: {
       if (f < 1451) {
         // S8a (f1350-1451): ARCHAEOLOGIST DIG — ayun pickaxe (k 0..1 naik-turun)
         // menggali timbunan abu. Gerakan ayun, bukan palu statis.
-        const k = 0.5 + 0.5 * Math.sin(t * 4);
-        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 6, 0, 6, { mode: "stand", expr: "neutral", prop: ["pick", k] }, 1.2);
+        // FIX restill-1: k LAMA = 0.5+0.5*sin(t*4) — sin(t*4) ≈ -0.8..-0.99 SELAMA
+        // S8a (t*4 = 180..193 rad), jadi k ≈ 0 terus = pick TIDAK PERNAH naik
+        // (GAGAL: ia cuma berdiri, pick di bahu). k BARU bersiklus per-frame
+        // (periode ~25f, ~4 ayunan selama S8a) + tilt 10 (membungkuk ke galian).
+        const k = 0.5 + 0.5 * Math.sin((f - 1350) * 0.25);
+        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 6, 0, 6, { mode: "stand", expr: "neutral", prop: ["pick", k], tilt: 10 }, 1.2);
       } else {
         // S8b (f1451-1556): ARCHAEOLOGIST BRUSH — berlutut (sit) di tepi galian +
         // reach + sikat kecil di tangan kanan, membersihkan cetakan plester.
@@ -219,8 +228,10 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       if (f < 1930) {
         // S10a (f1792-1930): VISITOR POINT — pengunjung menunjuk Vesuvius (kamera dari
         // timur, Vesuvius di kanan-layar, searah tangan point yang ke atas-kanan).
+        // FIX restill-1: KID di (2,12) terpotong di tepi kanan-bawah (terlalu dekat
+        // kamera) — pindah ke (1.5,10), sejajar ROMAN[0], keduanya dalam frame.
         put({ i: 41, o: ROMAN[0], okey: "r0" }, 0, 0, 10, { mode: "stand", expr: "grin", point: true });
-        put({ i: 42, o: KID, okey: "kid" }, 2, 0, 12, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 6) }, 0.72);
+        put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, 10, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 6) }, 0.72);
       } else {
         // S10b (f1930-2025): ARCHAEOLOGIST HOLD — CU, memegang pecahan tembikar
         // (prop shard) di tangan kanan setinggi dada, reruntuhan di bg.

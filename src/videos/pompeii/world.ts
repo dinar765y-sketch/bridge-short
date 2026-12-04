@@ -147,7 +147,9 @@ export class PompeiiWorld {
     M.loafBurnt = lam("loafBurntPomp", () => ({ color: "#241f1a" }));
     // Fase 1 §4.2: remah (crumb) roti gosong — lebih terang dari kerak (#241f1a),
     // dipakai untuk "belahan" di atas roti S9 (2 zona: kerak gelap vs remah terang).
-    M.crumb = lam("crumbPomp", () => ({ color: "#5a4632" }));
+    // FIX restill-1: #5a4632 terlalu dekat dengan kerak di cahaya golden (roti
+    // terbaca bola gelap, 2 zona TIDAK terbaca = OK-LEMAH) — naik ke #8a6a42.
+    M.crumb = lam("crumbPomp", () => ({ color: "#8a6a42" }));
     M.mud = new THREE.MeshBasicMaterial({ map: stoneHD("mudPomp", ["#7a6248", "#6b543a", "#866b4d", "#5d4a33"], "#4a3823") });
     for (const [m, r] of [[M.cobble, 7], [M.grass, 45]] as const) {
       const mm = m as THREE.MeshLambertMaterial;
@@ -330,7 +332,9 @@ export class PompeiiWorld {
       mast.position.y = 3.4; this.ship.add(mast);
       const sail = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.6), M.sail);
       sail.position.set(0, 3.6, 0.3); sail.material.side = THREE.DoubleSide; this.ship.add(sail);
-      this.ship.position.set(10, -0.2, 80);
+      this.ship.position.set(2, -0.2, 80); // FIX restill-1: x=10 terlalu timur —
+      // kapal di luar FOV 9:16 dari teras (S5b GAGAL: Pliny melambai ke kapal yang
+      // tak terlihat) — x=2 agar Pliny (-2,98) + kapal sama-sama masuk frame S5b.
       this.ship.rotation.y = -0.5;
     }
     R.add(this.ship);
@@ -442,12 +446,12 @@ export class PompeiiWorld {
       const loaf = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), M.loafBurnt);
       loaf.scale.set(1, 0.42, 0.72); loaf.position.set(2, 0.72, 12); loaf.castShadow = true;
       this.breadSlab.add(loaf);
-      const split = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), M.crumb);
-      split.scale.set(1, 0.35, 0.7); split.position.set(2, 0.92, 12); split.castShadow = true;
+      const split = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 8), M.crumb);
+      split.scale.set(1, 0.35, 0.7); split.position.set(2, 0.95, 12); split.castShadow = true;
       this.breadSlab.add(split);
       for (const [cx, cz, ry] of [[1.85, 12.1, 0.4], [2.15, 11.9, -0.3]] as const) {
-        const crack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.05), M.dark);
-        crack.position.set(cx, 0.95, cz); crack.rotation.y = ry; this.breadSlab.add(crack);
+        const crack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.03, 0.08), M.dark);
+        crack.position.set(cx, 0.98, cz); crack.rotation.y = ry; this.breadSlab.add(crack);
       }
       const crumbGeo = new THREE.SphereGeometry(0.09, 8, 6);
       for (const [cx, cz] of [[1.4, 12.4], [2.6, 11.7], [2.3, 12.5]] as const) {
