@@ -176,7 +176,13 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // meja + quill di tangan kanan (hanya tangan kanan yang menggambar quill).
       // S6a (f959-1063) desk medium + S6b (f1063-1167) write CU: cast SAMA (menulis),
       // kamera yang berubah (story.ts) — jadi tidak ada cabang di sini.
-      put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 95.5, { mode: "sit", expr: "neutral", reach: true, prop: "quill" }, 1.2);
+      // FIX restill-2: Pliny LAMA di (-2,95.5) = UTARA meja (z=97) — meja (top 1.9)
+      // lebih tinggi dari kepala DUDUK (1.2) + meja di antara kamera (selatan) dan
+      // Pliny = Pliny TERSEMBUNYI total (GAGAL, restill-1 kamera ATAS tidak cukup
+      // karena meja terlalu dekat + terlalu besar, mengisi frame). Pliny BARU di
+      // (-2,98) = SELATAN meja (di depan meja, sama seperti S5) — ia duduk DI
+      // DEPAN meja menghadap utara, kepala + reach + quill terlihat di atas meja.
+      put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "sit", expr: "neutral", reach: true, prop: "quill" }, 1.2);
       break;
     }
     case 7: {
@@ -200,12 +206,21 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         // S8a (t*4 = 180..193 rad), jadi k ≈ 0 terus = pick TIDAK PERNAH naik
         // (GAGAL: ia cuma berdiri, pick di bahu). k BARU bersiklus per-frame
         // (periode ~25f, ~4 ayunan selama S8a) + tilt 10 (membungkuk ke galian).
+        // FIX restill-2: arkeolog (6,6) -> (5.5,6) = sisi BARAT galian (8,8) — ia
+        // tidak lagi berdiri DI ANTARA kamera dan galian; + tilt 10 -> 15 (lean
+        // lebih terlihat). Kamera S8a juga naik (story.ts) agar lubang galian
+        // terlihat dari atas (kamera rendah y=2.5 = lubang tidak terbaca).
         const k = 0.5 + 0.5 * Math.sin((f - 1350) * 0.25);
-        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 6, 0, 6, { mode: "stand", expr: "neutral", prop: ["pick", k], tilt: 10 }, 1.2);
+        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 5.5, 0, 6, { mode: "stand", expr: "neutral", prop: ["pick", k], tilt: 15 }, 1.2);
       } else {
         // S8b (f1451-1556): ARCHAEOLOGIST BRUSH — berlutut (sit) di tepi galian +
         // reach + sikat kecil di tangan kanan, membersihkan cetakan plester.
-        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 8, 0, 6, { mode: "sit", expr: "neutral", reach: true, prop: "brush" }, 1.2);
+        // FIX restill-2: arkeolog (8,6) -> (5.5,8) = tepi BARAT galian (8,8),
+        // menghadap timur ke cetakan (di dalam galian) + kamera (story.ts) — ia
+        // tidak lagi duduk DI ANTARA kamera (selatan) dan cetakan = cetakan
+        // tersembunyi di balik badannya (OK-LEMAH). Kamera BARU dari timur (12,8)
+        // tinggi (y=4.5) melihat ke bawah ke dalam galian = cetakan putih terlihat.
+        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 5.5, 0, 8, { mode: "sit", expr: "neutral", reach: true, prop: "brush" }, 1.2);
       }
       break;
     }
