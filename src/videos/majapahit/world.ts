@@ -107,11 +107,14 @@ export class MajapahitWorld {
   private forest = new THREE.Group();
   private sawah = new THREE.Group();
   private mapGroup = new THREE.Group(); // peta langit 98 titik (shot 5 + 9)
+  private floorMap = new THREE.Group(); // peta LANTAI 98 titik (shot 5b, RESTILL-1 §4.3)
   private mapDots: THREE.Mesh[] = [];
   private mapHome: THREE.Mesh;
   private mapLines: THREE.LineSegments;
   private mosque = new THREE.Group(); // masjid pertama di pesisir (shot 8)
   private oldLetter = new THREE.Group(); // surat tua di atas bata merah (shot 10)
+  private desk = new THREE.Group(); // meja tulis juru tulis + lontar (shot 5, set dressing)
+  private banners = new THREE.Group(); // panji perang dua kubu (shot 7, set dressing)
   private canal: THREE.Mesh;
   private harbour: THREE.Mesh;
   private frustum = new THREE.Frustum();
@@ -231,6 +234,14 @@ export class MajapahitWorld {
       sail2.position.set(0, 3.2, 0); ship.add(sail2);
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9), M.red);
       flag.position.set(0.8, 10.4, 0); ship.add(flag);
+      // ---- deck set-dressing (A5, Fase 1 #6): tong + peti + gulungan tali di geladak ----
+      // (di dalam grup kapal — ikut scale + bobbing; pelaut berdiri di antaranya)
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 1.0, 10), M.woodDark);
+      barrel.position.set(-2.5, 2.2, 0.8); barrel.castShadow = true; ship.add(barrel);
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), M.wood);
+      crate.position.set(2.5, 2.15, -0.7); crate.castShadow = true; ship.add(crate);
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.12, 8, 16), M.woodDark);
+      coil.position.set(1.5, 1.82, 0.8); coil.rotation.x = Math.PI / 2; ship.add(coil);
       ship.position.set(sd.x, 0, sd.z); ship.scale.setScalar(sd.s);
       this.ships.push(ship); this.shipBase.push({ x: sd.x, z: sd.z, s: sd.s });
       R.add(ship);
@@ -311,8 +322,47 @@ export class MajapahitWorld {
       }
       const bench = kitClone(kit, "stall-bench", 1.4);
       if (bench) { bench.position.set(17, 0, 17); bench.rotation.y = 0.7; this.market.add(bench); }
+      // ---- dagangan di depan los (A5, Fase 1 #6): keranjang + buah + karung ----
+      // (primitif sederhana — pedagang S4b beraksi DI ANTARA dagangan ini)
+      for (const [bx, bz] of [[13, 15.5], [19, 13.5], [24, 17]] as const) {
+        const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 0.5, 10), M.woodDark);
+        basket.position.set(bx, 0.25, bz); basket.castShadow = true; this.market.add(basket);
+        const fruits: [string, number, number, number][] = [
+          ["red", -0.15, 0.55, 0], ["green", 0.12, 0.55, 0.1], ["gold", 0, 0.62, -0.12],
+        ];
+        for (const [kind, fx, fy, fz] of fruits) {
+          const mat = kind === "red" ? M.red : kind === "green" ? M.mosqueGreen : M.gold;
+          const fr = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), mat);
+          fr.position.set(bx + fx, fy, bz + fz); this.market.add(fr);
+        }
+      }
+      for (const [sx, sz] of [[15, 18], [21, 14]] as const) {
+        const sack = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), M.sail);
+        sack.scale.set(1, 0.75, 1); sack.position.set(sx, 0.4, sz); sack.castShadow = true; this.market.add(sack);
+      }
     }
     R.add(this.market);
+
+    // ---- dermaga pelabuhan (shot 8b, RESTILL-3): peti + tong + tali di jalur pedagang ----
+    // Plaza S8b dulu KOSONG (f1733=f1827 identik, tracking tak terbaca — tak ada acuan latar).
+    // Peti/tong ini memberi acuan gerak + A5 (set-dressing) di jalur pedagang x -12..-2, z -14..-20.
+    {
+      const harbor = new THREE.Group();
+      const crateMat = M.woodDark;
+      const barrelMat = M.wood;
+      for (const [cx, cz, cs, ry] of [[-11, -15, 0.9, 0.4], [-9.5, -17, 0.7, 1.1], [-3, -16, 1.0, 0.2], [-2, -19, 0.8, 0.9], [-10, -19.5, 0.6, 0.0]] as const) {
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(cs, cs, cs), crateMat);
+        crate.position.set(cx, cs / 2, cz); crate.rotation.y = ry; crate.castShadow = true; harbor.add(crate);
+      }
+      for (const [bx, bz] of [[-8, -14.5], [-4.5, -18], [-11.5, -17.5]] as const) {
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 0.9, 10), barrelMat);
+        barrel.position.set(bx, 0.45, bz); barrel.castShadow = true; harbor.add(barrel);
+      }
+      // tumpukan tali (torus pipih) di dekat dermaga
+      const rope = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.12, 8, 16), new THREE.MeshStandardMaterial({ color: 0x8a6f4d, roughness: 1 }));
+      rope.position.set(-7, 0.12, -16.5); rope.rotation.x = Math.PI / 2; harbor.add(rope);
+      R.add(harbor);
+    }
 
     // ---- forest: dense trees ring the city, thickest to the west (shot 2 clearing) ----
     {
@@ -357,7 +407,7 @@ export class MajapahitWorld {
         col.position.set(-14 + k * 3.5, 0.55, -14); col.rotation.z = Math.PI / 2 - 0.12; col.rotation.y = k * 0.4;
         col.castShadow = true; this.ruins.add(col);
       }
-      for (const [x, z] of [[12, 8], [-12, 12], [8, -16], [-8, 24]] as const) {
+      for (const [x, z] of [[15, 10], [-12, 12], [8, -16], [-8, 24]] as const) {
         const b = kitClone(kit, "plant_bush", 1.5);
         if (!b) continue;
         b.position.set(x, 1.2, z); this.ruins.add(b);
@@ -376,7 +426,7 @@ export class MajapahitWorld {
     // kecil emissive (warna HDR >1 supaya bloom menangkapnya); garis =
     // LineSegments additive Jawa -> tiap gugus pulau.
     {
-      const dotGeo = new THREE.SphereGeometry(0.2, 10, 8);
+      const dotGeo = new THREE.SphereGeometry(0.3, 10, 8); // 0,2 -> 0,3 (Fase 1 #6: titik lebih terbaca dari jauh)
       for (const p of MAP_POINTS) {
         const mat = new THREE.MeshBasicMaterial({
           color: new THREE.Color(1.9, 1.15, 0.35), transparent: true, opacity: 0, fog: false,
@@ -405,6 +455,43 @@ export class MajapahitWorld {
       this.mapGroup.rotation.x = -0.35; // condong ke belakang, menghadap kamera selatan
       this.mapGroup.visible = false;
       R.add(this.mapGroup);
+    }
+
+    // ---- peta lantai (shot 5b, RESTILL-1 §4.3): 98 titik menyala DI LANTAI istana ----
+    // Ganti peta langit (ronde 1: titik langit tak terbaca, cuma 1 titik kecil di f1127).
+    // Pola MAP_POINTS yang sama, diproyeksikan ke lantai (y=0,15) di depan juru tulis
+    // [-2,14]: pusat peta [-2,10], skala 0,5 (lebar ~7 m, tinggi ~3 m). Titik = bola
+    // emissive emas (HDR >1); penanda Jawa = bola emas lebih besar di pusat.
+    {
+      const dotGeo = new THREE.SphereGeometry(0.2, 10, 8); // RESTILL-7: titik diperkecil 0,28->0,2 (diameter 0,4 m < jarak antar-titik ~0,46 m — diskret di 3D; dulu masih tumpuk + foreshorten)
+      for (const p of MAP_POINTS) {
+        const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({
+          color: new THREE.Color(0.9, 0.55, 0.1), fog: false, // RESTILL-6: emas lebih gelap (dulu 1.0 — bloom masih menggumpal jadi awan)
+        }));
+        dot.position.set(-2 + (p.x - MAP_JAVA[0]) * 0.5, 0.15, 10 + (p.y - MAP_JAVA[1]) * 0.5);
+        dot.layers.set(NOINK);
+        this.floorMap.add(dot);
+      }
+      const home = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0.95, 0.6, 0.12), fog: false, // RESTILL-6: lebih kecil + gelap (dulu 0,6 / 1.0)
+      }));
+      home.position.set(-2, 0.15, 10); home.layers.set(NOINK);
+      this.floorMap.add(home);
+      // RESTILL-3: garis penghubung Jawa -> gugus pulau (seperti peta langit) supaya peta lantai terbaca sebagai PETA, bukan blob titik.
+      {
+        const floorHubs: [number, number][] = [[-6, 0.5], [2.5, -2.5], [7.2, -1.2], [8.2, 1.8], [8.6, 3.2], [5.5, -0.5]];
+        const flPts: number[] = [];
+        for (const [hx, hy] of floorHubs) flPts.push(-2, 0.16, 10, -2 + (hx - MAP_JAVA[0]) * 0.5, 0.16, 10 + (hy - MAP_JAVA[1]) * 0.5);
+        const flGeo = new THREE.BufferGeometry();
+        flGeo.setAttribute("position", new THREE.Float32BufferAttribute(flPts, 3));
+        const flLines = new THREE.LineSegments(flGeo, new THREE.LineBasicMaterial({
+          color: new THREE.Color(0.9, 0.55, 0.1), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, fog: false, // RESTILL-6: lebih gelap
+        }));
+        flLines.layers.set(NOINK);
+        this.floorMap.add(flLines);
+      }
+      this.floorMap.visible = false;
+      R.add(this.floorMap);
     }
 
     // ---- masjid pertama di pesisir (shot 8): kubah hijau + menara ----
@@ -436,6 +523,40 @@ export class MajapahitWorld {
       this.oldLetter.rotation.y = 0.4;
       this.oldLetter.visible = false;
       R.add(this.oldLetter);
+    }
+
+    // ---- meja tulis juru tulis + lontar (shot 5, set dressing) ----
+    // Posisi SEMENTARA (di depan juru tulis [-2,0,8]) — posisi/tinggi final
+    // mengikuti STANDAR AKSI baru (L 15:50: juru tulis MENULIS, bukan pegang lontar statis).
+    {
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.8), M.wood);
+      top.position.y = 0.75; top.castShadow = true; this.desk.add(top);
+      for (const [lx, lz] of [[-0.55, -0.3], [0.55, -0.3], [-0.55, 0.3], [0.55, 0.3]] as const) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.75, 0.09), M.woodDark);
+        leg.position.set(lx, 0.375, lz); this.desk.add(leg);
+      }
+      const lontar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.45), M.paper);
+      lontar.position.set(-0.1, 0.8, 0.05); lontar.rotation.y = 0.15; this.desk.add(lontar);
+      const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 10), M.dark);
+      ink.position.set(0.45, 0.85, -0.2); this.desk.add(ink);
+      this.desk.position.set(-2, 0, 14.6);
+      this.desk.visible = false;
+      R.add(this.desk);
+    }
+
+    // ---- panji perang dua kubu (shot 7, set dressing A5) ----
+    // Dua tiang + bendera mengapit halaman istana — menandai "dua kubu" secara visual.
+    // FIX probe-p6: dulu x=±10, z=2 (di luar frame 9:16 S7a/S7b, ndc x=-1,37) — kini
+    // x=±6, z=1 supaya panji kiri masuk frame S7a (sudut 12,6° < half-angle 12,8°).
+    {
+      for (const [bx, mat] of [[-6, M.red], [6, M.gold]] as const) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 4.2, 8), M.woodDark);
+        pole.position.set(bx, 2.1, 13); pole.castShadow = true; this.banners.add(pole);
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.8), mat);
+        flag.position.set(bx + (bx < 0 ? 0.7 : -0.7), 3.7, 13); this.banners.add(flag);
+      }
+      this.banners.visible = false;
+      R.add(this.banners);
     }
   }
 
@@ -512,16 +633,16 @@ export class MajapahitWorld {
     this.candiTop.visible = !ruinShot; // the finial is gone in the ruins
     this.pavilionRoof.visible = !ruinShot; // the pavilion lost its roof
     this.market.visible = id === 4 || id === 6;
-    this.harbour.visible = id === 3 || id === 4 || id === 8;
-    // ships: full fleet at the peak (4); in shot 3 the Mongol fleet retreats
-    // (narrows + sails away, 0 -> 1 across the shot); in shot 8 one straggler
+    this.harbour.visible = id === 2 || id === 4 || id === 8;
+    // ships: full fleet at the peak (4); in shot 2 the Mongol fleet retreats
+    // (narrows + sails away, 0 -> 1 across the shot — SWAP dari S3, Fase 1 #6); in shot 8 one straggler
     // sails away (k=1, 0 -> 1 across the shot)
     const retreat = retreatAt(t), depart = departAt(t);
     this.ships.forEach((ship, k) => {
       const base = this.shipBase[k];
       let visible = false, ax = base.x, az = base.z;
       if (id === 4) { visible = true; }
-      else if (id === 3) { visible = true; ax = base.x * 0.8; az = base.z - 6 - retreat * 26; }
+      else if (id === 2) { visible = true; ax = base.x * 0.8; az = base.z - 6 - retreat * 26; }
       else if (id === 8 && k === 1) { visible = true; az = base.z - depart * 34; }
       ship.visible = visible;
       if (!visible) return;
@@ -534,7 +655,7 @@ export class MajapahitWorld {
     // 0->1 (Jawa dulu, terjauh terakhir), shot 9 p turun 1->0 (terjauh padam
     // dulu, Jawa terakhir — callback "kota hilang dari peta").
     const mapShot = id === 5 || id === 9;
-    this.mapGroup.visible = mapShot && !(id === 5 && f < 957);
+    this.mapGroup.visible = id === 9; // RESTILL-1: peta langit hanya S9; S5b kini peta lantai (floorMap)
     if (this.mapGroup.visible) {
       const p = id === 5 ? mapProgressAt(t) : mapFadeAt(t);
       // Langit golden (shot 9) jauh lebih terang dari langit siang — titik
@@ -554,9 +675,12 @@ export class MajapahitWorld {
       this.mapHome.scale.setScalar(Math.max(0.001, 0.25 + 0.75 * smooth(p / 0.12)));
       (this.mapLines.material as THREE.LineBasicMaterial).opacity = 0.7 * clamp01(p);
     }
-    // ---- masjid pertama (shot 8) + surat tua (shot 10) ----
+    // ---- masjid pertama (shot 8) + surat tua (shot 10) + meja tulis (shot 5) + panji (shot 7) ----
+    this.floorMap.visible = id === 5 && f >= 1127; // peta lantai hanya S5b
     this.mosque.visible = id === 8;
     this.oldLetter.visible = id === 10;
+    this.desk.visible = id === 5 && f < 1127; // RESTILL-4: meja hanya S5a (menulis); S5b juru tulis berlutut di peta lantai — meja menutupi peta + gestur menunjuk
+    this.banners.visible = id === 7;
     // ---- cast ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = majapahitStage(id, t, { pos: cam.position, right });
