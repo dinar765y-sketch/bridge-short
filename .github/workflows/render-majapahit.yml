@@ -1,4 +1,4 @@
-# Render MajapahitShort ("Majapahit: Kerajaan Terbesar yang Hilang dari Peta?", 67.5 s, 2025 frames,
+# Render MajapahitShort ("Majapahit: Kerajaan Terbesar yang Hilang dari Peta?", 71.5 s, 2145 frames,
 # 1080x1920 @30fps) di GitHub Actions — GRATIS.
 #
 # Adaptasi dari pola render-fomo.yml yang TERBUKTI (repo
@@ -7,16 +7,13 @@
 # (4 vCPU / 16 GB) GRATIS dan TANPA BATAS menit. Bedanya dari pola:
 #   - Komposisi MajapahitShort, script scripts/render-frames-majapahit.mjs
 #     (swangle + disable-dev-shm-usage; DPR via inputProps {post:{dpr}}).
-#   - Test = 10 frame di sekitar frame 100 (shot 1 v2: HOOK utusan berlari,
+#   - Test = 10 frame di sekitar frame 100 (shot 1: HOOK utusan berlari,
 #     CLOSE-UP wajah + surat, kamera tracking).
-#   - Full = 13 job paralel, rentang genap ~156 frame (total 2025 frame).
+#   - Full = 13 job paralel, rentang genap 165 frame (total 2145 frame, Tigor).
 #   - Output = frame JPEG per chunk (bukan mp4); mux + audio dilakukan
-#     lokal dengan work/audio/mix-majapahit-v2.wav (67,5 dtk, TERVERIFIKASI
-#     ada 19.440.044 B + durasi 67,500 dtk, 2 Des 2026 — JANGAN mux dengan
-#     mix-majapahit.wav v1 / Piper 143 kata, batas shot beda).
-#   - Batas shot v2 di story.ts SUDAH diretine ke line starts VO v2
-#     (0/7,60/15,31/22,09/29,06/34,66/40,99/47,31/53,27/59,26 — 2 Des 2026
-#     ~22:30 WIB; lihat header story.ts).
+#     lokal dengan work/audio/mix-majapahit-tigor.wav (71,5 dtk).
+#   - Batas shot Tigor di story.ts (0/234/474/728/1020/1232/1407/1627/
+#     1828/2014/2145 — 4 Des 2026 ~15:56 WIB; lihat header story.ts).
 #
 # Cara pakai:
 #   1. Push repo ini (termasuk src/videos/majapahit/ + workflow ini) ke main.
@@ -50,13 +47,19 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 10 frame di sekitar frame 100 (validasi pipeline + DPR); full = 13 rentang paralel, 2025 frame"
+        description: "test = 10 frame di sekitar frame 100 (validasi pipeline + DPR); full = 13 rentang paralel, 2145 frame; stills = 1 rentang frame apa pun (input frames) untuk QA stills Fase 1"
         required: true
         default: test
         type: choice
         options:
           - test
           - full
+          - stills
+      frames:
+        description: "mode stills: rentang frame yang di-render, mis. 1906-1985 (shot 10) atau 1906-1906 (1 frame)"
+        required: false
+        default: "0-69"
+        type: string
       dpr:
         description: "DPR render three.js: 1 = penuh dulu; 0.5 = cadangan bila frame blank (WebGL context lost)"
         required: true
@@ -126,9 +129,54 @@ jobs:
           path: out/majapahit/frames-test
           retention-days: 5
 
-  # ---- Mode full: 13 job paralel, 2025 frame (0..2024), dua gelombang ----
+  # ---- Mode stills (Fase 1 #6, 4 Des 2026): 1 job, rentang frame apa pun (input `frames`) ----
+  # Dipakai untuk QA stills visual (aksi/kamera) — pola Krakatau D9 + Pompeii #5.
+  # Repo PUBLIK = runner gratis (perintah L: "Pakai github public aja biar cepet").
+  # JANGAN render lokal untuk stills. CATATAN (L 15:50): stills dengan standar
+  # pose-statis lama TIDAK dipakai untuk mengunci aksi — gate stills Fase 1
+  # menunggu STANDAR AKSI baru (gerakan tubuh nyata per shot).
+  stills:
+    if: inputs.mode == 'stills'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install headless-Chrome deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Locate chrome-headless-shell
+        run: |
+          CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
+          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell | head -1); fi
+          echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+          test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
+      - name: Render frames ${{ inputs.frames }}
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
+        run: |
+          PROPS='{}'
+          if [ "${{ inputs.dpr }}" = "0.5" ]; then PROPS='{"post":{"dpr":0.5}}'; fi
+          echo "props: $PROPS scale: ${{ inputs.scale }} frames: ${{ inputs.frames }}"
+          node scripts/render-frames-majapahit.mjs out/majapahit/frames-stills "${{ inputs.frames }}" "$PROPS" "${{ inputs.scale }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: majapahit-stills
+          path: out/majapahit/frames-stills
+          retention-days: 5
+
+  # ---- Mode full: 13 job paralel, 2145 frame (0..2144), dua gelombang ----
   # chunk_set waves keep peak artifact storage under the 500 MB free quota
-  # (repo is PRIVATE; 2K frames total ~770 MB). 'all' runs every chunk.
+  # (repo is PUBLIC now — flipped 3 Des 2026 — so the quota note is stale;
+  # 'all' runs every chunk for 1080p). 13 chunk x 165 frame = 2145.
   # Dua job (a/b), bukan satu matrix dengan job-level `if`: konteks `matrix`
   # TIDAK tersedia di job-level `if` (dispatch 422). Langkah render dibagi
   # lewat YAML anchor &render_steps / *render_steps.
@@ -141,19 +189,19 @@ jobs:
       matrix:
         include:
           - chunk: "c01"
-            range: "0-155"
+            range: "0-164"
           - chunk: "c02"
-            range: "156-311"
+            range: "165-329"
           - chunk: "c03"
-            range: "312-467"
+            range: "330-494"
           - chunk: "c04"
-            range: "468-623"
+            range: "495-659"
           - chunk: "c05"
-            range: "624-779"
+            range: "660-824"
           - chunk: "c06"
-            range: "780-935"
+            range: "825-989"
           - chunk: "c07"
-            range: "936-1091"
+            range: "990-1154"
     steps: &render_steps
       - uses: actions/checkout@v4
       - name: Setup Node 22
@@ -197,15 +245,15 @@ jobs:
       matrix:
         include:
           - chunk: "c08"
-            range: "1092-1247"
+            range: "1155-1319"
           - chunk: "c09"
-            range: "1248-1403"
+            range: "1320-1484"
           - chunk: "c10"
-            range: "1404-1559"
+            range: "1485-1649"
           - chunk: "c11"
-            range: "1560-1715"
+            range: "1650-1814"
           - chunk: "c12"
-            range: "1716-1871"
+            range: "1815-1979"
           - chunk: "c13"
-            range: "1872-2024"
+            range: "1980-2144"
     steps: *render_steps
