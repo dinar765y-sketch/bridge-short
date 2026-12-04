@@ -203,7 +203,7 @@ const S5a = (f: number) => {
   const lift = clamp01((u - 0.7) / 0.3);
   return dolly([0.2, 2.2, 17.0], [-2 + 0.3 * u, 1.2 + 0.3 * lift, 14], pushK(f, 1020, 0.002), { fov: 44 });
 };
-const S5b = (f: number) => dolly([-2, 2.0, 17], [-2, 0.7, 11], pushK(f, 1127, 0.0015), { fov: 46 }); // RESTILL-4: kamera didekatkan (juru tulis berlutut ~1,4 m, kini ~6,3 m ~30%); meja disembunyikan di S5b, juru tulis di peta lantai z=11
+const S5b = (f: number) => dolly([-2, 4.5, 16], [-2, 0.5, 11], pushK(f, 1127, 0.0015), { fov: 46 }); // RESTILL-7: kamera NAIK y 2->4,5 (sudut curam 41° — dulu y=2, sudut 20° grazing, titik lantai foreshorten + tumpuk di layar jadi awan); juru tulis tetap ~30%
 // --- shot 6: Trowulan ---
 const S6a = (f: number) => dolly([-30, 15, 84], [0, 11, 0], pushK(f, 1232, 0.0015), { fov: 46 });
 // A3: look S6b mengikuti surat dari utusan (x 0,2, z 12,2) ke Hayam Wuruk (x -1,5, z 11),

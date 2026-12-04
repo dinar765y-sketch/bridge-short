@@ -463,7 +463,7 @@ export class MajapahitWorld {
     // [-2,14]: pusat peta [-2,10], skala 0,5 (lebar ~7 m, tinggi ~3 m). Titik = bola
     // emissive emas (HDR >1); penanda Jawa = bola emas lebih besar di pusat.
     {
-      const dotGeo = new THREE.SphereGeometry(0.28, 10, 8); // RESTILL-6: titik diperkecil 0,4->0,28 (dulu r=0,4 + jarak antar-titik ~0,46 m = titik SALING TUMPUK, bloom jadi awan krem)
+      const dotGeo = new THREE.SphereGeometry(0.2, 10, 8); // RESTILL-7: titik diperkecil 0,28->0,2 (diameter 0,4 m < jarak antar-titik ~0,46 m — diskret di 3D; dulu masih tumpuk + foreshorten)
       for (const p of MAP_POINTS) {
         const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({
           color: new THREE.Color(0.9, 0.55, 0.1), fog: false, // RESTILL-6: emas lebih gelap (dulu 1.0 — bloom masih menggumpal jadi awan)
