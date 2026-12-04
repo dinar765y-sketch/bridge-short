@@ -117,18 +117,20 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
     out.places.push(sidePerson(cam, who, x, y, z, so, scale, mirror));
   };
   switch (id) {
-    case 1: { // hook: three DIFFERENT setups — close-up (t<2.3) / on the gallery
-      // tending the lamp (2.3-4.6) / wide (t>=4.6). Darma looks up as the noon sky blackens.
-      if (t < 2.3) {
+    case 1: { // hook: three DIFFERENT setups — close-up (t<2.76) / on the gallery
+      // tending the lamp (2.76-5.83) / wide (t>=5.83). Darma looks up as the noon sky blackens.
+      if (t < 2.76) {
         // close-up beat (camera ~3.5 m, scale 1.5): worried face fills the frame
         put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "nervous", headTilt: -0.25 }, 1.5);
         put({ i: 12, o: FISHER[0], okey: "f0" }, 44, 0, 18, { mode: "stand", expr: "nervous", headTilt: -0.25 });
         put({ i: 13, o: FISHER[2], okey: "f2" }, 38, 0, 24, { mode: "stand", expr: "nervous", headTilt: -0.25 });
         put({ i: 14, o: KID, okey: "kid" }, 47, 0, 22, { mode: "stand", expr: "nervous", headTilt: -0.2 }, 0.72);
-      } else if (t < 4.6) {
+      } else if (t < 5.83) {
         // S1b D8: MENYALAKAN — Darma pulls the lamp-room lever (prop "lever", k =
         // lampPullAt) and the lamp flares (world.ts lampHalo). No more `wave` here.
-        put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_GALLERY, { mode: "stand", expr: "nervous", headTilt: -0.1, prop: ["lever", lampPullAt(t)] }, 1.5);
+        // D9: ONE smooth pull (lampPullAt = smoothstep, not a sine pump) + Darma
+        // LEANS into the lever (tilt 0.15) so the pull reads as work, not a wave.
+        put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_GALLERY, { mode: "stand", expr: "nervous", headTilt: -0.1, tilt: 0.15, prop: ["lever", lampPullAt(t)] }, 1.5);
       } else {
         // S1c wide: Darma back at his post, small (this is the wide)
         put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_POS, { mode: "stand", expr: "nervous", headTilt: -0.25 });
@@ -139,7 +141,7 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 2: { // May 1883: smoke rises, ships depend on Darma's lamp — he will not leave
-      if (t < 11.033) {
+      if (t < 12.01) {
         // S2a D8: MENCATAT — Darma on the gallery with the logbook (prop "letter" =
         // the log page at his chest), head DOWN at the page, leaning over it.
         // A different setup from S1b: calm + down + paper, vs lever + flare + nervous.
@@ -151,7 +153,7 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // Darma stood IN FRONT of the tube (facing the camera) so the aim never read.
         // In the last second he RECOILS (steps back east/south, shock) as the smoke
         // column surges. Camera is tight on him (story.ts).
-        const rk = smooth((t - 13.8) / 1.0);
+        const rk = smooth((t - 17.71) / 1.0);
         const dx = 61.9 + 0.7 * rk, dz = 50.85 + 0.9 * rk;
         sput({ i: 21, o: DARMA, okey: "darma" }, dx, 0, dz,
           rk > 0.5
@@ -165,7 +167,7 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 3: { // 26-27 Aug: explosions, ash column
-      if (t < 18.067) {
+      if (t < 21.45) {
         // S3a KEPT AS-IS per rulebook §4.1: head-on close-up, Darma shielding
         // his face (shock, arm up); the golden ash light + expression make it
         // a different setup from S1a — NO 3/4 redesign, NO foreground puffs.
@@ -175,17 +177,26 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // villagers (side march, fast phase 2.2 steps/s, long stride); his position
         // moves (40,32)->(48,26) over the sub-shot, the ash column towering behind.
         // The camera is close now (story.ts) — Darma ~18-25%, not the old 2.3% speck.
-        const runK = clamp01((t - 18.067) / 2.84);
+        const runK = clamp01((t - 21.45) / 4.24);
         const rx = 40 + 8 * runK, rz = 32 - 6 * runK;
         sput({ i: 31, o: DARMA, okey: "darma" }, rx, 0, rz,
           { mode: "march", phase: q(((t * 2.2) % 1), 120), stride: 1.3, expr: "shock" }, 1.2, false);
         blob(out, rx, 0, rz, 1.2);
         const VILL: [number, number][] = [[42, 20], [38, 24], [46, 16], [40, 26]];
         for (let i = 0; i < 4; i++) {
-          const [vx, vz0] = VILL[i];
-          const z = vz0 - (((t - 18.067) * 1.1 + i * 2.5) % 8);
+          const [vx0, vz0] = VILL[i];
+          // D9: villagers RUN EAST along the beach (away from the volcano), not
+          // north toward it — D8 moved them only in -z (toward the cone, along the
+          // view axis, and two of them sat behind the (46,30) bush) so they read as
+          // standing still. Now x moves 1.3 m/s ACROSS the frame + z drifts south,
+          // phase differs per villager, long stride — the run reads in every frame.
+          const run = (t - 21.45) * 1.3 + i * 2.0;
+          const x = vx0 + run, z = vz0 + 0.5 * run;
+          // D9 fix: `stride` is a SideOpts-only prop (bodySide) — bodyFront has no
+          // stride (its march lift is `lift`, default 60); the run's stride reads
+          // from the 1.3 m/s position update + the per-villager phase, not a prop.
           put({ i: 32 + i, o: FOLK[(i * 2 + 1) % 6], okey: `f${(i * 2 + 1) % 6}` },
-            vx, 0, z,
+            x, 0, z,
             { mode: "march", phase: q(((t * 2.2 + i * 0.31) % 1), 120), expr: "shock" });
         }
         // D3c r2: v1 puffs sat at GROUND level (30/40/50, y=2.5, z=26) — the n=1
@@ -208,7 +219,7 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       // S4b + the cone looming behind). Darma pushes the canoe south into the water:
       // reach arms + lean + the boat slides z 50->56 (pushBoatZ, shared with world.ts),
       // Darma 2.5 m behind it, both moving toward the camera. S4b cutaway KEPT, no people.
-      if (t < 23.97) { // S4a only (f<719) — S4b is the cutaway, no people
+      if (t < 29.24) { // S4a only (f<877) — S4b is the cutaway, no people
         // D8b: MENDORONG in PROFILE (bodySide "push", braced lean 14° + hands on the
         // stern) — D8's front reach arms were invisible inside the torso silhouette,
         // so the push never read. Darma stands 0.3 m north of the boat's north end
@@ -222,7 +233,7 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 5: { // tsunami: Darma rows the survivors' boat, then rings the warning bell
-      if (t < 30.133) {
+      if (t < 38.18) {
         // S5a D8: MENDAYUNG — Darma rows HARD in the red boat (seaBoat[0]), fleeing
         // west across the frame as the wave wall looms behind him. The boat moves
         // x 20->8 (rowBoatX, shared with world.ts); Darma sits in it (bodySide "row",
@@ -234,12 +245,17 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // torso/arms/paddle and only his head showed. Camera raised too (story.ts).
         const boatY = 0.1 + 0.12 * Math.sin(t * 1.1) + tsunamiAt(t) * 0.5 * Math.sin(t * 2.0);
         sput({ i: 51, o: DARMA, okey: "darma" }, bx, boatY + 0.3, 118,
-          { mode: "row", pose: q(0.5 + 0.5 * Math.sin((t - 27.03) * Math.PI * 2 * 0.8), 120), expr: "shock" }, 1.0, true);
+          { mode: "row", pose: q(0.5 + 0.5 * Math.sin((t - 33.26) * Math.PI * 2 * 0.8), 120), expr: "shock" }, 1.0, true);
         // bow spray: two splashes cycling at the west (leading) end of the hull
         for (let n = 0; n < 2; n++) {
           const u = q(((t * 0.8 + n * 0.5) % 1), 30);
           out.fx.push({ key: `rowsplash${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: bx - 3.2 + n * 0.8, y: 0.2, z: 118, w: 2.2, h: 2.2, soft: true });
         }
+        // D9: splash AT the paddle blade (east of the boat, where the blade dips)
+        // — D8 only had bow spray; the stroke itself had no water contact.
+        // Cycles at the stroke rate (0.8 Hz), so a splash fires once per pull.
+        const bladeU = q(((t - 33.26) * 0.8) % 1, 30);
+        out.fx.push({ key: `bladesplash${bladeU}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, bladeU), x: bx + 1.6, y: 0.2, z: 118, w: 2.6, h: 2.6, soft: true });
       } else {
         // S5b D8: MEMBUNYIKAN — Darma at the bell (60.0, 46.5), pulling the rope
         // with TWO HANDS (prop "rope", k = bellPullAt — the bell swings in phase,
@@ -252,7 +268,7 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 6: { // aftermath: grey beach, survivors, debris
-      if (t < 36.333) {
+      if (t < 45.03) {
         // S6a D8b: MENOLONG — the survivor is DOWN (mode "fall", staggering) BESIDE
         // Darma (north-west, screen-right, 1.5 m west + 1.2 m north) so Darma's
         // forward reach arms (D8b: hands outside the torso) extend ONTO him. D8 put
@@ -260,8 +276,11 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // pointed at nothing and Darma occluded him. Darma bends over (reach + lean
         // + head down). Across the cut to S6b the survivor STANDS: the helping WORKED,
         // and the verb changes to giving water.
-        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: 0.2, reach: true, tilt: 0.3 }, 1.2);
-        put({ i: 62, o: FOLK[2], okey: "f2" }, 38.5, 0, 18.8, { mode: "fall", expr: "pained" });
+        // D9: Darma bends DEEP (tilt 0.5) + the survivor moves to OPEN SAND right
+        // beside him (39.7,19.6 — 0.5 m away, out from behind the bush) so Darma's
+        // 1.7*T.a reach hand lands ON the survivor's shoulder (contact, not air).
+        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "neutral", headTilt: 0.2, reach: true, tilt: 0.5 }, 1.2);
+        put({ i: 62, o: FOLK[2], okey: "f2" }, 39.7, 0, 19.6, { mode: "fall", expr: "pained" });
         put({ i: 64, o: KID, okey: "kid" }, 41, 0, 26, { mode: "stand", expr: "nervous" }, 0.72);
         put({ i: 65, o: FOLK[0], okey: "f0" }, 37.5, 0, 24, { mode: "stand", expr: "dazed", headTilt: -0.15 });
         put({ i: 66, o: FOLK[1], okey: "f1" }, 41.5, 0, 21, { mode: "stand", expr: "nervous", headTilt: -0.15 });
@@ -272,18 +291,27 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // S6b D8: MEMBERI AIR — the survivor is UP NOW (standing, reaching for the
         // jug with both arms); Darma offers the clay jug (prop "jug") at chest height,
         // relief on his face. The exchange is two-sided now, not a wave at a bystander.
-        put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "relief", headTilt: -0.1, prop: "jug" }, 1.2);
-        put({ i: 62, o: FOLK[2], okey: "f2" }, 39.4, 0, 20.6, { mode: "stand", expr: "pained", headTilt: -0.1, reach: true });
+        // D9: the survivor stands CLOSER (39.6,20.4 — 0.57 m) so Darma's 1.6*T.a jug
+        // + the survivor's 1.7*T.a reach MEET (contact). Then the MINUM beat: in the
+        // last 1.2 s the survivor DRINKS (jug at his mouth, `drink`), Darma's hands
+        // empty — the handover is complete, the tableau moves.
+        if (t < 47.48) {
+          put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "relief", headTilt: -0.1, prop: "jug" }, 1.2);
+          put({ i: 62, o: FOLK[2], okey: "f2" }, 39.6, 0, 20.4, { mode: "stand", expr: "pained", headTilt: -0.1, reach: true });
+        } else {
+          put({ i: 61, o: DARMA, okey: "darma" }, 40, 0, 20, { mode: "stand", expr: "relief", headTilt: -0.1 }, 1.2);
+          put({ i: 62, o: FOLK[2], okey: "f2" }, 39.6, 0, 20.4, { mode: "stand", expr: "relief", headTilt: -0.15, prop: "jug", drink: true });
+        }
         put({ i: 63, o: FOLK[4], okey: "f4" }, 40, 0, 24, { mode: "stand", expr: "neutral", headTilt: -0.15 });
         put({ i: 64, o: KID, okey: "kid" }, 41, 0, 26, { mode: "stand", expr: "nervous" }, 0.72);
       }
       break;
     }
     case 7: { // the sound heard 4,800 km away
-      // S7a (top-down, t<43.067): the expanding rings themselves are 3D
+      // S7a (top-down, t<51.35): the expanding rings themselves are 3D
       // geometry in world.ts; D8 adds Darma to the listening group on the shore
       // (he is a speck here — the rings are the subject, not him).
-      if (t < 43.067) {
+      if (t < 51.35) {
         put({ i: 71, o: DARMA, okey: "darma" }, 45, 0, 18, { mode: "stand", expr: "neutral", headTilt: -0.2 });
         put({ i: 72, o: SCIENTIST, okey: "sci" }, 42, 0, 16, { mode: "stand", expr: "neutral", headTilt: -0.15 });
         put({ i: 73, o: FOLK[3], okey: "f3" }, 48, 0, 20, { mode: "stand", expr: "shock", headTilt: -0.2 });
@@ -292,18 +320,22 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
         // 1.4, foreground ~26%, shock — the sound is overwhelming); the scientist
         // writes the reading (letter) behind him, a villager listens beside him.
         // The glowing rings cross the sea behind them.
-        put({ i: 71, o: DARMA, okey: "darma" }, 47, 0, 29, { mode: "stand", expr: "shock", headTilt: -0.25, cup: true }, 1.4);
+        // D9: Darma's head tilts UP TOWARD the cupped hand + eyes look to it
+        // (look 1) — D8 stared forward while the hand (if it showed) was at his ear.
+        put({ i: 71, o: DARMA, okey: "darma" }, 47, 0, 29, { mode: "stand", expr: "shock", headTilt: -0.3, look: 1, cup: true }, 1.4);
         put({ i: 72, o: SCIENTIST, okey: "sci" }, 46.5, 0, 31.5, { mode: "stand", expr: "neutral", headTilt: -0.15, prop: "letter" }, 1.2); // D8 fix2 (probe): (48.8,30.3) still NDC -1.05 — east of Darma maps screen-LEFT from this camera; now behind-west of Darma, writes while he listens
         put({ i: 73, o: FOLK[3], okey: "f3" }, 45.2, 0, 30.3, { mode: "stand", expr: "shock", headTilt: -0.2 }, 1.2); // D8 fix (probe): was (44,31) — out of frame; now the second listener beside Darma
       }
       break;
     }
     case 8: { // the darkened world: dazed onlookers under a red sun, ash falling
-      if (t < 50.433) {
+      if (t < 61.35) {
         // S8a D8: MENANGKAP ABU — Darma holds out his open palm (prop "palm") to
         // catch the falling ash, head tilted up at the dim red sun; ash falls
         // (world.ts ashfall) around him. The villagers look up beside him.
-        put({ i: 81, o: DARMA, okey: "darma" }, 60, 0, 50, { mode: "stand", expr: "dazed", headTilt: -0.3, prop: "palm" }, 1.2);
+        // D9: Darma looks UP AT THE PALM (headTilt -0.35 + eyes to it, look 1) —
+        // D8 stared forward, so the raised hand read as a wave, not catching.
+        put({ i: 81, o: DARMA, okey: "darma" }, 60, 0, 50, { mode: "stand", expr: "dazed", headTilt: -0.35, look: 1, prop: "palm" }, 1.2);
         put({ i: 82, o: FOLK[1], okey: "f1" }, 61, 0, 51, { mode: "stand", expr: "dazed", headTilt: -0.2 });
         put({ i: 83, o: FOLK[4], okey: "f4" }, 59, 0, 52, { mode: "stand", expr: "dazed", headTilt: -0.2 });
       } else {
@@ -325,30 +357,38 @@ export const krakatauStage = (id: number, t: number, cam: CamInfo): Stage => {
       // small at his post — NOT the subject there; the three landmarks are).
       // The steam column still marks Anak (cast.ts fxPuff at (-38,32), y 5-25);
       // from the west beach it rises right behind Darma, not behind a ridge.
-      const STEAM: [number, number, number][] = [[-38, 5, 32], [-38, 10, 32], [-38, 15, 32], [-38, 20, 32], [-38, 25, 32]];
-      const STEAM_W = [7, 10, 13, 17, 20];
+      const STEAM: [number, number, number][] = [[-38, 4, 32], [-38, 8, 32], [-38, 12, 32], [-38, 16, 32], [-38, 20, 32]];
+      const STEAM_W = [12, 16, 20, 24, 28]; // D9: wider + closer spacing (was 7-20 @ 5 m) — the puffs overlap into ONE billowing column, not 5 separate white balls (D8 "balon mengambang").
       for (let n = 0; n < 5; n++) {
         const u = q(((t * 0.5 + n * 0.33) % 1), 30);
         const [sx, sy, sz] = STEAM[n];
         out.fx.push({ key: `anakSteam${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u, "168,160,150"), x: sx, y: sy, z: sz, w: STEAM_W[n], h: STEAM_W[n], soft: true });
       }
-      if (t < 55.833) {
+      if (t < 68.11) {
         // S9a D8: MENGARUNGI — Darma wades east through the shallows toward Anak
         // (side march, slow phase, short stride; position (-56,42)->(-48,38));
         // splash at his feet, steam column marking the cone ahead of him.
-        const wadeK = clamp01((t - 54.2) / 1.63);
+        // D9: he wades IN the water (y -0.7 — the shallow ring sits at his calves,
+        // not under his feet on dry sand), SLOW high steps (stride 0.6, stomp 1.5,
+        // 1 step/s), NO contact blob (no shadow on sand under water), and a BIG
+        // white splash at each footfall (w 3.2, fired per step) — D8 read as
+        // walking on dry sand because the water never touched him.
+        const wadeK = clamp01((t - 64.49) / 3.62);
         const wx = -56 + 8 * wadeK, wz = 42 - 4 * wadeK;
-        sput({ i: 91, o: DARMA, okey: "darma" }, wx, 0, wz,
-          { mode: "march", phase: q(((t * 1.4) % 1), 120), stride: 0.8, expr: "relief" }, 1.2, false);
-        blob(out, wx, 0, wz, 1.2);
-        const u = q(((t * 0.8) % 1), 30);
-        out.fx.push({ key: `wadesplash${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: wx, y: 0.1, z: wz, w: 1.6, h: 1.6, soft: true });
-      } else if (t < 57.5) {
+        sput({ i: 91, o: DARMA, okey: "darma" }, wx, -0.7, wz,
+          { mode: "march", phase: q(((t * 1.0) % 1), 120), stride: 0.6, stomp: 1.5, expr: "relief" }, 1.2, false);
+        const u = q(((t * 1.0) % 1), 30);
+        out.fx.push({ key: `wadesplash${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxSplash(p, u), x: wx, y: -0.2, z: wz, w: 3.2, h: 3.2, soft: true });
+      } else if (t < 71.22) {
         // S9b D8: MENYENTUH — Darma bends over the warm new shore (reach + lean +
         // head down), the 1.4-3.9 m cone rising right behind him; the kid looks up
         // at it beside him. Both on the west beach now — feet on sand, not water.
-        put({ i: 91, o: DARMA, okey: "darma" }, -46, 0, 36, { mode: "stand", expr: "relief", headTilt: 0.3, reach: true, tilt: 0.28 }, 1.2);
-        put({ i: 92, o: KID, okey: "kid" }, -44, 0, 38, { mode: "stand", expr: "laugh", headTilt: -0.25 }, 0.72);
+        // D9: Darma KNEELS to touch the new shore (mode "sit" lowers the torso so
+        // the `touch` hand lands ON the sole line — a standing bend cannot reach
+        // the ground: the arm + 0.55 tilt only drop the hand to ~0.5 m) + the kid
+        // POINTS at the cone (point). The kneel is a bow to the newborn land.
+        put({ i: 91, o: DARMA, okey: "darma" }, -46, 0, 36, { mode: "sit", expr: "relief", headTilt: 0.6, reach: true, touch: true, tilt: 0.55 }, 1.2);
+        put({ i: 92, o: KID, okey: "kid" }, -44, 0, 38, { mode: "stand", expr: "laugh", headTilt: -0.25, point: true }, 0.72);
       } else {
         // S9c: wide from the cape — Darma back at his post, small; the wide
         // is about the three landmarks (lighthouse + Anak + old cone)

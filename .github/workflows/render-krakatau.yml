@@ -1,4 +1,4 @@
-# Render KrakatauShort ("Letusan Krakatau 1883: Suara Paling Keras dalam Sejarah?", 67.5 s, 2025 frames,
+# Render KrakatauShort ("Letusan Krakatau 1883: Suara Paling Keras dalam Sejarah?", 81.5 s, 2445 frames,
 # 1080x1920 @30fps) di GitHub Actions — GRATIS.
 #
 # Adaptasi dari pola render-fomo.yml yang TERBUKTI (repo
@@ -8,9 +8,9 @@
 #   - Komposisi KrakatauShort, script scripts/render-frames-krakatau.mjs
 #     (swangle + disable-dev-shm-usage; DPR via inputProps {post:{dpr}}).
 #   - Test = 10 frame di sekitar frame 100 (shot 1: gunung Krakatau tenang, push-in).
-#   - Full = 13 job paralel, rentang genap ~156 frame (total 2025 frame).
+#   - Full = 13 job paralel, rentang genap ~188 frame (total 2445 frame).
 #   - Output = frame JPEG per chunk (bukan mp4); mux + audio dilakukan
-#     lokal dengan work/audio/mix-krakatau-v3.wav (67,5 dtk).
+#     lokal dengan work/audio/mix-krakatau-d9.wav (81,5 dtk, VO Tigor natural).
 #
 # Cara pakai:
 #   1. Push repo ini (termasuk src/videos/krakatau/ + workflow ini) ke main.
@@ -20,8 +20,8 @@
 #      BUKAN biru polos. Bila blank, ulangi test dengan dpr: 0.5.
 #   3. Kalau test lolos, Run workflow > mode: full, dpr: sama seperti test
 #      yang lolos — 13 job paralel, total dinding ~20-30 menit.
-#   4. Download 13 artifact krakatau-c01..c13, gabung jadi 2025 frame,
-#      mux lokal dengan mix-krakatau-v3.wav jadi bridge-short-krakatau-1080p.mp4.
+#   4. Download 13 artifact krakatau-c01..c13, gabung jadi 2445 frame,
+#      mux lokal dengan mix-krakatau-d9.wav jadi bridge-short-krakatau-1080p-d9.mp4.
 #
 # 2K (1440x2560, scale 1.3333): sama seperti di atas dengan scale: 1.3333.
 # Repo ini PUBLIC sejak 3 Des 2026 (dulu private — dinding billing $12,01
@@ -31,8 +31,9 @@
 # krakatau-stills. Dipakai saat stills lokal lambat / antre.
 #
 # Kualitas: FULL (dpr 1) dulu — di runner Actions 6 dtk/frame masih murah;
-# job terbesar (156f) ~16 mnt, jauh di bawah timeout 330 mnt. Artifact
-# total ~2025 JPEG, di bawah jatah 500 MB akun Free.
+# job terbesar (188f) ~19 mnt, jauh di bawah timeout 330 mnt. Artifact
+# total ~2445 JPEG, ~1,2 GB — di atas jatah 500 MB akun Free; hapus artifact
+# D8 (run 47215231022) bila upload artifact gagal.
 # TIDAK ada mining / crypto — ini render video biasa (Remotion + Three.js).
 
 name: Render KrakatauShort chunks
@@ -41,7 +42,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 10 frame di sekitar frame 100; full = 13 rentang paralel, 2025 frame; stills = 1 rentang frame apa pun (input frames)"
+        description: "test = 10 frame di sekitar frame 100; full = 13 rentang paralel, 2445 frame; stills = 1 rentang frame apa pun (input frames)"
         required: true
         default: test
         type: choice
@@ -162,9 +163,9 @@ jobs:
           path: out/krakatau/frames-stills
           retention-days: 5
 
-  # ---- Mode full: 13 job paralel, 2025 frame (0..2024), dua gelombang ----
+  # ---- Mode full: 13 job paralel, 2445 frame (0..2444), dua gelombang ----
   # chunk_set waves keep peak artifact storage under the 500 MB free quota
-  # (repo is PRIVATE; 2K frames total ~770 MB). 'all' runs every chunk.
+  # (2K frames total ~770 MB). 'all' runs every chunk.
   # Dua job (a/b), bukan satu matrix dengan job-level `if`: konteks `matrix`
   # TIDAK tersedia di job-level `if` (dispatch 422). Langkah render dibagi
   # lewat YAML anchor &render_steps / *render_steps.
@@ -177,19 +178,19 @@ jobs:
       matrix:
         include:
           - chunk: "c01"
-            range: "0-155"
+            range: "0-187"
           - chunk: "c02"
-            range: "156-311"
+            range: "188-375"
           - chunk: "c03"
-            range: "312-467"
+            range: "376-563"
           - chunk: "c04"
-            range: "468-623"
+            range: "564-751"
           - chunk: "c05"
-            range: "624-779"
+            range: "752-939"
           - chunk: "c06"
-            range: "780-935"
+            range: "940-1127"
           - chunk: "c07"
-            range: "936-1091"
+            range: "1128-1315"
     steps: &render_steps
       - uses: actions/checkout@v4
       - name: Setup Node 22
@@ -233,15 +234,15 @@ jobs:
       matrix:
         include:
           - chunk: "c08"
-            range: "1092-1247"
+            range: "1316-1503"
           - chunk: "c09"
-            range: "1248-1403"
+            range: "1504-1691"
           - chunk: "c10"
-            range: "1404-1559"
+            range: "1692-1879"
           - chunk: "c11"
-            range: "1560-1715"
+            range: "1880-2067"
           - chunk: "c12"
-            range: "1716-1871"
+            range: "2068-2255"
           - chunk: "c13"
-            range: "1872-2024"
+            range: "2256-2444"
     steps: *render_steps
