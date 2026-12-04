@@ -173,7 +173,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       put({ i: 44, o: TRADER[0], okey: "t0" }, 16, 0, 21, // RESTILL-4: pedagang-0 pindah ke plaza terbuka (dulu [16,14] di balik konter kios [14,19] — hanya kepala terlihat, f880=f1019 identik)
         {
           mode: "stand", expr: "grin", prop: "loaf",
-          reach: u >= 0.3, // A1: roti diulurkan (lengan bawah -> ke depan)
+          wave: u >= 0.3 ? 0.5 + 0.5 * Math.sin(t * 5) : undefined, // RESTILL-5: A1: roti DIANGKAT tinggi menjajakan (dulu reach — lengan ke depan tak terbaca dari depan, f880=f950=f1019 identik)
           tilt: u >= 0.3 ? 8 : 0,
         });
       put({ i: 45, o: TRADER[1], okey: "t1" }, 20, 0, 16,

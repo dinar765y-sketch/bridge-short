@@ -466,14 +466,14 @@ export class MajapahitWorld {
       const dotGeo = new THREE.SphereGeometry(0.4, 10, 8); // RESTILL-3: titik diperbesar 0,22->0,4 (dulu blob kuning tak terbaca dari 12 m)
       for (const p of MAP_POINTS) {
         const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({
-          color: new THREE.Color(1.9, 1.15, 0.35), fog: false,
+          color: new THREE.Color(1.0, 0.62, 0.18), fog: false, // RESTILL-5: emas non-HDR (dulu 1.9 HDR — bloom menggumpal 98 titik jadi awan krem, peta tak terbaca)
         }));
         dot.position.set(-2 + (p.x - MAP_JAVA[0]) * 0.5, 0.15, 10 + (p.y - MAP_JAVA[1]) * 0.5);
         dot.layers.set(NOINK);
         this.floorMap.add(dot);
       }
       const home = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.0, 1.3, 0.4), fog: false,
+        color: new THREE.Color(1.0, 0.68, 0.2), fog: false, // RESTILL-5: non-HDR (dulu 2.0 HDR)
       }));
       home.position.set(-2, 0.15, 10); home.layers.set(NOINK);
       this.floorMap.add(home);
@@ -485,7 +485,7 @@ export class MajapahitWorld {
         const flGeo = new THREE.BufferGeometry();
         flGeo.setAttribute("position", new THREE.Float32BufferAttribute(flPts, 3));
         const flLines = new THREE.LineSegments(flGeo, new THREE.LineBasicMaterial({
-          color: new THREE.Color(1.8, 1.1, 0.35), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, fog: false,
+          color: new THREE.Color(1.0, 0.62, 0.18), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, fog: false, // RESTILL-5: non-HDR
         }));
         flLines.layers.set(NOINK);
         this.floorMap.add(flLines);
