@@ -1,7 +1,10 @@
-// Timeline of the Pompeii short v2: 10 shots timed to the Edge VO v2 lines
-// (narration-pompeii-v2.txt, 180 words, rate +45% — line starts from
-// work/voice/lines_pompeii_v2.json: 0 / 4.88 / 10.63 / 16.62 / 22.63 / 28.57 /
-// 37.00 / 44.33 / 54.47 / 60.12 s; voice-pompeii-v2.wav 67.500 s).
+// Timeline of the Pompeii short — FASE 1 rework (standar D9, 2026-12-04).
+// v2 structure (narration-pompeii-v2.txt, 180 words — HANYA referensi struktur;
+// VO final = ElevenLabs Tigor dari NASKAH-05-POMPEII.md, Fase 2 retime).
+// Line starts v2: 0 / 4.88 / 10.63 / 16.62 / 22.63 / 28.57 / 37.00 / 44.33 / 54.47 / 60.12 s.
+// Protagonis TITUS (baker) aktor S1-S5, Plinius Muda S6, Archaeologist/Fiorelli S7-S10;
+// 16 verb tubuh berbeda. DOF OFF TOTAL (cInf 0 semua — perintah L, blur OFF).
+// S4b = TRACKING low (kamera ikut lari Titus), S10b = CUT ke CU shard (bukan crane glide).
 // Shot plan (draf NASKAH-05-POMPEII-V2-DRAFT.md): 1 bakery close-up (Titus +
 // oven, hook), 2 busy town -> sky blackens, 3 pumice rain + ash strata piling,
 // 4 dilemma Titus close-up, 5 pyroclastic surge, 6 Pliny at Misenum (terrace +
@@ -107,41 +110,49 @@ const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
 const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}): Shot =>
   ({ pos, look, fov: (360 / Math.PI) * Math.atan(Math.tan((fov * Math.PI) / 360) * k), ...rest });
 
-// Vesuvius crater sits at about (-30, 130, -280). Wides sit ~120 m out.
-// shot 1: Titus CLOSE-UP at the oven (camera ~3.6 m, fov 36, scale 1.5 —
-// head + shoulders, face >= ~20% frame height, pola Bandung/Krakatau v3),
-// then a medium of the busy street.
-const S1a = (f: number) => dolly([-4, 2.8, 10.2], [-5.5, 2.55, 13.5], pushK(f, 0, 0.002), { fov: 36 });
-const S1b = (f: number) => dolly([14, 6, 42], [0, 4, 0], pushK(f, 70, 0.002), { fov: 48 });
-// shot 2: low on the street looking up at the rising column -> wide of the column
-const S2a = (f: number) => dolly([10, 3, 30], [-18, 60, -160], pushK(f, 146, 0.002), { fov: 50 });
-const S2b = (f: number) => dolly([-40, 18, 90], [-30, 70, -260], pushK(f, 250, 0.0015), { fov: 46 });
-// shot 3: rooftops under falling pumice -> street level, ash piling
-const S3a = (f: number) => dolly([26, 20, 44], [0, 8, -6], pushK(f, 319, 0.002), { fov: 46 });
-const S3b = (f: number) => dolly([8, 3, 26], [0, 2, 4], pushK(f, 410, 0.002), { fov: 52 });
-// shot 4: dilemma — Titus CLOSE-UP (same framing as S1a), then the street as he runs
-const S4a = (f: number) => dolly([1.5, 2.8, 10.6], [0, 2.55, 14], pushK(f, 499, 0.002), { fov: 36 });
-const S4b = (f: number) => dolly([8, 3, 26], [0, 2, 4], pushK(f, 590, 0.002), { fov: 52 });
-// shot 5: the surge wall approaching down the street
-const S5a = (f: number) => dolly([16, 7, 40], [-10, 6, -40], pushK(f, 679, 0.002), { fov: 50 });
-const S5b = (f: number) => dolly([6, 5, 24], [0, 4, -20], pushK(f, 760, 0.002), { fov: 54 });
-// shot 6: Misenum terrace across the bay, Pliny watching the column ->
-// desk close-up (writing) -> the rescue ship on the bay
-const S6a = (f: number) => dolly([18, 8, 128], [-30, 60, -260], pushK(f, 857, 0.0015), { fov: 46 });
-const S6b = (f: number) => dolly([4, 4, 104], [-2, 2, 97], pushK(f, 940, 0.002), { fov: 50 });
-const S6c = (f: number) => dolly([30, 10, 140], [10, 2, 80], pushK(f, 1020, 0.0015), { fov: 46 });
-// shot 7: DIAGRAM = DUNIA — the strata cutaway face-on, then a closer oblique
-// so the ash bands + buried roof + loaf read from a second angle
-const S7a = (f: number) => dolly([0, 3.5, 2], [0, 2.5, -14], pushK(f, 1110, 0.0015), { fov: 40 });
-const S7b = (f: number) => dolly([6, 2.5, 0], [0, 2.5, -14], pushK(f, 1220, 0.002), { fov: 42 });
-// shot 8: wide of the ash mounds, clouds racing (time passing) -> the dig pit close
-const S8a = (f: number) => dolly([-44, 20, 96], [0, 4, -20], pushK(f, 1330, 0.0012), { fov: 46 });
-const S8b = (f: number) => dolly([11, 4, 20], [8, 0.5, 8], pushK(f, 1480, 0.002), { fov: 50 });
-// shot 9: bread callback — carbonised loaf close-up on its stone slab
-const S9a = (f: number) => dolly([2, 1.6, 9.2], [2, 0.9, 12], pushK(f, 1634, 0.002), { fov: 40 });
-// shot 10: golden wide of the excavated ruins, Vesuvius calm behind
-const S10a = (f: number) => dolly([12, 6, 44], [0, 6, -10], pushK(f, 1804, 0.002), { fov: 46 });
-const S10b = (f: number) => dolly([-40, 18, 96], [-10, 10, -60], pushK(f, 1930, 0.0015), { fov: 46 });
+// shot 1: Titus PULL (profile, menarik peel dari oven — kamera dari timur,
+// profile hadap kanan-layar, oven di bg kanan), lalu SERVE medium di stall.
+const S1a = (f: number) => dolly([0, 2.0, 15.5], [-6.5, 1.2, 13.5], pushK(f, 0, 0.0008), { fov: 36 });
+const S1b = (f: number) => dolly([-1, 2.2, 20.5], [-1, 1.4, 14.25], pushK(f, 70, 0.002), { fov: 40 });
+// shot 2: low on the street, Titus SHIELD menatap kolom — kamera TEPAT di selatan
+// Titus (x sama) agar ia di tengah horizontal; kolom di langit atas. fov 54 lebar.
+const S2a = (f: number) => dolly([-2, 2.0, 18], [-3, 10, -50], pushK(f, 146, 0.001), { fov: 54 });
+const S2b = (f: number) => dolly([-2, 3, 24], [-10, 30, -120], pushK(f, 250, 0.0015), { fov: 50 });
+// shot 3: medium — Titus + warga COVER berlindung dari hujan pumice -> street level
+const S3a = (f: number) => dolly([6, 4, 14], [2, 1.8, 8], pushK(f, 319, 0.002), { fov: 46 });
+const S3b = (f: number) => dolly([6, 2.5, 16], [1, 1.5, 8], pushK(f, 410, 0.002), { fov: 46 });
+// shot 4: dilemma — Titus TORN close-up dari sisi LAIN (front, kamera selatan;
+// oven di bg kiri, jalan keluar di kanan), lalu TRACKING low dia lari
+const S4a = (f: number) => dolly([-4, 2.0, 20], [-7, 1.5, 12], pushK(f, 499, 0.002), { fov: 36 });
+// S4b: TRACKING — kamera bergerak ke selatan BERSAMA Titus (lari +z 1.8 m/s dari z=8,
+// cast.ts S4b), tetap di baratnya (x=-5) di y=1.2, jadi profile run + kaki + abu
+// terbang tetap terbingkai sementara jalanan bergeser. BUKAN street wide statis (twin S3b).
+const S4b = (f: number) => {
+  const z = 8 + (f / FPS - 19.67) * 1.8;
+  return { pos: [-5, 1.2, z + 2] as V3, look: [0, 1.2, z] as V3, fov: 46, roll: 0 };
+};
+// shot 5: Titus FLEE lari ke arah kamera (low, dinding surge di belakang) -> RESCUE close
+const S5a = (f: number) => dolly([0, 1.5, 13], [0, 1.5, 4], pushK(f, 679, 0.002), { fov: 50 });
+const S5b = (f: number) => dolly([3, 2.5, 16], [0, 1.2, 10.5], pushK(f, 760, 0.002), { fov: 46 });
+// shot 6: Misenum — Pliny POINT di teras (kolom di seberang teluk) ->
+// WRITE desk CU -> WAVE ke kapal penyelamat (kapal berlayar ke utara, ke Pompeii)
+const S6a = (f: number) => dolly([-2, 2.0, 102], [-3, 8, 80], pushK(f, 857, 0.001), { fov: 50 });
+const S6b = (f: number) => dolly([1, 2.2, 101], [-2, 1.6, 96.5], pushK(f, 940, 0.002), { fov: 40 });
+const S6c = (f: number) => dolly([-2, 2.5, 102], [2, 2, 85], pushK(f, 1020, 0.0008), { fov: 50 });
+// shot 7: DIAGRAM = DUNIA — strata cutaway, Fiorelli TRACE profile (push) face-on,
+// lalu oblique dari sisi lain (sudut berubah = yang terlihat berubah, R7)
+const S7a = (f: number) => dolly([8, 2.0, -10], [0, 1.5, -11], pushK(f, 1110, 0.0015), { fov: 40 });
+const S7b = (f: number) => dolly([-8, 2.5, -8], [0, 1.5, -11], pushK(f, 1220, 0.002), { fov: 42 });
+// shot 8: medium — archaeologist DIG timbunan abu -> BRUSH di tepi galian
+const S8a = (f: number) => dolly([11, 3, 12], [6.5, 1.2, 6.5], pushK(f, 1330, 0.0012), { fov: 46 });
+const S8b = (f: number) => dolly([9, 2.0, 11], [8, 0.8, 7.5], pushK(f, 1480, 0.002), { fov: 40 });
+// shot 9: bread callback — roti gosong CU dari utara (roti di foreground bawah,
+// arkeolog di belakangnya menjangkau menyentuh)
+const S9a = (f: number) => dolly([2.5, 1.8, 8.5], [2, 0.8, 12], pushK(f, 1634, 0.002), { fov: 40 });
+// shot 10: golden medium — pengunjung POINT ke Vesuvius (kamera dekat, Vesuvius di bg atas)
+// -> CUT ke CU shard (bukan crane glide — twin S10a)
+const S10a = (f: number) => dolly([1, 2.5, 17], [0, 4, -10], pushK(f, 1804, 0.001), { fov: 46 });
+const S10b = (f: number) => dolly([2, 2.2, 17], [2, 1.4, 12], pushK(f, 1935, 0.002), { fov: 40 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
@@ -180,7 +191,7 @@ const CAMS: Record<number, Key[]> = {
   9: [{ f: 1634, s: S9a }],
   10: [
     { f: 1804, s: S10a },
-    { f: 1930, dur: 40, s: S10b },
+    { f: 1935, cut: true, s: S10b }, // CUT ke CU shard (Fase 1: crane glide v2 = twin S10a)
   ],
 };
 export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
@@ -188,26 +199,30 @@ export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
 // ---------------- lens: depth of field ----------------
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
-  { f: 0, cInf: 10, focus: () => [-5.5, 2.55, 13.5] }, // hook close-up: Titus sharp, oven soft
-  { f: 70, dur: 40, cInf: 12, focus: () => [0, 4, 0] }, // busy street
-  { f: 146, cInf: 8, focus: () => [-18, 60, -160] }, // rising column
-  { f: 250, cInf: 0 }, // column wide, sharp
-  { f: 319, cInf: 8, focus: () => [0, 8, -6] }, // rooftops under pumice
-  { f: 410, cInf: 10, focus: () => [0, 2, 4] }, // street, ash piling
-  { f: 499, cInf: 10, focus: () => [0, 2.55, 14] }, // dilemma close-up: Titus sharp
-  { f: 590, cInf: 10, focus: () => [0, 2, 4] }, // he runs down the street
-  { f: 679, cInf: 6, focus: () => [-10, 6, -40] }, // surge approaching
-  { f: 760, cInf: 8, focus: () => [0, 4, -20] },
-  { f: 857, cInf: 10, focus: () => [-30, 60, -260] }, // Misenum: distant column
-  { f: 940, cInf: 12, focus: () => [-2, 2, 97] }, // writing desk close
-  { f: 1020, cInf: 0 }, // rescue ship wide
-  { f: 1110, cInf: 8, focus: () => [0, 2.5, -14] }, // strata cutaway face
-  { f: 1220, cInf: 10, focus: () => [0, 2.5, -14] }, // strata oblique
-  { f: 1330, cInf: 0 }, // mounds wide, time passing
-  { f: 1480, cInf: 8, focus: () => [8, 0.5, 8] }, // dig pit
-  { f: 1634, cInf: 10, focus: () => [2, 0.9, 12] }, // carbonised loaf close
-  { f: 1804, cInf: 5, focus: () => [0, 6, -10] }, // golden ruins
-  { f: 1930, dur: 40, cInf: 5, focus: () => [-10, 10, -60] },
+  // DOF OFF TOTAL — cInf 0 di SEMUA entri (perintah L 2026-12-03 18:27: "Gak usah
+  // pake blur aja al kayak di 8 video kan gak ada blur"). 8 video awal tidak pakai
+  // blur; LensBlur maxCoC + fog + geometri jauh tanpa detail = penyebab blur D7a.
+  // focus dipertahankan (dipakai focusAt bila diperlukan) tapi cInf 0 = tajam semua.
+  { f: 0, cInf: 0, focus: () => [-5.5, 2.55, 13.5] },
+  { f: 70, dur: 40, cInf: 0, focus: () => [0, 4, 0] },
+  { f: 146, cInf: 0, focus: () => [-18, 60, -160] },
+  { f: 250, cInf: 0 },
+  { f: 319, cInf: 0, focus: () => [0, 8, -6] },
+  { f: 410, cInf: 0, focus: () => [0, 2, 4] },
+  { f: 499, cInf: 0, focus: () => [0, 2.55, 14] },
+  { f: 590, cInf: 0, focus: () => [0, 2, 4] },
+  { f: 679, cInf: 0, focus: () => [-10, 6, -40] },
+  { f: 760, cInf: 0, focus: () => [0, 4, -20] },
+  { f: 857, cInf: 0, focus: () => [-30, 60, -260] },
+  { f: 940, cInf: 0, focus: () => [-2, 2, 97] },
+  { f: 1020, cInf: 0 },
+  { f: 1110, cInf: 0, focus: () => [0, 2.5, -14] },
+  { f: 1220, cInf: 0, focus: () => [0, 2.5, -14] },
+  { f: 1330, cInf: 0 },
+  { f: 1480, cInf: 0, focus: () => [8, 0.5, 8] },
+  { f: 1634, cInf: 0, focus: () => [2, 0.9, 12] },
+  { f: 1804, cInf: 0, focus: () => [0, 6, -10] },
+  { f: 1930, dur: 40, cInf: 0, focus: () => [-10, 10, -60] },
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

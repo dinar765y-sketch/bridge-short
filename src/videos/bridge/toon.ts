@@ -434,7 +434,7 @@ export type Arms = [P2[], P2[]];
  *  "rope" = the warning-bell rope (hand stays near the body's midline so it tracks the
  *  vertical rope; the left hand joins it for a two-handed pull),
  *  "lever" = the lamp-room lever (a short handle + pivot, pulled down to light the lamp). */
-export type Prop = null | "icecream" | "shako" | "letter" | "jug" | "palm" | ["hammer" | "rope" | "lever", number];
+export type Prop = null | "icecream" | "shako" | "letter" | "jug" | "palm" | "loaf" | "quill" | "brush" | "shard" | ["hammer" | "rope" | "lever" | "pick", number];
 
 const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number }> = {
   adult: { a: 118, torso: 1.1, legs: 1.4, tw: 0.8 },
@@ -462,6 +462,20 @@ export type FrontOpts = {
    *  (mode "sit" lowers the torso); in a standing bend it is a deep reach
    *  toward the ground. Only S9b sets touch:true. */
   touch?: boolean;
+  /** P5: shield = right hand flat at the forehead, shading the eyes while
+   *  looking UP at the eruption column (Titus S2). Hand at 1.7*H.a + a flat
+   *  20x7u palm drawn AFTER the head (D9 cup pattern) — the shielding hand
+   *  must read against the sky, not vanish into the cap/hair. */
+  shield?: boolean;
+  /** P5: cover = BOTH hands over the head, protecting from falling pumice
+   *  (Titus S3). Hands above the crown, arms up-out — a crouch-shield, not
+   *  arms hanging. Combine with tilt (lean/crouch) in cast.ts. */
+  cover?: boolean;
+  /** P5: torn = the dilemma (Titus S4a) — left arm reaches down-left toward
+   *  the oven (livelihood), right arm reaches up-right toward the door
+   *  (escape). Both hands at ±1.7*T.a on clear diagonals (D9 reach distance)
+   *  so the "torn between two choices" reads in one frame. */
+  torn?: boolean;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
 };
@@ -473,7 +487,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
-    reach = false, cup = false, point = false, drink = false, touch = false,
+    reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -543,6 +557,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   /** D8b: the cupped hand at the ear, captured so a skin disc can be drawn at it after
    *  the torso (D8's thin dark arm + 5.5u dot vanished against the cap/hair). */
   let cupHand: P2 | null = null;
+  /** P5: the shielding hand at the forehead, captured so a flat palm can be drawn
+   *  at it after the head (D9 cup pattern) — the palm must read against the sky. */
+  let shieldHand: P2 | null = null;
   // D9: `reach` is checked FIRST so a kneel (mode "sit" + reach, S9b) uses the
   // reaching arms instead of the seated arms — the kneel is what puts the hand
   // on the ground. No existing caller sets sit+reach or fall+reach, so the
@@ -580,6 +597,30 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const S = sh(1);
     cupHand = [tcx + 1.6 * H.a, hc + 0.18 * HH];
     arms.push({ pts: [S, [tcx + 1.25 * T.a + 6 * u, S[1] - 0.42 * HH], cupHand], front: true });
+  } else if (shield) {
+    // P5: shield the eyes from the eruption column — right hand flat at the
+    // forehead, far outside the head edge (1.7*H.a, D9 cup distance) + a flat
+    // palm drawn AFTER the head (see below). Left arm hangs. The look-up is
+    // set by headTilt in cast.ts (negative = tilt the head back/up).
+    arms.push({ pts: hang(-1, -sw), front: false });
+    const S = sh(1);
+    shieldHand = [tcx + 1.7 * H.a, hc - 0.5 * HH];
+    arms.push({ pts: [S, [tcx + 1.25 * T.a + 6 * u, S[1] - 0.55 * HH], shieldHand], front: true });
+  } else if (cover) {
+    // P5: both hands over the head, protecting from falling pumice — hands
+    // ABOVE the crown (crown - 0.5*HH), arms up-out on clear diagonals. The
+    // hands clear the head entirely, so no after-head drawing is needed.
+    for (const side of [-1, 1]) {
+      const S = sh(side);
+      arms.push({ pts: [S, [tcx + side * 1.3 * T.a, S[1] - 0.55 * HH], [tcx + side * 0.9 * H.a, crown - 0.5 * HH]], front: true });
+    }
+  } else if (torn) {
+    // P5: torn between two choices — left hand down-left (oven/livelihood),
+    // right hand up-right (door/escape). Both at ±1.7*T.a (D9 reach distance,
+    // ~65u outside the torso) so the dilemma reads in a single frame.
+    const SL = sh(-1), SR = sh(1);
+    arms.push({ pts: [SL, [tcx - 1.35 * T.a, SL[1] + 0.25 * HH], [tcx - 1.7 * T.a, SL[1] + 0.55 * HH]], front: true });
+    arms.push({ pts: [SR, [tcx + 1.35 * T.a, SR[1] - 0.25 * HH], [tcx + 1.7 * T.a, SR[1] - 0.6 * HH]], front: true });
   } else {
     arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (rifle) {
@@ -614,10 +655,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // survivor drinks from it at face height in the last beat of S6b.
       const S = sh(1);
       arms.push({ pts: [S, [tcx + 1.1 * T.a + 10 * u + 3 * u, S[1] - 0.22 * HH], [tcx + 1.18 * T.a + 16 * u + 12 * u, S[1] - 0.6 * HH]], front: true });
-    } else if (prop === "jug") {
+    } else if (prop === "jug" || prop === "loaf" || prop === "shard") {
       // D9: offering water needs the jug HELD OUT at chest height, far from the
       // torso — D8's 1.28*T.a hand left the jug hanging at the waist ("pot on his
       // belt"). Hand now at 1.6*T.a (~62u outside the torso) at chest height.
+      // P5: the same held-out arm serves a fresh loaf to a customer (S1b) and
+      // holds a pottery shard up for the camera (S10b) — the object is drawn
+      // at this hand in the prop pass below (loaf/shard get their own shape).
       const S = sh(1);
       arms.push({ pts: [S, [tcx + 1.3 * T.a + 4 * u, S[1] + 0.1 * HH], [tcx + 1.6 * T.a, S[1] + 0.2 * HH]], front: true });
     } else if (prop === "icecream" || prop === "letter") {
@@ -722,6 +766,22 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.poly([[hx - 6 * u, hy - 18 * u], [hx + 6 * u, hy - 18 * u], [hx + 4 * u, hy - 10 * u], [hx - 4 * u, hy - 10 * u]], "#a8643c", 1.8 * u);
       p.band([[hx + 13 * u, hy - 14 * u], [hx + 17 * u, hy + 2 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
       p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "loaf") {
+      // P5: a fresh loaf held out to a customer (S1b) — round golden crust with
+      // a lighter top + 2 scoring slashes, sized like the jug (14u) so it reads
+      // at a glance. NOT a plain dark ball (the S9 carbonised loaf is a 3D prop).
+      p.ell(hx, hy - 2 * u, 15 * u, 13 * u, "#b0712f", 2 * u);
+      p.ell(hx, hy - 7 * u, 10 * u, 6 * u, "#d9a55c", 1.5 * u);
+      p.band([[hx - 8 * u, hy - 8 * u], [hx - 2 * u, hy - 4 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
+      p.band([[hx + 1 * u, hy - 9 * u], [hx + 7 * u, hy - 5 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "shard") {
+      // P5: a pottery shard held up for the camera (S10b) — a curved terracotta
+      // fragment with a dark painted band, held at the fingertips (hand at the
+      // bottom edge, shard above it so the artefact, not the hand, is the point).
+      p.poly([[hx - 12 * u, hy - 4 * u], [hx - 6 * u, hy - 26 * u], [hx + 8 * u, hy - 28 * u], [hx + 13 * u, hy - 6 * u]], "#b0563a", 2 * u);
+      p.band([[hx - 8 * u, hy - 16 * u], [hx + 9 * u, hy - 18 * u]], "#7d3a24", 2.5 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
     } else if (prop === "palm") {
       // D9: open palm held out to catch falling ash — BIG flat hand (20x8u) with
       // 4-5 ash flakes PILED ON it (5u, on the palm, not floating 20-30u above).
@@ -732,6 +792,25 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.dot(hx + 4 * u, hy - 4 * u, 5 * u, "#e8e2d4");
       p.dot(hx + 10 * u, hy - 2 * u, 5 * u, "#f5f0e6");
       p.dot(hx, hy - 6 * u, 4 * u, "#f5f0e6");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "quill") {
+      // P5: a feather quill for writing (Pliny S6b) — drawn ONLY at the right
+      // hand (hx > tcx); the left reach hand just gets its dot. The quill is a
+      // long diagonal feather rising up-right from the hand, shaft + vane.
+      if (hx > tcx) {
+        p.band([[hx, hy], [hx + 26 * u, hy - 34 * u]], "#8a7a5a", 2 * u, 1 * u, "round");
+        p.poly([[hx + 2 * u, hy - 2 * u], [hx + 22 * u, hy - 30 * u], [hx + 30 * u, hy - 32 * u], [hx + 12 * u, hy - 4 * u]], "#e8e2d4", 1.5 * u);
+        p.band([[hx + 6 * u, hy - 8 * u], [hx + 24 * u, hy - 30 * u]], "#c8c0b0", 1.2 * u, 1 * u, "round");
+      }
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "brush") {
+      // P5: a small archaeologist's brush for the plaster cast (S8b) — drawn
+      // ONLY at the right hand (hx > tcx). Wooden handle + dark bristle head,
+      // held down toward the cast.
+      if (hx > tcx) {
+        p.band([[hx, hy], [hx + 4 * u, hy - 22 * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
+        p.poly([[hx - 3 * u, hy - 22 * u], [hx + 11 * u, hy - 24 * u], [hx + 14 * u, hy - 12 * u], [hx, hy - 10 * u]], "#3a2f24", 1.5 * u);
+      }
       p.dot(hx, hy, 5.5 * u);
     } else if (Array.isArray(prop)) {
       if (prop[0] === "rope") {
@@ -747,6 +826,15 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         p.band([[hx, hy], [hx + 28 * u, hy + 60 * u]], "#5a4632", 5 * u, 1.5 * u, "round");
         p.dot(hx + 28 * u, hy + 60 * u, 7 * u, "#3a2f24");
         p.band([[hx + 22 * u, hy + 66 * u], [hx + 34 * u, hy + 66 * u]], "#3a2f24", 3 * u, 1 * u, "round");
+        p.dot(hx, hy, 5.5 * u);
+      } else if (prop[0] === "pick") {
+        // P5: a pickaxe for digging the ash (S8a) — same swing arm as the hammer
+        // (k 0..1 raises/lowers), but a curved double-pointed steel head instead
+        // of a flat mallet, so the dig reads as a dig, not a hammer blow.
+        const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
+        const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
+        p.band(Rh([[hx, hy + 12 * u], [hx, hy - 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
+        p.poly(Rh([[hx - 22 * u, hy - 52 * u], [hx - 2 * u, hy - 58 * u], [hx + 20 * u, hy - 50 * u], [hx + 24 * u, hy - 42 * u], [hx + 2 * u, hy - 44 * u], [hx - 18 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
         p.dot(hx, hy, 5.5 * u);
       } else {
         const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
@@ -783,6 +871,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   if (cupHand) {
     p.ell(cupHand[0], cupHand[1], 12 * u, 14 * u, skin, 2 * u);
     p.band([[cupHand[0] - 9 * u, cupHand[1] + 3 * u], [cupHand[0] + 9 * u, cupHand[1] - 6 * u]], skin, 2.5 * u, 1 * u, "round");
+  }
+  if (shieldHand) {
+    // P5: flat palm shading the eyes — horizontal 20x7u palm + 3 finger bands,
+    // drawn AFTER the head (D9 cup pattern) so it reads against the sky.
+    p.ell(shieldHand[0], shieldHand[1], 20 * u, 7 * u, skin, 2 * u);
+    p.band([[shieldHand[0] - 14 * u, shieldHand[1] - 2 * u], [shieldHand[0] - 6 * u, shieldHand[1] - 6 * u]], skin, 2.5 * u, 1 * u, "round");
+    p.band([[shieldHand[0] - 4 * u, shieldHand[1] - 4 * u], [shieldHand[0] + 4 * u, shieldHand[1] - 8 * u]], skin, 2.5 * u, 1 * u, "round");
+    p.band([[shieldHand[0] + 6 * u, shieldHand[1] - 3 * u], [shieldHand[0] + 14 * u, shieldHand[1] - 6 * u]], skin, 2.5 * u, 1 * u, "round");
   }
   p.rot = null;
 };

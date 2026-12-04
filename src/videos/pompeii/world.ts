@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
 import { V, lam, Kit, kitClone } from "../bridge/build";
-import { ctex, stoneHD, cobbleHD, grassHD, cloudHD } from "../bridge/paint";
+import { ctex, stoneHD, brickHD, cobbleHD, grassHD, cloudHD } from "../bridge/paint";
 import { LIGHTS, LOOK, LightPreset } from "../bridge/lights";
 import { TONE, CHAR, untone } from "../bridge/shade";
 import { NOINK, noInkFallback } from "../bridge/ink";
@@ -69,6 +69,7 @@ export class PompeiiWorld {
   private pit = new THREE.Group();
   private castFigure = new THREE.Group();
   private oven = new THREE.Group();
+  private peel = new THREE.Group(); // oven peel (S1a pull) — blade + handle + loaf, animasi di update()
   private strata = new THREE.Group();
   private breadSlab = new THREE.Group();
   private ship = new THREE.Group();
@@ -122,6 +123,9 @@ export class PompeiiWorld {
     // ---- materials ----
     M.plaster = lam("plasterPomp", () => ({ map: stoneHD("plasterPomp", ["#e8d9b8", "#dfcda6", "#efe2c2", "#d3bf96"], "#a8894e") }));
     M.plasterRed = lam("plasterRedPomp", () => ({ map: stoneHD("plasterRedPomp", ["#b0563a", "#a34a30", "#bc6042", "#96422c"], "#6e3120") }));
+    // Fase 1 §4.2: oven pakai brickHD (bukan plasterRed/stoneHD) — bata merah terbaca
+    // sebagai oven roti, bukan dinding plester. brickHD = tekstur bata 1024 (paint.ts).
+    M.brick = lam("brickPomp", () => ({ map: brickHD() }));
     M.roof = lam("roofPomp", () => ({ map: stoneHD("roofPomp", ["#b45a32", "#a34e2a", "#c06640", "#93452a"], "#6e3a22") }));
     M.marble = lam("marblePomp", () => ({ map: stoneHD("marblePomp", ["#f7f1e2", "#efe7d3", "#faf5e8", "#e8dec9"], "#c9bb9e") }));
     M.marbleDark = lam("marbleDarkPomp", () => ({ map: stoneHD("marbleDarkPomp", ["#ddd2ba", "#d3c6ab", "#e2d7bf", "#c9bb9e"], "#a89a7e") }));
@@ -141,6 +145,9 @@ export class PompeiiWorld {
     M.castWhite = lam("castWhitePomp", () => ({ color: "#efece2" }));
     M.loafFresh = lam("loafFreshPomp", () => ({ color: "#c98f3d" }));
     M.loafBurnt = lam("loafBurntPomp", () => ({ color: "#241f1a" }));
+    // Fase 1 §4.2: remah (crumb) roti gosong — lebih terang dari kerak (#241f1a),
+    // dipakai untuk "belahan" di atas roti S9 (2 zona: kerak gelap vs remah terang).
+    M.crumb = lam("crumbPomp", () => ({ color: "#5a4632" }));
     M.mud = new THREE.MeshBasicMaterial({ map: stoneHD("mudPomp", ["#7a6248", "#6b543a", "#866b4d", "#5d4a33"], "#4a3823") });
     for (const [m, r] of [[M.cobble, 7], [M.grass, 45]] as const) {
       const mm = m as THREE.MeshLambertMaterial;
@@ -360,16 +367,32 @@ export class PompeiiWorld {
       this.pit.add(this.castFigure);
     }
     R.add(this.pit);
-    // ---- bakery oven (shot 1): brick oven + fresh loaves on the slab and side table ----
+    // ---- bakery oven (shot 1 + shot 4 dilemma bg): brick oven + fresh loaves on the slab and side table ----
     {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 1.9), M.plasterRed);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 1.9), M.brick);
       base.position.set(-7, 0.75, 11); base.castShadow = true; this.oven.add(base);
       const slab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.25, 2.1), M.marbleDark);
       slab.position.set(-7, 1.62, 11); slab.castShadow = true; this.oven.add(slab);
-      const chim = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.3, 0.5), M.plasterRed);
+      const chim = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.3, 0.5), M.brick);
       chim.position.set(-7.8, 2.4, 10.6); this.oven.add(chim);
       const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.15), M.dark);
       mouth.position.set(-7, 0.75, 12.0); this.oven.add(mouth);
+      // Fase 1: oven peel — dayung kayu panjang (gagang + bilah + roti di atasnya).
+      // S1a: Titus menariknya keluar dari mulut oven (animasi z di update(): bilah
+      // dari z=12.0 (di mulut) ke z=13.5 (keluar, dekat Titus di z=14.5); gagang
+      // memanjang +z sampai z~15.1 — tangan push Titus mendarat di gagang.
+      // S4a: peel bersandar di mulut oven (posisi istirahat, k=0).
+      {
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 1.6), M.wood);
+        handle.position.set(0, 0.02, 0.8); handle.castShadow = true; this.peel.add(handle);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 0.9), M.wood);
+        blade.position.set(0, 0, -0.15); blade.castShadow = true; this.peel.add(blade);
+        const peelLoaf = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), M.loafFresh);
+        peelLoaf.scale.set(1, 0.45, 0.8); peelLoaf.position.set(0, 0.16, -0.15); peelLoaf.castShadow = true;
+        this.peel.add(peelLoaf);
+        this.peel.position.set(-7, 1.0, 12.0);
+        this.oven.add(this.peel);
+      }
       const loafGeo = new THREE.SphereGeometry(0.32, 14, 10);
       for (const [lx, lz] of [[-7.6, 11], [-7, 10.9], [-6.4, 11.1]] as const) {
         const loaf = new THREE.Mesh(loafGeo, M.loafFresh);
@@ -410,6 +433,8 @@ export class PompeiiWorld {
     }
     R.add(this.strata);
     // ---- bread callback (shot 9): the carbonised loaf, black but whole, on a stone slab ----
+    // Fase 1 §4.2: roti gosong BUKAN bola hitam polos — 2 zona terbaca: kerak gelap
+    // (#241f1a) + belahan remah terang (#5a4632) di atasnya + 2 garis retak gelap.
     {
       const ped = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.5, 1.3), M.marbleDark);
       ped.position.set(2, 0.25, 12); ped.castShadow = true; ped.receiveShadow = true;
@@ -417,6 +442,13 @@ export class PompeiiWorld {
       const loaf = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), M.loafBurnt);
       loaf.scale.set(1, 0.42, 0.72); loaf.position.set(2, 0.72, 12); loaf.castShadow = true;
       this.breadSlab.add(loaf);
+      const split = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), M.crumb);
+      split.scale.set(1, 0.35, 0.7); split.position.set(2, 0.92, 12); split.castShadow = true;
+      this.breadSlab.add(split);
+      for (const [cx, cz, ry] of [[1.85, 12.1, 0.4], [2.15, 11.9, -0.3]] as const) {
+        const crack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.05), M.dark);
+        crack.position.set(cx, 0.95, cz); crack.rotation.y = ry; this.breadSlab.add(crack);
+      }
       const crumbGeo = new THREE.SphereGeometry(0.09, 8, 6);
       for (const [cx, cz] of [[1.4, 12.4], [2.6, 11.7], [2.3, 12.5]] as const) {
         const c = new THREE.Mesh(crumbGeo, M.loafBurnt);
@@ -554,10 +586,22 @@ export class PompeiiWorld {
     this.ship.visible = id === 6;
     if (this.ship.visible) {
       this.ship.position.y = -0.2 + 0.12 * Math.sin(t * 1.1);
-      this.ship.position.x = 10 + (t - 28.57) * 0.55; // sailing toward the danger
+      // Fase 1: kapal paman berlayar ke UTARA (-z, menuju Pompeii/bahaya), bukan ke
+      // timur (+x, v2). Arah ini yang benar (menyelamatkan orang) + kapal jadi
+      // target lambaian Pliny di S6c (di utara teras, searah pandang kamera S6c).
+      this.ship.position.z = 80 - (t - 28.57) * 0.55; // sailing toward the danger
     }
-    // shot-gated props: oven (shot 1), strata cutaway (shot 7), bread slab (shot 9)
-    this.oven.visible = id === 1;
+    // shot-gated props: oven (shot 1 + shot 4 dilemma bg — oven = "pilihan" kiri),
+    // strata cutaway (shot 7), bread slab (shot 9)
+    this.oven.visible = id === 1 || id === 4;
+    // Fase 1: peel ditarik keluar selama S1a (t 0-2.33, f 0-70) — bilah z 12.0 -> 13.5;
+    // di luar S1a peel istirahat di mulut oven (z=12.0). Gagang ikut (group).
+    if (id === 1 && t < 2.33) {
+      const k = Math.max(0, Math.min(1, t / 2.33));
+      this.peel.position.set(-7, 1.0, 12.0 + 1.5 * k);
+    } else {
+      this.peel.position.set(-7, 1.0, 12.0);
+    }
     this.strata.visible = id === 7;
     this.breadSlab.visible = id === 9;
     // ---- cast ----
