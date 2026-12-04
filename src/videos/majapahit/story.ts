@@ -194,7 +194,7 @@ const S4a2 = (f: number) => dolly([0, 3.5, -81], [0, 3.5, -70], pushK(f, 822, 0.
 // probe-p6: 21,9-27,3% LEMAH + pedagang-0 di tepi kiri; probe-p6 ronde 2: 29,9% di
 // awal shot — base didekatkan 0,4 m lagi. Look diarahkan ke pasar (x 16,5) supaya
 // kios ikut masuk frame kanan.
-const S4b = (f: number) => dolly([12, 2.5, 18.5], [16, 1.2, 14], pushK(f, 880, 0.001), { fov: 46 }); // RESTILL-3: kamera pindah ke barat-daya (dulu [14.7,3.5,18.6] — bangku kios [17,17] menutupi pedagang-0, f880=f1019 identik); kini garis pandang bersih dari bangku, pedagang-0 ~6,2 m (~32%)
+const S4b = (f: number) => dolly([16, 2.5, 26.5], [16, 1.2, 21], pushK(f, 880, 0.001), { fov: 46 }); // RESTILL-4: kamera ke selatan plaza (dulu [12,2.5,18.5] — tepat di samping kios [14,19], konter penuhi frame); kini pedagang-0 di plaza terbuka ~5,5 m (~36%), kios jadi latar
 // --- shot 5: juru tulis + peta langit ---
 // A3: look S5a mengikuti quill yang bergerak melintasi lontar (x -2 -> -1,7),
 // lalu NAIK saat quill diangkat (u>0,7).
@@ -203,7 +203,7 @@ const S5a = (f: number) => {
   const lift = clamp01((u - 0.7) / 0.3);
   return dolly([0.2, 2.2, 17.0], [-2 + 0.3 * u, 1.2 + 0.3 * lift, 14], pushK(f, 1020, 0.002), { fov: 44 });
 };
-const S5b = (f: number) => dolly([-2, 2.0, 19], [-2, 0.7, 12], pushK(f, 1127, 0.0015), { fov: 46 }); // RESTILL-3: kamera pindah ke SELATAN segaris juru tulis<->peta (dulu timur 12,8 m — juru tulis ~12% + peta blob kuning); kini juru tulis ~5,4 m (~30%, duduk) + peta lantai di belakangnya
+const S5b = (f: number) => dolly([-2, 2.0, 17], [-2, 0.7, 11], pushK(f, 1127, 0.0015), { fov: 46 }); // RESTILL-4: kamera didekatkan (juru tulis berlutut ~1,4 m, kini ~6,3 m ~30%); meja disembunyikan di S5b, juru tulis di peta lantai z=11
 // --- shot 6: Trowulan ---
 const S6a = (f: number) => dolly([-30, 15, 84], [0, 11, 0], pushK(f, 1232, 0.0015), { fov: 46 });
 // A3: look S6b mengikuti surat dari utusan (x 0,2, z 12,2) ke Hayam Wuruk (x -1,5, z 11),

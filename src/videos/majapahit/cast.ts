@@ -170,7 +170,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
           headTilt: -20 + 40 * clamp01((u - 0.3) / 0.4), // A2: kepala memindai cakrawala 40°
         });
       // --- pasar: pedagang beraksi di antara dagangan ---
-      put({ i: 44, o: TRADER[0], okey: "t0" }, 16, 0, 14,
+      put({ i: 44, o: TRADER[0], okey: "t0" }, 16, 0, 21, // RESTILL-4: pedagang-0 pindah ke plaza terbuka (dulu [16,14] di balik konter kios [14,19] — hanya kepala terlihat, f880=f1019 identik)
         {
           mode: "stand", expr: "grin", prop: "loaf",
           reach: u >= 0.3, // A1: roti diulurkan (lengan bawah -> ke depan)
@@ -198,7 +198,8 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       const writing = u < 0.5; // S5a (f1020-1127) menulis di meja; S5b (f1127+) berlutut menunjuk peta lantai
       // Menulis: duduk condong di meja, quill bergerak kiri->kanan melintasi lontar
       const sx = -2 + 0.3 * u;
-      put({ i: 51, o: SCRIBE, okey: "scribe" }, sx, 0, 14,
+      const sz = writing ? 14 : 11; // RESTILL-4: S5b juru tulis berlutut DI peta lantai (z=11), bukan di meja (z=14) — meja disembunyikan di S5b
+      put({ i: 51, o: SCRIBE, okey: "scribe" }, sx, 0, sz,
         writing
           ? { mode: "sit", expr: "neutral", prop: "quill", reach: true, tilt: 15, headTilt: -10 * u } // A1: quill di kertas
           : { mode: "sit", expr: "grin", prop: "quill", reach: true, tilt: 20, headTilt: 25 }, // A1+A2: berlutut/menunduk menunjuk peta lantai (S5b) — sit+reach+condong, quill menunjuk titik menyala
@@ -254,7 +255,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       // Prajurit kiri MAJU ke tengah (posisi bergerak 2 m di 2 dtk pertama)
       const slz = 19 - 5 * clamp01((t - SHOT_STARTS_S[6]) / (SHOT_STARTS_S[7] - SHOT_STARTS_S[6])); // RESTILL-3: prajurit kiri MAJU TERUS 5 m sepanjang S7 (dulu 2 m di 2 dtk pertama lalu BERHENTI — f1520=f1626 identik)
       put({ i: 73, o: SOLDIER, okey: "sold" }, -8, 0, slz,
-        { mode: "march", phase: q((t * 0.8) % 1, 120), expr: u >= 0.5 ? "stern" : "nervous", reach: u >= 0.6 }); // RESTILL-3: A1: tangan meraih senjata sambil maju (dulu tanpa aksi lengan); A2: nervous -> stern
+        { mode: "march", phase: q((t * 0.8) % 1, 120), expr: u >= 0.5 ? "stern" : "nervous", point: u >= 0.5 }); // RESTILL-4: A1: lengan MENUNJUK ke depan sambil maju (dulu reach — terlalu halus, tak terbaca dari depan, f1520=f1626 identik); A2: nervous -> stern
       put({ i: 74, o: SOLDIER, okey: "sold" }, 8, 0, 19,
         {
           mode: "stand", expr: "shock",

@@ -679,7 +679,7 @@ export class MajapahitWorld {
     this.floorMap.visible = id === 5 && f >= 1127; // peta lantai hanya S5b
     this.mosque.visible = id === 8;
     this.oldLetter.visible = id === 10;
-    this.desk.visible = id === 5;
+    this.desk.visible = id === 5 && f < 1127; // RESTILL-4: meja hanya S5a (menulis); S5b juru tulis berlutut di peta lantai — meja menutupi peta + gestur menunjuk
     this.banners.visible = id === 7;
     // ---- cast ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
