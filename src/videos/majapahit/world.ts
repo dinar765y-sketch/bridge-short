@@ -463,17 +463,17 @@ export class MajapahitWorld {
     // [-2,14]: pusat peta [-2,10], skala 0,5 (lebar ~7 m, tinggi ~3 m). Titik = bola
     // emissive emas (HDR >1); penanda Jawa = bola emas lebih besar di pusat.
     {
-      const dotGeo = new THREE.SphereGeometry(0.4, 10, 8); // RESTILL-3: titik diperbesar 0,22->0,4 (dulu blob kuning tak terbaca dari 12 m)
+      const dotGeo = new THREE.SphereGeometry(0.28, 10, 8); // RESTILL-6: titik diperkecil 0,4->0,28 (dulu r=0,4 + jarak antar-titik ~0,46 m = titik SALING TUMPUK, bloom jadi awan krem)
       for (const p of MAP_POINTS) {
         const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({
-          color: new THREE.Color(1.0, 0.62, 0.18), fog: false, // RESTILL-5: emas non-HDR (dulu 1.9 HDR — bloom menggumpal 98 titik jadi awan krem, peta tak terbaca)
+          color: new THREE.Color(0.9, 0.55, 0.1), fog: false, // RESTILL-6: emas lebih gelap (dulu 1.0 — bloom masih menggumpal jadi awan)
         }));
         dot.position.set(-2 + (p.x - MAP_JAVA[0]) * 0.5, 0.15, 10 + (p.y - MAP_JAVA[1]) * 0.5);
         dot.layers.set(NOINK);
         this.floorMap.add(dot);
       }
-      const home = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), new THREE.MeshBasicMaterial({
-        color: new THREE.Color(1.0, 0.68, 0.2), fog: false, // RESTILL-5: non-HDR (dulu 2.0 HDR)
+      const home = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0.95, 0.6, 0.12), fog: false, // RESTILL-6: lebih kecil + gelap (dulu 0,6 / 1.0)
       }));
       home.position.set(-2, 0.15, 10); home.layers.set(NOINK);
       this.floorMap.add(home);
@@ -485,7 +485,7 @@ export class MajapahitWorld {
         const flGeo = new THREE.BufferGeometry();
         flGeo.setAttribute("position", new THREE.Float32BufferAttribute(flPts, 3));
         const flLines = new THREE.LineSegments(flGeo, new THREE.LineBasicMaterial({
-          color: new THREE.Color(1.0, 0.62, 0.18), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, fog: false, // RESTILL-5: non-HDR
+          color: new THREE.Color(0.9, 0.55, 0.1), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, fog: false, // RESTILL-6: lebih gelap
         }));
         flLines.layers.set(NOINK);
         this.floorMap.add(flLines);
