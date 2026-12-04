@@ -107,6 +107,7 @@ export class MajapahitWorld {
   private forest = new THREE.Group();
   private sawah = new THREE.Group();
   private mapGroup = new THREE.Group(); // peta langit 98 titik (shot 5 + 9)
+  private floorMap = new THREE.Group(); // peta LANTAI 98 titik (shot 5b, RESTILL-1 §4.3)
   private mapDots: THREE.Mesh[] = [];
   private mapHome: THREE.Mesh;
   private mapLines: THREE.LineSegments;
@@ -385,7 +386,7 @@ export class MajapahitWorld {
         col.position.set(-14 + k * 3.5, 0.55, -14); col.rotation.z = Math.PI / 2 - 0.12; col.rotation.y = k * 0.4;
         col.castShadow = true; this.ruins.add(col);
       }
-      for (const [x, z] of [[12, 8], [-12, 12], [8, -16], [-8, 24]] as const) {
+      for (const [x, z] of [[15, 10], [-12, 12], [8, -16], [-8, 24]] as const) {
         const b = kitClone(kit, "plant_bush", 1.5);
         if (!b) continue;
         b.position.set(x, 1.2, z); this.ruins.add(b);
@@ -435,6 +436,30 @@ export class MajapahitWorld {
       R.add(this.mapGroup);
     }
 
+    // ---- peta lantai (shot 5b, RESTILL-1 §4.3): 98 titik menyala DI LANTAI istana ----
+    // Ganti peta langit (ronde 1: titik langit tak terbaca, cuma 1 titik kecil di f1127).
+    // Pola MAP_POINTS yang sama, diproyeksikan ke lantai (y=0,15) di depan juru tulis
+    // [-2,14]: pusat peta [-2,10], skala 0,5 (lebar ~7 m, tinggi ~3 m). Titik = bola
+    // emissive emas (HDR >1); penanda Jawa = bola emas lebih besar di pusat.
+    {
+      const dotGeo = new THREE.SphereGeometry(0.22, 10, 8);
+      for (const p of MAP_POINTS) {
+        const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({
+          color: new THREE.Color(1.9, 1.15, 0.35), fog: false,
+        }));
+        dot.position.set(-2 + (p.x - MAP_JAVA[0]) * 0.5, 0.15, 10 + (p.y - MAP_JAVA[1]) * 0.5);
+        dot.layers.set(NOINK);
+        this.floorMap.add(dot);
+      }
+      const home = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), new THREE.MeshBasicMaterial({
+        color: new THREE.Color(2.0, 1.3, 0.4), fog: false,
+      }));
+      home.position.set(-2, 0.15, 10); home.layers.set(NOINK);
+      this.floorMap.add(home);
+      this.floorMap.visible = false;
+      R.add(this.floorMap);
+    }
+
     // ---- masjid pertama di pesisir (shot 8): kubah hijau + menara ----
     {
       const base = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 6), M.mosqueWhite);
@@ -480,7 +505,7 @@ export class MajapahitWorld {
       lontar.position.set(-0.1, 0.8, 0.05); lontar.rotation.y = 0.15; this.desk.add(lontar);
       const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 10), M.dark);
       ink.position.set(0.45, 0.85, -0.2); this.desk.add(ink);
-      this.desk.position.set(-2, 0, 8.6);
+      this.desk.position.set(-2, 0, 14.6);
       this.desk.visible = false;
       R.add(this.desk);
     }
@@ -492,9 +517,9 @@ export class MajapahitWorld {
     {
       for (const [bx, mat] of [[-6, M.red], [6, M.gold]] as const) {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 4.2, 8), M.woodDark);
-        pole.position.set(bx, 2.1, 1); pole.castShadow = true; this.banners.add(pole);
+        pole.position.set(bx, 2.1, 13); pole.castShadow = true; this.banners.add(pole);
         const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.8), mat);
-        flag.position.set(bx + (bx < 0 ? 0.7 : -0.7), 3.7, 1); this.banners.add(flag);
+        flag.position.set(bx + (bx < 0 ? 0.7 : -0.7), 3.7, 13); this.banners.add(flag);
       }
       this.banners.visible = false;
       R.add(this.banners);
@@ -596,7 +621,7 @@ export class MajapahitWorld {
     // 0->1 (Jawa dulu, terjauh terakhir), shot 9 p turun 1->0 (terjauh padam
     // dulu, Jawa terakhir — callback "kota hilang dari peta").
     const mapShot = id === 5 || id === 9;
-    this.mapGroup.visible = mapShot && !(id === 5 && f < 1127);
+    this.mapGroup.visible = id === 9; // RESTILL-1: peta langit hanya S9; S5b kini peta lantai (floorMap)
     if (this.mapGroup.visible) {
       const p = id === 5 ? mapProgressAt(t) : mapFadeAt(t);
       // Langit golden (shot 9) jauh lebih terang dari langit siang — titik
@@ -617,6 +642,7 @@ export class MajapahitWorld {
       (this.mapLines.material as THREE.LineBasicMaterial).opacity = 0.7 * clamp01(p);
     }
     // ---- masjid pertama (shot 8) + surat tua (shot 10) + meja tulis (shot 5) + panji (shot 7) ----
+    this.floorMap.visible = id === 5 && f >= 1127; // peta lantai hanya S5b
     this.mosque.visible = id === 8;
     this.oldLetter.visible = id === 10;
     this.desk.visible = id === 5;

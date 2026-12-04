@@ -155,7 +155,7 @@ const S1b = (f: number) => {
   const r = runnerAt(f / FPS);
   const ox = 5.2 - 0.8 * smooth((f - 187) / 47); // side tracking, slow push-in
   const lift = clamp01((f - 140) / 40); // A3: look naik mengikuti surat yang diangkat utusan
-  return { pos: [r.x + ox, 2.4, r.z + 1.5] as V3, look: [r.x, 1.6 + 0.5 * lift, r.z] as V3, fov: 46 };
+  return { pos: [r.x + ox, 2.4, r.z + 1.5] as V3, look: [r.x, 1.4 + 0.3 * lift, r.z] as V3, fov: 46 };
 };
 // --- shot 2: 1293 (Fase 1 #6 SWAP: dulu S3). Hutan Tarik + Mongol mundur ---
 // A4: S2a DIPERDEKAT (dulu 22 m, Wijaya ~11%) — kini ~4,9 m, Wijaya ~37%.
@@ -163,7 +163,7 @@ const S1b = (f: number) => {
 // A3: look NAIK mengikuti lengan Wijaya yang menunjuk (naik di sekitar f=318).
 const S2a = (f: number) => {
   const u = prog(f, 300, 340);
-  return dolly([6.2, 2.6, 14.2], [4, 1.6 + 0.5 * u, 10], pushK(f, 234, 0.002), { fov: 44 });
+  return dolly([6.2, 2.6, 20.2], [4, 1.6 + 0.5 * u, 16], pushK(f, 234, 0.002), { fov: 44 });
 };
 // A3: look S2b mengikuti armada yang mundur ke utara (look z -55 -> -80).
 const S2b = (f: number) => {
@@ -173,16 +173,16 @@ const S2b = (f: number) => {
 // --- shot 3: sumpah di halaman istana (Fase 1 #6 SWAP: dulu S2) ---
 // S3a: medium-wide halaman istana + Gajah Mada (~15%, bukan speck 6%).
 // FIX probe-p6: dulu [11,6.5,30] (GM 6,1% — terlalu kecil untuk dibaca sebagai tokoh).
-const S3a = (f: number) => dolly([5, 3.5, 14], [0, 2, 4], pushK(f, 474, 0.0015), { fov: 44 });
+const S3a = (f: number) => dolly([5, 3.5, 26], [0, 2, 16], pushK(f, 474, 0.0015), { fov: 44 });
 // A3: look S3b NAIK mengikuti lengan Gajah Mada yang terangkat bersumpah.
 const S3b = (f: number) => {
   const u = prog(f, 530, 570);
-  return dolly([1.6, 2.4, 8.2], [0, 2.0 + 0.5 * u, 4.4], pushK(f, 591, 0.002), { fov: 46 });
+  return dolly([1.6, 2.4, 20.2], [0, 1.7 + 0.3 * u, 16.4], pushK(f, 591, 0.002), { fov: 46 });
 };
 // A3: look S3c BERGESER dari Gajah Mada ke utusan mengikuti surat yang berpindah tangan.
 const S3c = (f: number) => {
   const u = prog(f, 662, 728);
-  return dolly([4.6, 2.6, 10.5], [1.2 - 1.0 * u, 1.6, 5.2], pushK(f, 662, 0.002), { fov: 46 });
+  return dolly([4.6, 2.6, 22.5], [0.2 + 1.0 * u, 1.6, 16.4 + 0.8 * u], pushK(f, 662, 0.002), { fov: 46 });
 };
 // --- shot 4: puncak, DARI ATAS GELADAK JONG (§4.3 Fase 1 #6: dulu aerial kembar S3b) + pasar ---
 // A4: S4a DIPERDEKAT (~5,2 m, pelaut ~34%) — dulu 9,6 m (~26%), probe-p6: 22,2% LEMAH.
@@ -194,16 +194,16 @@ const S4a2 = (f: number) => dolly([0, 3.5, -81], [0, 3.5, -70], pushK(f, 822, 0.
 // probe-p6: 21,9-27,3% LEMAH + pedagang-0 di tepi kiri; probe-p6 ronde 2: 29,9% di
 // awal shot — base didekatkan 0,4 m lagi. Look diarahkan ke pasar (x 16,5) supaya
 // kios ikut masuk frame kanan.
-const S4b = (f: number) => dolly([14.7, 2.5, 18.6], [16.5, 1.6, 13.5], pushK(f, 880, 0.001), { fov: 46 }); // pasar dekat
+const S4b = (f: number) => dolly([14.7, 3.5, 18.6], [16.5, 1.4, 13.5], pushK(f, 880, 0.001), { fov: 46 }); // pasar dekat — RESTILL-1: kamera naik 1 m (y 2,5->3,5) melewati konter kios
 // --- shot 5: juru tulis + peta langit ---
 // A3: look S5a mengikuti quill yang bergerak melintasi lontar (x -2 -> -1,7),
 // lalu NAIK saat quill diangkat (u>0,7).
 const S5a = (f: number) => {
   const u = prog(f, 1020, 1127);
   const lift = clamp01((u - 0.7) / 0.3);
-  return dolly([0.2, 2.2, 11.0], [-2 + 0.3 * u, 1.9 + 0.3 * lift, 8], pushK(f, 1020, 0.002), { fov: 44 });
+  return dolly([0.2, 2.2, 17.0], [-2 + 0.3 * u, 1.2 + 0.3 * lift, 14], pushK(f, 1020, 0.002), { fov: 44 });
 };
-const S5b = (f: number) => dolly([0, 8, 58], [0, 24, 0], pushK(f, 1127, 0.0015), { fov: 48 }); // peta menyala di langit (pusat y=34, di atas candi)
+const S5b = (f: number) => dolly([10, 4, 14], [-2, 0.8, 12], pushK(f, 1127, 0.0015), { fov: 46 }); // RESTILL-1: PETA LANTAI — kamera mundur ke timur (12,8 m) supaya sudut juru tulis<->peta 19° < FOV horizontal 26,8° (dulu [6,3,13]: keduanya OUT, sudut 28°)
 // --- shot 6: Trowulan ---
 const S6a = (f: number) => dolly([-30, 15, 84], [0, 11, 0], pushK(f, 1232, 0.0015), { fov: 46 });
 // A3: look S6b mengikuti surat dari utusan (x 0,2, z 12,2) ke Hayam Wuruk (x -1,5, z 11),
@@ -222,14 +222,14 @@ const S6b = (f: number) => {
 // A3: look S7a bergeser SEDIKIT mengikuti arah tunjuk (0,8 m, HW tetap di frame).
 const S7a = (f: number) => {
   const u = prog(f, 1450, 1490);
-  return dolly([-2, 2.0, 8.5], [-5 + 0.8 * u, 1.8, 4], pushK(f, 1407, 0.002), { fov: 44 });
+  return dolly([-2, 2.0, 20.5], [-5 + 0.8 * u, 1.8, 16], pushK(f, 1407, 0.002), { fov: 44 });
 };
 // A4/A3: S7b DIREFRAME — bukan wide 50 m, tapi medium prajurit kiri yang MAJU;
 // kamera MENGIKUTI prajurit ke utara (z = slz + 5) sehingga jarak tetap ~5,1 m.
 // FIX probe-p6 (KRITIS): kamera dulu tetap di [-6,2.5,12] sementara prajurit di x=-8
 // (2 m ke kiri) sehingga prajurit KELUAR frame (ndc x=-1,18).
 const S7b = (f: number) => {
-  const slz = 7 - 2 * clamp01((f / FPS - SHOT_STARTS_S[6]) / 2); // z prajurit kiri (lihat cast.ts S7)
+  const slz = 19 - 2 * clamp01((f / FPS - SHOT_STARTS_S[6]) / 2); // z prajurit kiri (lihat cast.ts S7)
   return dolly([-8, 2.5, slz + 5], [-8, 1.5, slz], pushK(f, 1520, 0.0015), { fov: 46 });
 };
 // --- shot 8: pelabuhan sepi + masjid ---
@@ -239,7 +239,7 @@ const S8a = (f: number) => {
   const dep = departAt(f / FPS);
   const sz = -72 - dep * 34;
   const u = prog(f, 1650, 1690);
-  return dolly([2, 3.2, sz - 5], [0, 2.8 + 0.5 * u, sz], pushK(f, 1627, 0.0015), { fov: 46 });
+  return dolly([0, 3.2, sz - 4], [-2.5, 2.8 + 0.5 * u, sz], pushK(f, 1627, 0.0015), { fov: 46 });
 };
 // A4/A3: S8b DIREFRAME — bukan wide masjid 28 m, tapi medium pedagang yang BERJALAN
 // pergi; kamera MENGIKUTI pedagang ke utara (z = tz + 4,5) sehingga jarak tetap ~5,2 m.

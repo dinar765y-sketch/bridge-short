@@ -95,7 +95,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
           expr: raised ? "grin" : "stern", // A2: stern -> grin saat surat diangkat
           tilt: 8, prop: "letter", lift: 75,
           headTilt: -10 + 25 * u, // A2: kepala menoleh 25° (ke surat)
-          wave: raised ? 0.5 + 0.5 * Math.sin(t * 8) : undefined, // A1: lengan naik (surat dada -> atas kepala)
+          point: raised, // A1: lengan naik (surat dada -> atas kepala) — POINT, bukan wave: wave front:false sehingga surat tidak digambar (toon.ts prop pass hanya front:true); point front:true, surat terbaca di tangan terangkat
         }, 1.15);
       dust(out, r.x, r.z, t);
       break;
@@ -103,24 +103,24 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 2: { // 1293 (A1-A6): Wijaya MENUNJUK kapal Mongol yang mundur — lengan naik + Mongol menjauh
       const u = clamp01((t - SHOT_STARTS_S[1]) / (SHOT_STARTS_S[2] - SHOT_STARTS_S[1]));
       const pointing = u >= 0.35;
-      put({ i: 21, o: WIJAYA, okey: "wijaya" }, 4, 0, 10,
+      put({ i: 21, o: WIJAYA, okey: "wijaya" }, 4, 0, 16,
         {
           mode: "stand", expr: pointing ? "grin" : "stern", // A2: stern -> grin (menang)
           point: pointing, // A1: lengan bawah -> menunjuk ke kapal
           tilt: pointing ? 12 : 0, // condong ke depan saat menunjuk
           headTilt: -15 * u, // A2: kepala menoleh ke kapal
         });
-      put({ i: 22, o: SOLDIER, okey: "sold" }, 7.5, 0, 8,
+      put({ i: 22, o: SOLDIER, okey: "sold" }, 7.5, 0, 14,
         {
           mode: "stand", expr: u >= 0.5 ? "laugh" : "grin", // A2: grin -> laugh (sorak)
           wave: u >= 0.5 ? 0.5 + 0.5 * Math.sin(t * 8) : undefined, // A1: lengan naik bersorak
         });
       // Prajurit-2 MAJU ke pelabuhan (posisi bergerak, bukan diam)
-      const sz2 = 13 - 3 * u;
+      const sz2 = 19 - 3 * u;
       put({ i: 23, o: SOLDIER, okey: "sold" }, 1, 0, sz2,
         { mode: "march", phase: q((t * 0.7) % 1, 120), expr: "grin" });
       // Mongol berjalan menjauh ke arah pelabuhan (z mengecil sepanjang shot)
-      const mz = 2 - clamp01((t - SHOT_STARTS_S[1]) / (SHOT_STARTS_S[2] - SHOT_STARTS_S[1])) * 10;
+      const mz = 8 - clamp01((t - SHOT_STARTS_S[1]) / (SHOT_STARTS_S[2] - SHOT_STARTS_S[1])) * 10;
       put({ i: 24, o: MONGOL, okey: "mongol" }, -2, 0, mz, { mode: "march", phase: q((t * 0.7) % 1, 120), expr: "neutral" });
       put({ i: 25, o: MONGOL, okey: "mongol" }, 5.5, 0, mz + 2, { mode: "march", phase: q((t * 0.7 + 0.5) % 1, 120), expr: "nervous" });
       break;
@@ -136,20 +136,20 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
             : u < 0.75
               ? { mode: "stand", expr: "stern", prop: "letter", tilt: 8 } // A1: surat diulurkan (condong ke depan)
               : { mode: "stand", expr: "smile", tilt: 0 }; // A2: stern -> smile (sumpah selesai)
-      put({ i: 31, o: GAJAH_MADA, okey: "gm" }, 0, 0, 4, gmFo);
-      put({ i: 32, o: HAYAM_WURUK, okey: "hw" }, -4, 0, 2,
+      put({ i: 31, o: GAJAH_MADA, okey: "gm" }, 0, 0, 16, gmFo);
+      put({ i: 32, o: HAYAM_WURUK, okey: "hw" }, -4, 0, 14,
         { mode: "stand", expr: u >= 0.5 ? "smile" : "neutral", headTilt: 15 * u }); // A2: menoleh mengikuti serah surat
-      put({ i: 33, o: WIJAYA, okey: "wijaya" }, 4.5, 0, 2,
+      put({ i: 33, o: WIJAYA, okey: "wijaya" }, 4.5, 0, 14,
         { mode: "stand", expr: u >= 0.75 ? "laugh" : "grin" }); // A2: grin -> laugh
       // Utusan: menyaksikan -> MELANGKAH MAJU + meraih surat -> MENERIMA + mengangkat surat
       const step = clamp01((u - 0.55) / 0.2); // melangkah maju u 0,55-0,75
-      const ux = 2.6 - 1.4 * step, uz = 6.4 - 1.2 * step;
+      const ux = 2.6 - 1.4 * step, uz = 18.4 - 1.2 * step;
       const utFo: FrontOpts =
         u < 0.55
           ? { mode: "stand", expr: "nervous", headTilt: -15 + 30 * u } // A2: kepala menoleh 30°
           : u < 0.75
             ? { mode: "stand", expr: "shock", reach: true } // A1: meraih surat (kedua lengan ke depan)
-            : { mode: "stand", expr: "grin", prop: "letter", wave: 0.5 + 0.5 * Math.sin(t * 8) }; // A1: surat diangkat
+            : { mode: "stand", expr: "grin", prop: "letter", point: true }; // A1: surat diangkat (point, bukan wave — wave front:false, surat hilang)
       put({ i: 34, o: UTUSAN, okey: "utusan" }, ux, 0, uz, utFo, 1.1);
       break;
     }
@@ -195,15 +195,15 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
     }
     case 5: { // 1365 (A1-A6): juru tulis MENULIS (quill melintasi lontar) lalu MENGANGKAT quill
       const u = clamp01((t - SHOT_STARTS_S[4]) / (SHOT_STARTS_S[5] - SHOT_STARTS_S[4]));
-      const writing = u < 0.7;
+      const writing = u < 0.5; // S5a (f1020-1127) menulis di meja; S5b (f1127+) berlutut menunjuk peta lantai
       // Menulis: duduk condong di meja, quill bergerak kiri->kanan melintasi lontar
       const sx = -2 + 0.3 * u;
-      put({ i: 51, o: SCRIBE, okey: "scribe" }, sx, 0, 8,
+      put({ i: 51, o: SCRIBE, okey: "scribe" }, sx, 0, 14,
         writing
           ? { mode: "sit", expr: "neutral", prop: "quill", reach: true, tilt: 15, headTilt: -10 * u } // A1: quill di kertas
-          : { mode: "stand", expr: "smile", prop: "quill", wave: 0.5 + 0.5 * Math.sin(t * 6), tilt: 5, headTilt: 15 }, // A1+A2: duduk tegak, quill terangkat, senyum
+          : { mode: "sit", expr: "grin", prop: "quill", reach: true, tilt: 20, headTilt: 25 }, // A1+A2: berlutut/menunduk menunjuk peta lantai (S5b) — sit+reach+condong, quill menunjuk titik menyala
         1.15);
-      put({ i: 52, o: HAYAM_WURUK, okey: "hw" }, -6, 0, 10,
+      put({ i: 52, o: HAYAM_WURUK, okey: "hw" }, -6, 0, 16,
         { mode: "stand", expr: u >= 0.7 ? "grin" : "smile", headTilt: 10 * u }); // A2: senang melihat tulisan selesai
       break;
     }
@@ -224,7 +224,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
           ? { mode: "stand", expr: "smile" }
           : u6 < 0.75
             ? { mode: "stand", expr: "smile", reach: true } // A1: meraih surat
-            : { mode: "stand", expr: "grin", prop: "letter", wave: 0.5 + 0.5 * Math.sin(t * 6) }; // A1: surat diangkat
+            : { mode: "stand", expr: "grin", prop: "letter", point: true }; // A1: surat diangkat (point, bukan wave — wave front:false, surat hilang)
       put({ i: 62, o: HAYAM_WURUK, okey: "hw" }, -1.5, 0, 11, hwFo);
       for (let i = 0; i < 5; i++) {
         const kid = i === 2;
@@ -238,24 +238,24 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
     }
     case 7: { // Perebutan takhta (A1-A6): dua kubu BERHADAPAN — tunjuk, lambaian, prajurit maju, tangan ke senjata
       const u = clamp01((t - SHOT_STARTS_S[6]) / (SHOT_STARTS_S[7] - SHOT_STARTS_S[6]));
-      put({ i: 71, o: HAYAM_WURUK, okey: "hw" }, -5, 0, 4,
+      put({ i: 71, o: HAYAM_WURUK, okey: "hw" }, -5, 0, 16,
         {
           mode: "stand", expr: "stern",
           point: u >= 0.3, // A1: lengan bawah -> menunjuk menuduh
           tilt: u >= 0.3 ? 12 : 0,
           headTilt: -20 * u, // A2: kepala menoleh 20° ke Wijaya
         });
-      put({ i: 72, o: WIJAYA, okey: "wijaya" }, 5, 0, 4,
+      put({ i: 72, o: WIJAYA, okey: "wijaya" }, 5, 0, 16,
         {
           mode: "stand", expr: u >= 0.4 ? "grin" : "stern", // A2: stern -> grin (menantang)
           wave: u >= 0.4 ? 0.5 + 0.5 * Math.sin(t * 7) : undefined, // A1: lengan naik menepis
           headTilt: 15 * u, // A2: kepala menoleh menjauh
         });
       // Prajurit kiri MAJU ke tengah (posisi bergerak 2 m di 2 dtk pertama)
-      const slz = 7 - 2 * clamp01((t - SHOT_STARTS_S[6]) / 2);
+      const slz = 19 - 2 * clamp01((t - SHOT_STARTS_S[6]) / 2);
       put({ i: 73, o: SOLDIER, okey: "sold" }, -8, 0, slz,
         { mode: "march", phase: q((t * 0.8) % 1, 120), expr: u >= 0.5 ? "stern" : "nervous" }); // A2: nervous -> stern
-      put({ i: 74, o: SOLDIER, okey: "sold" }, 8, 0, 7,
+      put({ i: 74, o: SOLDIER, okey: "sold" }, 8, 0, 19,
         {
           mode: "stand", expr: "shock",
           reach: u >= 0.5, // A1: tangan meraih senjata
@@ -267,7 +267,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       // Kapten di geladak kapal terakhir (ikut kapal yang menjauh)
       const dep = departAt(t);
       const capZ = -72 - dep * 34;
-      put({ i: 82, o: CAPTAIN, okey: "captain" }, 0, shipBobAt(t, 1) + 2.2, capZ,
+      put({ i: 82, o: CAPTAIN, okey: "captain" }, -2.5, shipBobAt(t, 1) + 2.2, capZ,
         {
           mode: "stand", expr: u >= 0.6 ? "smile" : "grin", // A2: grin -> smile (perpisahan)
           wave: u >= 0.2 ? 0.5 + 0.5 * Math.sin(t * 5) : undefined, // A1: lengan naik melambai
@@ -290,13 +290,13 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       put({ i: 91, o: FOLK[0], okey: "f0" }, 0, 0, f1z,
         {
           mode: "march", phase: q((t * 0.7) % 1, 120), expr: u >= 0.4 ? "grin" : "neutral", // A2
-          point: u >= 0.4, // A1: lengan bawah -> menunjuk candi
+          point: u >= 0.15, // A1: lengan bawah -> menunjuk candi — RESTILL-1: dulu u>=0,4 (=S9b aerial, aktor tak terlihat); kini di S9a
           headTilt: -12 * u, // A2: kepala mendongak ke candi
         });
       put({ i: 92, o: FOLK[4], okey: "f4" }, -4, 0, f2z,
         {
           mode: "march", phase: q((t * 0.7 + 0.5) % 1, 120), expr: u >= 0.4 ? "shock" : "neutral", // A2: neutral -> shock
-          shield: u >= 0.4, // A1: tangan naik melindungi mata
+          shield: u >= 0.2, // A1: tangan naik melindungi mata — RESTILL-1: dulu u>=0,4 (=S9b aerial); kini di S9a
           headTilt: -15 * u, // A2: kepala mendongak
         });
       break;
