@@ -582,22 +582,22 @@ export class PompeiiWorld {
     // buried town hides under the mounds; the dig pit opens in shot 9
     this.town.visible = buried < 0.5;
     this.pit.visible = dig > 0.02;
-    this.terrace.visible = id === 6;
-    this.ship.visible = id === 6;
+    this.terrace.visible = id === 5 || id === 6; // Misenum: S5 Pliny point/wave + S6 write
+    this.ship.visible = id === 5 || id === 6;
     if (this.ship.visible) {
       this.ship.position.y = -0.2 + 0.12 * Math.sin(t * 1.1);
       // Fase 1: kapal paman berlayar ke UTARA (-z, menuju Pompeii/bahaya), bukan ke
       // timur (+x, v2). Arah ini yang benar (menyelamatkan orang) + kapal jadi
       // target lambaian Pliny di S6c (di utara teras, searah pandang kamera S6c).
-      this.ship.position.z = 80 - (t - 28.57) * 0.55; // sailing toward the danger
+      this.ship.position.z = 80 - (t - 26.865) * 0.55; // sailing toward the danger (S5 start Tigor)
     }
     // shot-gated props: oven (shot 1 + shot 4 dilemma bg — oven = "pilihan" kiri),
     // strata cutaway (shot 7), bread slab (shot 9)
     this.oven.visible = id === 1 || id === 4;
-    // Fase 1: peel ditarik keluar selama S1a (t 0-2.33, f 0-70) — bilah z 12.0 -> 13.5;
+    // Fase 1: peel ditarik keluar selama S1a (t 0-2.67, f 0-80 Tigor) — bilah z 12.0 -> 13.5;
     // di luar S1a peel istirahat di mulut oven (z=12.0). Gagang ikut (group).
-    if (id === 1 && t < 2.33) {
-      const k = Math.max(0, Math.min(1, t / 2.33));
+    if (id === 1 && t < 2.67) {
+      const k = Math.max(0, Math.min(1, t / 2.67));
       this.peel.position.set(-7, 1.0, 12.0 + 1.5 * k);
     } else {
       this.peel.position.set(-7, 1.0, 12.0);
