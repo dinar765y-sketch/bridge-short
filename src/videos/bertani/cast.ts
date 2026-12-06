@@ -84,7 +84,7 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const kFrom = (arm: number, full: number) => clamp01((arm - 0.12) / (full - 0.12));
 const EMOTION_TO_EXPR: Record<string, Expr> = {
-  neutral: "neutral", serious: "stern", sad: "sad", grief: "sad",
+  neutral: "neutral", serious: "stern", sad: "pained", grief: "pained",
   fear: "nervous", panic: "shock", shocked: "shock", awe: "shock",
   determined: "stern", tired: "dazed", happy: "smile_closed", laugh: "laugh",
   smug: "smile", curious: "neutral", thinking: "neutral", surprised: "shock", angry: "stern",
@@ -149,7 +149,7 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
   fo.look = clamp(face.px, -1.2, 1.2) * 7;
   let expr: Expr = EMOTION_TO_EXPR[fr.emotion] || "neutral";
   if (face.mouth > 0.7 && face.brow > 0.5) expr = "shock";
-  else if (face.smile < -0.5) expr = "sad";
+  else if (face.smile < -0.5) expr = "pained";
   fo.expr = expr;
   so.expr = expr;
   let walkActive = false;
