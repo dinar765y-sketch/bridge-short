@@ -339,13 +339,17 @@ export class BertaniWorld {
     this.platePetani.position.set(11.8, 3.2, -1.5); this.platePetani.rotation.y = 0.15; R.add(this.platePetani);
   }
 
-  private layoutWheat(cutK: number) {
+  private layoutWheat(cutK: number, t = 0) {
     for (let i = 0; i < this.wheatBase.length; i++) {
       const b = this.wheatBase[i];
       const cut = hh(i, 71) < cutK;
       const sy = cut ? 0.16 : b.h;
+      // R26 fix: gandum bergoyang angin (fase per batang) — dulu ladang beku total,
+      // shot 2 (tanpa karakter) praktis hanya gerak kamera. Amplitudo ~5 derajat.
+      const swayX = cut ? 0.5 : Math.cos(t * 1.1 + b.r * 2.3) * 0.045;
+      const swayZ = cut ? 0.9 : Math.sin(t * 1.5 + b.r * 3.1) * 0.085;
       this.dummy.position.set(b.x, 0, b.z);
-      this.dummy.rotation.set(cut ? 0.5 : 0, b.r, cut ? 0.9 : 0);
+      this.dummy.rotation.set(swayX, b.r, swayZ);
       this.dummy.scale.set(1, sy, 1); this.dummy.updateMatrix();
       this.wheatStems.setMatrixAt(i, this.dummy.matrix);
       this.dummy.position.y = cut ? 0.1 : 0; this.dummy.updateMatrix();
@@ -446,10 +450,14 @@ export class BertaniWorld {
     const spr = id === 4 ? sproutAt(f) : id > 4 ? 1 : 0.001;
     this.sprouts.visible = id >= 3;
     this.sprouts.scale.set(1, Math.max(0.02, spr), 1);
-    if (id === 5) {
-      const bucket = Math.floor(cutAt(f) * 40);
-      if (bucket !== this.lastCutBucket) { this.lastCutBucket = bucket; this.layoutWheat(cutAt(f)); }
-    } else if (this.lastCutBucket !== 0 && id !== 9) { this.lastCutBucket = 0; this.layoutWheat(0); }
+    // R26 fix: layout ulang ladang pada grid 10 Hz (mengikuti grid ukur Rule 26):
+    // goyangan angin kontinu + potongan panen shot 5 (cutAt di luar shot 5 = 0,
+    // kecuali shot 9 mempertahankan ladang terpotong lewat lastCutBucket lama).
+    const swayBucket = Math.floor(t * 10);
+    if (swayBucket !== this.lastCutBucket) {
+      this.lastCutBucket = swayBucket;
+      this.layoutWheat(id === 5 ? cutAt(f) : 0, t);
+    }
     // ternak: shot 6 digiring masuk; shot lain sudah di kandang (idle bob)
     const herd = id === 6 ? herdAt(f) : id > 6 ? 1 : 0;
     for (const a of this.animals) {

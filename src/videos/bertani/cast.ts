@@ -21,60 +21,88 @@ if (!LOOPS.sow) LOOPS.sow = (t: number) => ({ lean: .28, head: .25, crouch: .30,
   shR: 1.15 + .45 * Math.sin(t * 2.4), elR: .35 + .25 * Math.sin(t * 2.4 + 1.2),
   shL: .5, elL: .9 });
 // plantRice: membungkuk menanam bibit padi — tekuk dalam + lengan turun bergantian.
-if (!LOOPS.plantRice) LOOPS.plantRice = (t: number) => ({ lean: .42 + .14 * Math.sin(t * 1.7), head: .30,
-  crouch: .28 + .10 * Math.sin(t * 1.7),
-  shR: 1.45 + .30 * Math.sin(t * 1.7), elR: .25,
-  shL: 1.30 + .30 * Math.sin(t * 1.7 + 2.0), elL: .30 });
+// R26 fix: siklus dipercepat (periode 3,7 dtk -> 1,9 dtk) + amplitudo diperbesar —
+// versi lama nyaris diam di pemetaan driver (reachK jenuh, tilt kena cap).
+if (!LOOPS.plantRice) LOOPS.plantRice = (t: number) => ({ lean: .40 + .20 * Math.sin(t * 3.3), head: .30 + .06 * Math.sin(t * 3.3 + .8),
+  crouch: .26 + .14 * Math.sin(t * 3.3),
+  shR: 1.50 + .45 * Math.sin(t * 3.3), elR: .25,
+  shL: 1.35 + .45 * Math.sin(t * 3.3 + 2.2), elL: .30 });
 
 // ---------------- beats (format r5beats) ----------------
 type Beat = { t: number; action: string; emotion: string; event?: string; dir?: number; walk?: { dist: number; speed: number; mode: string } };
+// R26 fix (2026-12-06): beat lama menyisakan idle panjang di tengah shot
+// (aksi one-shot 1-2 dtk lalu diam sampai shot habis) — kini SETIAP karakter
+// bergerak kontinu: loop kerja (dig/sow/plantRice/clap) atau rantai aksi
+// one-shot berjarak <= ~0,5 dtk, ditambah beat jalan (translasi = sinyal
+// gerak terkuat di metrik Rule 26).
 const BEATS: Record<number, Record<number, Beat[]>> = {
-  1: { // pemburu pulang tangan kosong, lelah (senja)
-    11: [{ t: 0, action: "walk", emotion: "tired", walk: { dist: 3.4, speed: 0.55, mode: "walk" } },
-         { t: 5.0, action: "slump", emotion: "sad" }],
+  1: { // pemburu pulang tangan kosong, lelah (senja): jalan lebih cepat, lalu merosot + geleng
+    11: [{ t: 0, action: "walk", emotion: "tired", walk: { dist: 3.4, speed: 0.85, mode: "walk" } },
+         { t: 4.2, action: "slump", emotion: "sad" },
+         { t: 6.3, action: "shakeHead", emotion: "tired" }],
   },
-  3: { // perempuan menabur biji dengan sengaja
+  3: { // perempuan menabur biji: sow -> melangkah ke baris berikut -> sow lagi
     21: [{ t: 0.2, action: "sow", emotion: "determined" },
-         { t: 3.2, action: "sow", emotion: "serious" }],
+         { t: 2.3, action: "walk", emotion: "serious", walk: { dist: 0.9, speed: 0.6, mode: "walk" } },
+         { t: 3.9, action: "sow", emotion: "serious" }],
   },
-  4: { // perempuan menyaksikan tunas tumbuh
+  4: { // perempuan menyaksikan tunas tumbuh: takjub -> menunjuk -> berjalan mendekat -> merayakan
     21: [{ t: 0, action: "lookUp", emotion: "awe" },
-         { t: 2.2, action: "nod", emotion: "happy" },
-         { t: 3.8, action: "point", emotion: "happy" }],
+         { t: 1.7, action: "point", emotion: "happy" },
+         { t: 3.3, action: "walk", emotion: "happy", walk: { dist: 1.6, speed: 0.55, mode: "walk" } },
+         { t: 6.4, action: "celebrate", emotion: "happy" }],
   },
-  5: { // panen: dua pemotong (loop dig = ayunan alat tangan) + perempuan menuang biji ke gerabah (pour)
+  5: { // panen: dua pemotong (loop dig = ayunan alat tangan) + perempuan menuang biji ke gerabah (pour x3)
     31: [{ t: 0, action: "dig", emotion: "serious" }],
     32: [{ t: 0.4, action: "dig", emotion: "serious" }],
-    21: [{ t: 0.6, action: "pour", emotion: "serious" },
-         { t: 3.4, action: "pour", emotion: "serious" }],
+    21: [{ t: 0.4, action: "pour", emotion: "serious" },
+         { t: 2.6, action: "pour", emotion: "serious" },
+         { t: 4.7, action: "pour", emotion: "serious" }],
   },
-  6: { // penggembala menggiring ternak masuk kandang
+  6: { // penggembala menggiring ternak masuk kandang: memanggil -> berjalan -> memanggil lagi
     32: [{ t: 0, action: "beckon", emotion: "neutral" },
-         { t: 1.1, action: "walk", emotion: "neutral", walk: { dist: 8.0, speed: 1.7, mode: "walk" } }],
+         { t: 1.1, action: "walk", emotion: "neutral", walk: { dist: 8.0, speed: 1.7, mode: "walk" } },
+         { t: 5.9, action: "beckon", emotion: "neutral" }],
   },
-  7: { // petani menanam padi di lumpur Yangtze
-    31: [{ t: 0.2, action: "plantRice", emotion: "serious" }],
+  7: { // petani menanam padi di lumpur Yangtze: tanam -> mundur selangkah -> tanam lagi
+    31: [{ t: 0.2, action: "plantRice", emotion: "serious" },
+         { t: 2.7, action: "walk", emotion: "serious", walk: { dist: 0.7, speed: 0.5, mode: "walk" } },
+         { t: 4.2, action: "plantRice", emotion: "serious" }],
   },
-  8: { // desa sibuk: angkut, cangkul, angkat ke lumbung, anak melambai
+  8: { // desa sibuk: angkut, cangkul, angkat ke lumbung, anak melambai + tepuk tangan, warga melintas
     32: [{ t: 0, action: "walk", emotion: "neutral", walk: { dist: 6.5, speed: 1.05, mode: "walk" } },
-         { t: 0.1, action: "carry", emotion: "neutral" }],
+         { t: 0.1, action: "carry", emotion: "neutral" },
+         { t: 3.3, action: "carry", emotion: "neutral" },
+         { t: 6.5, action: "lift", emotion: "neutral" },
+         { t: 8.1, action: "nod", emotion: "happy" }],
     33: [{ t: 0.3, action: "dig", emotion: "serious" }],
     34: [{ t: 0, action: "lift", emotion: "neutral" },
-         { t: 2.0, action: "carry", emotion: "neutral" }],
+         { t: 1.8, action: "carry", emotion: "neutral" },
+         { t: 5.0, action: "lift", emotion: "neutral" },
+         { t: 6.8, action: "carry", emotion: "neutral" }],
     35: [{ t: 0.5, action: "wave", emotion: "happy" },
-         { t: 3.2, action: "celebrate", emotion: "happy" }],
-    36: [{ t: 0, action: "walk", emotion: "neutral", walk: { dist: 5.0, speed: 0.9, mode: "walk" } }],
-    21: [{ t: 1.0, action: "point", emotion: "happy" }],
+         { t: 2.4, action: "celebrate", emotion: "happy" },
+         { t: 4.2, action: "clap", emotion: "happy" }],
+    36: [{ t: 0, action: "walk", emotion: "neutral", walk: { dist: 7.5, speed: 0.95, mode: "walk" } },
+         { t: 8.0, action: "point", emotion: "happy" }],
+    21: [{ t: 0.3, action: "walk", emotion: "happy", walk: { dist: 2.2, speed: 0.7, mode: "walk" } },
+         { t: 3.6, action: "point", emotion: "happy" },
+         { t: 5.3, action: "nod", emotion: "happy" },
+         { t: 6.5, action: "point", emotion: "happy" },
+         { t: 7.9, action: "celebrate", emotion: "happy" }],
   },
-  9: { // petani pertama membungkuk bekerja sampai gelap
+  9: { // petani pertama membungkuk bekerja sampai gelap (slump digeser ke akhir)
     31: [{ t: 0, action: "dig", emotion: "tired" },
-         { t: 4.6, action: "slump", emotion: "tired" }],
+         { t: 5.0, action: "slump", emotion: "tired" }],
   },
   10: { // perempuan menggenggam biji (lift -> receiveItem tahan di depan dada; ikat gandum = fx di titik tangan)
     21: [{ t: 0, action: "lift", emotion: "serious" },
-         { t: 1.6, action: "receiveItem", emotion: "happy" }],
+         { t: 1.6, action: "receiveItem", emotion: "happy" },
+         { t: 3.3, action: "nod", emotion: "happy" },
+         { t: 4.4, action: "lookUp", emotion: "awe" }],
     33: [{ t: 0.5, action: "dig", emotion: "serious" }],
-    35: [{ t: 2.6, action: "wave", emotion: "happy" }],
+    35: [{ t: 0.3, action: "clap", emotion: "happy" },
+         { t: 3.4, action: "wave", emotion: "happy" }],
   },
 };
 
@@ -84,7 +112,7 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const kFrom = (arm: number, full: number) => clamp01((arm - 0.12) / (full - 0.12));
 const EMOTION_TO_EXPR: Record<string, Expr> = {
-  neutral: "neutral", serious: "stern", sad: "pained", grief: "pained",
+  neutral: "neutral", serious: "stern", sad: "pained", grief: "pained", // fork fix: FACE toon.ts tak punya "sad" (crash render) -> "pained"
   fear: "nervous", panic: "shock", shocked: "shock", awe: "shock",
   determined: "stern", tired: "dazed", happy: "smile_closed", laugh: "laugh",
   smug: "smile", curious: "neutral", thinking: "neutral", surprised: "shock", angry: "stern",
@@ -132,6 +160,7 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     active === "fall" ? 90 : active === "getUp" ? 55 : active === "stumble" ? 18 :
     active === "flinch" ? 10 : active === "coverHead" || active === "cower" ? 8 :
     active === "brushDust" ? 14 : active === "digReveal" ? 16 :
+    active === "dig" ? 20 : // R26 fix: tekuk cangkul harus terbaca (lean loop dig .10-.45 rad)
     active === "pourBucket" ? 20 :
     active === "plantRice" ? 30 : // Bertani: tekuk menanam padi HARUS terbaca (loop lean .42-.56 rad)
     active === "sow" ? 20 : 12; // Bertani: condong menabur
@@ -149,7 +178,7 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
   fo.look = clamp(face.px, -1.2, 1.2) * 7;
   let expr: Expr = EMOTION_TO_EXPR[fr.emotion] || "neutral";
   if (face.mouth > 0.7 && face.brow > 0.5) expr = "shock";
-  else if (face.smile < -0.5) expr = "pained";
+  else if (face.smile < -0.5) expr = "pained"; // fork fix: bukan "sad" (tak ada di FACE toon.ts)
   fo.expr = expr;
   so.expr = expr;
   let walkActive = false;
@@ -233,12 +262,12 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       fo.reach = true; fo.reachK = kFrom(shR, 1.55);
       fo.sweepK = clamp((shR - 1.2) / 0.15, -1, 1); break;
     case "dig":
-      pickK = clamp01((shR - 0.9) / (2.55 - 0.9)); break;
+      pickK = clamp01((shR - 1.5) / (2.35 - 1.5)); break; // R26 fix: skala ulang ke rentang nyata shR loop dig (1.6-2.3) — dulu cuma 0.42-0.85 dari ayunan penuh
     case "sow": // kustom Bertani: tangan menyapu menabur, biji jatuh digambar sebagai fx di stage
       fo.reach = true; fo.reachK = kFrom(shR, 1.6);
       fo.sweepK = clamp((shR - 1.15) / 0.45, -1, 1); break;
     case "plantRice": // kustom Bertani: tangan turun ke lumpur menanam bibit
-      fo.reach = true; fo.reachK = kFrom(shR, 1.75); fo.touch = true; break;
+      fo.reach = true; fo.reachK = kFrom(shR, 2.05); fo.touch = true; break; // R26 fix: full 2.05 (bukan 1.75) supaya rentang shR loop baru (1.05-1.95) terbaca penuh, tak jenuh
     case "pushHeavy":
     case "pull":
       fo.reach = true; fo.reachK = kFrom(shR, 1.4); break;
@@ -348,7 +377,7 @@ export const bertaniStage = (id: number, t: number, cam: CamInfo): Stage => {
   };
   switch (id) {
     case 1: { // pemburu berjalan pulang dari barat, tangan kosong, bahu turun
-      put({ i: 11, o: HUNTER, okey: "hunter" }, -12, 0, 9, { mode: "stand", expr: "sad", headTilt: 14 }, 1.3,
+      put({ i: 11, o: HUNTER, okey: "hunter" }, -12, 0, 9, { mode: "stand", expr: "pained", headTilt: 14 }, 1.3,
         { dx: 1, dz: 0, so: { stride: 0.9 } });
       break;
     }
@@ -356,7 +385,7 @@ export const bertaniStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 3: { // perempuan BERLUTUT (mode sit) menabur di petak; biji jatuh = fx di dekat tangan
       put({ i: 21, o: WOMAN, okey: "woman" }, -6, 0, 3.4, { mode: "sit", expr: "stern" }, 1.35,
         { dx: 0, dz: -1 });
-      seedDots(out, -6.55, 0.95, 2.75, t);
+      seedDots(out, -6.55, 0.95, 2.75 - drive(21, id, f).worldX, t); // R26 fix: titik biji mengikuti penabur yang melangkah antarbaris
       break;
     }
     case 4: { // perempuan berdiri di tepi petak menyaksikan tunas
