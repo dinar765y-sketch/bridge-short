@@ -12,7 +12,7 @@ export type LightPreset = {
   sunCol: string; sunI: number; sky: string; ground: string; hemiI: number;         // three lights (unpatched mats only)
   bias: number; normalBias: number;
 };
-export const LIGHTS: Record<"day" | "golden", LightPreset> = {
+export const LIGHTS: Record<"day" | "golden" | "dusk", LightPreset> = {
   day: {
     az: 75, el: 48,
     // D2 (L 07:07 kontras): shade diturunkan [0.32,0.29,0.25]->[0.26,0.23,0.20] +
@@ -68,7 +68,21 @@ export const LIGHTS: Record<"day" | "golden", LightPreset> = {
     sunCol: "#ffab5e", sunI: 6.5, sky: "#d8b0b8", ground: "#8a6a60", hemiI: 0.5,
     bias: -0.0006, normalBias: 0.03,
   },
+  dusk: {
+    az: 6, el: 4,
+    // DUSK (bertani): senja — matahari rendah, key redup, bayangan dingin.
+    // Ditambahkan karena src/videos/bertani/story.ts memakai light "dusk"
+    // (shot 1 & 9) dan world.ts membaca LOOK.dusk.cloud di constructor.
+    // Nilai turunan golden, digelapkan; perlu tuning visual bila dipakai final.
+    lit: [1.1, 0.55, 0.28], shade: [0.22, 0.16, 0.18], lift: [0.04, 0.03, 0.03], lambert: 0.35, sideK: 0.82, term: 0.07,
+    charTint: [1.0, 0.72, 0.55], charShade: 0.78, charGrad: 0.12, bodyGrad: 0.28, sideTint: [0.92, 0.78, 0.66],
+    blob: [0.6, 0.55, 0.55], actorShadow: true,
+    top: "#3a3f6e", hor: "#e08a5a", skyCurve: [0.05, 0.6, 1.0], fog: "#c98a6a", fogNear: 50, fogFar: 380, sunDisc: "#ff9e5e",
+    sunCol: "#ff8a4a", sunI: 5.0, sky: "#8a7a90", ground: "#6a5248", hemiI: 0.4,
+    bias: -0.0006, normalBias: 0.03,
+  },
 };
+
 
 /** world-only look per light (sky stops by elevation in degrees, river colours, cloud palette). All colours are
  *  ON-SCREEN targets under the current PBR-Neutral tone map; world.ts pre-inverts the tone map (shade.ts untone). */
@@ -79,7 +93,7 @@ export type WorldLook = {
   sat: number;                                                // shade.ts uSat: world albedo saturation (1 = as painted)
   cloud: { lit: string; mid: string; shade: string };
 };
-export const LOOK: Record<"day" | "golden", WorldLook> = {
+export const LOOK: Record<"day" | "golden" | "dusk", WorldLook> = {
   day: {
     // depth.md 2.2: horizon #9fb6e6 just above the skyline, upper sky #5e93d9 at ~20 deg (grade: frame top #5997e2)
     // D2: horizon lebih terang + zenit lebih dalam (langit f268 datar: P5-P95
@@ -100,5 +114,13 @@ export const LOOK: Record<"day" | "golden", WorldLook> = {
     cloud: { lit: "#ffd2a8", mid: "#f2a08f", shade: "#b08a70" }, // D5b: shade #a98fc4 -> #b08a70 — fringe ungu awan (lihat CLOUD_GOLD paint.ts)
     bounce: [0.05, 0.025, 0.01], // D2: bounce golden 0.10->0.05 — bounce mengangkat sisi teduh yang menghadap lensa (kerucut f584) ke midtone; hue hangat dipertahankan
     sat: 1.1,
+  },
+  dusk: {
+    // senja: horizon jingga, rose ke ungu, zenit biru gelap
+    sky: { c: ["#e88a5a", "#c96a6a", "#8a5570", "#5a4a72", "#2e3355"], e: [0, 4, 10, 20, 40] },
+    water: { near: "#1a2a55", mid: "#2a4a7a", far: "#8a5a6a", crest: "#c98a7a", trough: "#121f3d", glint: "#ffb080", shade: [0.35, 0.38, 0.6] },
+    cloud: { lit: "#e8a080", mid: "#c97a72", shade: "#7a5a6e" },
+    bounce: [0.04, 0.02, 0.015],
+    sat: 1.05,
   },
 };
