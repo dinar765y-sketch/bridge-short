@@ -57,7 +57,10 @@ const BEATS: Record<number, Record<number, Beat[]>> = {
     32: [{ t: 0.4, action: "dig", emotion: "serious" }],
     21: [{ t: 0.4, action: "pour", emotion: "serious" },
          { t: 2.6, action: "pour", emotion: "serious" },
-         { t: 4.7, action: "pour", emotion: "serious" }],
+         { t: 4.7, action: "pour", emotion: "serious" },
+         // v3-fix3: tuang ke-4 (t 5.5) — probe f1035 menunjukkan perempuan
+         // sudah diam ~1 dtk sebelum shot 5 habis (step-diff 2.93)
+         { t: 5.5, action: "pour", emotion: "serious" }],
   },
   6: { // penggembala menggiring ternak masuk kandang: memanggil -> berjalan -> memanggil lagi
     32: [{ t: 0, action: "beckon", emotion: "neutral" },
@@ -91,9 +94,9 @@ const BEATS: Record<number, Record<number, Beat[]>> = {
          { t: 6.5, action: "point", emotion: "happy" },
          { t: 7.9, action: "celebrate", emotion: "happy" }],
   },
-  9: { // petani pertama membungkuk bekerja sampai gelap (slump digeser ke akhir)
+  9: { // petani pertama membungkuk bekerja sampai gelap (slump di sub-shot C v3, t 5.6)
     31: [{ t: 0, action: "dig", emotion: "tired" },
-         { t: 5.0, action: "slump", emotion: "tired" }],
+         { t: 5.6, action: "slump", emotion: "tired" }],
   },
   10: { // perempuan menggenggam biji (lift -> receiveItem tahan di depan dada; ikat gandum = fx di titik tangan)
     21: [{ t: 0, action: "lift", emotion: "serious" },

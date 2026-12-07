@@ -76,6 +76,8 @@ export class BertaniWorld {
   private puddle: THREE.Mesh;
   private wheatStems: THREE.InstancedMesh; private wheatHeads: THREE.InstancedMesh;
   private wheatBase: { x: number; z: number; h: number; r: number }[] = [];
+  private waterMat: THREE.Material;
+  private motes: THREE.Points; private moteBase: Float32Array; private motePhase: Float32Array;
   private lastCutBucket = -1;
   private sprouts: THREE.InstancedMesh;
   private seedlings: THREE.InstancedMesh;
@@ -137,6 +139,7 @@ export class BertaniWorld {
     M.hill = lam("bertaniHill", () => ({ color: "#6f7f5e" }));
     M.ice = phong("bertaniIce", () => ({ color: "#cfe6f5", shininess: 90 }));
     M.water = phong("bertaniWater", () => ({ color: "#7fb0c8", shininess: 80, transparent: true, opacity: 0.85 }));
+    this.waterMat = M.water;
     M.mud = lam("bertaniMud", () => ({ color: "#6e5136" }));
     M.stem = lam("bertaniStem", () => ({ color: "#dcb95e" }));
     M.head = lam("bertaniHead", () => ({ color: "#eec95c" }));
@@ -182,10 +185,17 @@ export class BertaniWorld {
     const headGeo = new THREE.SphereGeometry(0.16, 7, 6); headGeo.scale(0.62, 1.5, 0.62); headGeo.translate(0, 1.2, 0);
     this.wheatStems = new THREE.InstancedMesh(stemGeo, M.stem, NW);
     this.wheatHeads = new THREE.InstancedMesh(headGeo, M.head, NW);
+    // v3-fix3 (perintah Bos): petak kosong r=1.2 di sekitar penggali — batang
+    // tepat di depan penggali (0.46 unit, mis. (2.50,-5.74) di depan S5b)
+    // menutup wajah dari kamera selatan, dan geser kamera tak memisahkannya
+    // (parallax ~0). Petak ini memang sudah dipanen/diinjak; h=0 = batang
+    // tak terlihat, jumlah instance tetap 1500.
+    const CLEAR: [number, number][] = [[-3, -5], [2.5, -6.2], [-2, -5.8]];
     for (let i = 0; i < NW; i++) {
       let x = -34 + hh(i, 11) * 66, z = -26 + hh(i, 12) * 22;
       if (x > 8 && z > -16) z = -16 - hh(i, 13) * 10; // hindari area desa
-      this.wheatBase.push({ x, z, h: 0.85 + hh(i, 14) * 0.5, r: hh(i, 15) * Math.PI * 2 });
+      const cleared = CLEAR.some(([cx, cz]) => (x - cx) ** 2 + (z - cz) ** 2 < 1.44);
+      this.wheatBase.push({ x, z, h: cleared ? 0 : 0.85 + hh(i, 14) * 0.5, r: hh(i, 15) * Math.PI * 2 });
     }
     this.wheatStems.castShadow = false; this.wheatHeads.castShadow = false;
     R.add(this.wheatStems, this.wheatHeads);
@@ -330,6 +340,26 @@ export class BertaniWorld {
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3 + hh(i, 61) * 0.45), M.rock);
       rock.position.set(-20 + hh(i, 62) * 26, 0.2, 5 + hh(i, 63) * 9); rock.castShadow = true; R.add(rock);
     }
+    // ---- debu/pollen melayang (gerakan sekunder di SEMUA shot, v3) ----
+    const NM = 180;
+    this.moteBase = new Float32Array(NM * 3);
+    this.motePhase = new Float32Array(NM);
+    const mpos = new Float32Array(NM * 3);
+    for (let i = 0; i < NM; i++) {
+      const bx = -38 + hh(i, 81) * 76, by = 0.3 + hh(i, 82) * 7.5, bz = -30 + hh(i, 83) * 55;
+      this.moteBase.set([bx, by, bz], i * 3);
+      this.motePhase[i] = hh(i, 84);
+      mpos.set([bx, by, bz], i * 3);
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute("position", new THREE.BufferAttribute(mpos, 3));
+    this.motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({
+      size: 0.035, map: discTex(), transparent: true, opacity: 0.6,
+      color: new THREE.Color("#fff3c4"), depthWrite: false, sizeAttenuation: true,
+    }));
+    this.motes.frustumCulled = false;
+    this.motes.layers.set(NOINK);
+    R.add(this.motes);
     // ---- plates (diegetik, lifetime per shot di update) ----
     this.plate12000 = makeTextPlate("plate12000", ["12.000 TAHUN LALU"], 3.0, 1.5);
     this.plate12000.position.set(-12.2, 2.8, 5.6); this.plate12000.rotation.y = 0.45; R.add(this.plate12000);
@@ -346,8 +376,8 @@ export class BertaniWorld {
       const sy = cut ? 0.16 : b.h;
       // R26 fix: gandum bergoyang angin (fase per batang) — dulu ladang beku total,
       // shot 2 (tanpa karakter) praktis hanya gerak kamera. Amplitudo ~5 derajat.
-      const swayX = cut ? 0.5 : Math.cos(t * 1.1 + b.r * 2.3) * 0.045;
-      const swayZ = cut ? 0.9 : Math.sin(t * 1.5 + b.r * 3.1) * 0.085;
+      const swayX = cut ? 0.5 : Math.cos(t * 1.1 + b.r * 2.3) * 0.06;
+      const swayZ = cut ? 0.9 : Math.sin(t * 1.5 + b.r * 3.1) * 0.11;
       this.dummy.position.set(b.x, 0, b.z);
       this.dummy.rotation.set(swayX, b.r, swayZ);
       this.dummy.scale.set(1, sy, 1); this.dummy.updateMatrix();
@@ -467,8 +497,21 @@ export class BertaniWorld {
       a.g.rotation.y = herd > 0 && herd < 1 ? Math.PI / 2 + Math.sin(t * 1.7 + a.seed) * 0.12 : Math.sin(t * 0.4 + a.seed) * 0.4;
       a.head.position.y = 0.82 + Math.sin(t * (herd > 0 && herd < 1 ? 5 : 1.4) + a.seed * 1.3) * 0.03;
     }
-    // bibit padi bergoyang pelan (air + angin)
-    this.seedlings.rotation.y = 0.004 * Math.sin(t * 0.9);
+    // bibit padi bergoyang pelan (air + angin) — v3: amplitudo dinaikkan
+    this.seedlings.rotation.y = 0.03 * Math.sin(t * 0.9);
+    // air berkilau: opacity berdenyut pelan (v3, gerakan sekunder di sawah + sungai)
+    (this.waterMat as THREE.MeshPhongMaterial).opacity = 0.8 + 0.07 * Math.sin(t * 1.4);
+    // debu/pollen: hanyut mengikuti angin + naik-turun pelan (v3)
+    {
+      const pos = this.motes.geometry.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < this.motePhase.length; i++) {
+        const ph = this.motePhase[i];
+        const bx = this.moteBase[i * 3], by = this.moteBase[i * 3 + 1], bz = this.moteBase[i * 3 + 2];
+        const x = -38 + (((bx + 38 + t * 0.4 + ph * 10) % 76) + 76) % 76;
+        pos.setXYZ(i, x, by + 0.25 * Math.sin(t * 0.8 + ph * 6.28), bz + 0.2 * Math.sin(t * 0.55 + ph * 4.2));
+      }
+      pos.needsUpdate = true;
+    }
     // ---- cast ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = bertaniStage(id, t, { pos: cam.position, right });

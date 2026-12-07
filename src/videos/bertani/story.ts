@@ -6,9 +6,14 @@
 // Total = 2076 frames = 69.2 s at 30 fps. Captions (Bertani.tsx) are generated
 // FROM the VO lines below, never from ASR: every word is captioned, numbers
 // stay digits (P20).
-// Camera: continuous slow push-ins spanning each shot's full new length; big
-// reframes are cuts at each shot's midpoint; NO DOF anywhere (naskah
-// production note: blur/DOF mati — every DOF entry is cInf 0).
+// Camera v3 (2026-12-07, staging referensi): karakter 50-70% tinggi frame,
+// tiap shot dipecah 2-3 sub-shot dengan cut tiap 3-5 dtk mengikuti ketukan
+// narasi, kamera SELALU bergerak (push-in + drift look + zoom fov di tiap
+// sub-shot). Shot lebar hanya pengecualian: establishing S1A/S7A (plakat
+// harus utuh), S2C, S9C (fajar->gelap), S10B (zoom-out penutup).
+// pctH = charH / (2*dist*tan(fov/2)); charH badan 1.9xscale (qa/char-size.py),
+// bar aksi >=30%, target v3 50-70% (wajah CU 22-40%). NO DOF anywhere
+// (naskah production note: blur/DOF mati — every DOF entry is cInf 0).
 export const FPS = 30;
 export const TOTAL = 2076;
 export type V3 = [number, number, number];
@@ -106,71 +111,137 @@ const pushK = (f: number, f0: number, rate: number, punch = 0, n = 35) => {
 };
 const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
   ({ pos: [look[0] + (pos[0] - look[0]) * k, look[1] + (pos[1] - look[1]) * k, look[2] + (pos[2] - look[2]) * k], look, ...rest });
+/** pull-out (kebalikan pushK): kamera menjauh selama sub-shot */
+const pullK = (f: number, f0: number, rate: number) => pushK(f, f0, -rate, -rate);
+/** look bergerak halus dari l0 ke l1 selama sub-shot (tracking/pan) */
+const drift = (l0: V3, l1: V3, f: number, f0: number, dur: number): V3 => {
+  const u = smooth((f - f0) / dur);
+  return [l0[0] + (l1[0] - l0[0]) * u, l0[1] + (l1[1] - l0[1]) * u, l0[2] + (l1[2] - l0[2]) * u] as V3;
+};
+/** satu sub-shot v3: dolly-in + look drift + zoom fov, semua dari frame f0 */
+const sub = (f0: number, dur: number, pos: V3, l0: V3, l1: V3, v0: number, v1: number, rate: number) =>
+  (f: number) => dolly(pos, drift(l0, l1, f, f0, dur), pushK(f, f0, rate),
+    { fov: v0 + (v1 - v0) * smooth((f - f0) / dur) });
+/** lateral track/orbit: kamera bergerak menyamping (pos lerp) sambil look
+ *  mengikuti subjek — background parallax penuh, metrik Rule 26 naik besar
+ *  (translasi terbaca jauh lebih kuat daripada aksi di tempat). */
+const track = (f0: number, dur: number, p0: V3, p1: V3, l0: V3, l1: V3, v0: number, v1: number) =>
+  (f: number) => {
+    const u = smooth((f - f0) / dur);
+    const pos = [p0[0] + (p1[0] - p0[0]) * u, p0[1] + (p1[1] - p0[1]) * u, p0[2] + (p1[2] - p0[2]) * u] as V3;
+    return { pos, look: drift(l0, l1, f, f0, dur), fov: v0 + (v1 - v0) * u };
+  };
 
 // Set geography (world.ts): jalur pemburu z~9 barat; ladang gandum z -26..-4;
 // petak tabur di (-6, 2); gerabah di (5.5,-1); kandang x 10..20, z -8..2;
 // sawah Yangtze di (-26, 16); desa x 12..30, z -14..4; titik penutup (8, 6).
+// v3: tiap shot = 2-3 sub-shot (a/b/c), cut pada ketukan narasi; pctH desain
+// dihitung charH=1.9xscale / (2*dist*tan(fov/2)). Pengecualian wide yang
+// dipertahankan: S1a + S7a (plakat harus utuh), S2c, S10b (penutup).
 // shot 1: pemburu berjalan -12 -> -8.6 di z 9 (senja, dari barat)
-// FIX framing: kamera lama di (-17,3.4,21) menatap lurus ke pohon (-14,16) —
-// kanopi menutupi pemburu sepenuhnya di awal shot (temuan audit f30). Kamera
-// digeser ke selatan jalur (x -10.2) supaya garis pandang bersih dari pohon.
-const S1a = (f: number) => dolly([-10.2, 3.1, 22.5], [-10.6, 1.25, 9], pushK(f, 0, 0.0016), { fov: 46 });
-const S1b = (f: number) => dolly([-6.9, 1.8, 14.6], [-9.9, 1.25, 9], pushK(f, 114, 0.0014), { fov: 42 });
-// shot 2: padang gandum liar keemasan, es mencair di latar utara
-const S2a = (f: number) => dolly([0, 2.4, 11], [0, 1.7, -14], pushK(f, 229, 0.0016), { fov: 48 });
-const S2b = (f: number) => dolly([-7.5, 1.1, 0.5], [5, 1.5, -17], pushK(f, 336, 0.0018), { fov: 46 });
-// shot 3: perempuan berlutut menabur di petak (-6, 2); b = close-up tangan
-const S3a = (f: number) => dolly([-6, 2.1, 9.8], [-6, 0.9, 2.6], pushK(f, 444, 0.0016), { fov: 44 });
-const S3b = (f: number) => dolly([-3.6, 1.7, 7.6], [-6.0, 0.75, 3.2], pushK(f, 535, 0.0012), { fov: 42 });
-// shot 4: tunas di petak yang sama; perempuan berdiri menyaksikan di (-1.5, 4.5)
-const S4a = (f: number) => dolly([2.5, 3.6, 13.5], [-6, 0.8, 2], pushK(f, 626, 0.0016), { fov: 46 });
-const S4b = (f: number) => dolly([-2.6, 1.6, 8.6], [-4.2, 0.9, 3.0], pushK(f, 743, 0.0018), { fov: 42 });
+// S1a = S1 lama (garis pandang bersih dari pohon (-14,16); plakat utuh).
+// S1b tracking head-on dari timur (pemburu berjalan ke arah kamera, 47-66%H);
+// kamera selatan dilarang: plakat (-12.2, 5.6) segaris di belakang pemburu
+// sehingga terpotong di tepi kiri (f114). S1c CU wajah dari selatan, tegak
+// lurus jalur — plakat 31° di luar sumbu pandang, tidak masuk frame (f190).
+const S1a = (f: number) => dolly([-10.2, 3.1, 22.5], [-10.6, 1.25, 9], pushK(f, 0, 0.003), { fov: 46 });
+const S1b = sub(76, 76, [-3.4, 3.2, 9.2], [-9.85, 1.3, 9.0], [-8.6, 1.3, 9.0], 44, 42, 0.001);
+const S1c = sub(152, 77, [-8.6, 1.75, 11.6], [-8.6, 1.9, 9.0], [-8.6, 1.9, 9.0], 40, 38, 0.002);
+// shot 2: padang gandum liar keemasan, es mencair di latar utara (tanpa karakter)
+// S2a DI DALAM ladang (kepala gandum memenuhi frame, bergoyang); S2b es
+// mencair DARI ATAS ladang — kamera lama (y 1.3, di tengah gandum) hanya
+// melihat batang raksasa (f350); lempeng es NE di (10.5, -26.5).
+// S2c wide pull-back padang + matahari.
+const S2a = sub(229, 81, [0.5, 1.15, -4.5], [1.5, 1.25, -13], [3.0, 1.2, -14], 46, 42, 0.004);
+const S2b = sub(310, 80, [10.5, 2.8, -13.5], [10.5, 1.0, -26.5], [10.5, 1.0, -26.5], 44, 42, 0.003);
+const S2c = (f: number) => dolly([-5.0, 2.4, 8.0], [0, 1.6, -15], pullK(f, 390, 0.003), { fov: 48 });
+// shot 3: perempuan berlutut menabur di petak (-6, 2); sow -> melangkah -> sow
+// S3a medium sow (~62%H); S3b tracking langkah antarbaris; S3c CU tangan +
+// biji jatuh dari SISI TIMUR, profil — kamera selatan lama menatap dada:
+// kepala terpotong atas, tangan tersembunyi di balik badan (f596). Look
+// mengikuti drift penabur (worldX: z 3.4 -> ~1.0).
+const S3a = sub(444, 69, [-6.0, 1.7, 6.8], [-6.0, 0.8, 3.0], [-6.0, 0.8, 3.0], 44, 42, 0.003);
+const S3b = sub(513, 53, [-5.2, 1.7, 6.6], [-6.2, 0.8, 3.2], [-6.2, 0.8, 2.5], 44, 42, 0.003);
+const S3c = sub(566, 60, [-2.8, 1.4, 1.6], [-6.5, 0.95, 1.9], [-6.5, 0.95, 0.8], 40, 38, 0.002);
+// shot 4: tunas di petak yang sama; perempuan menyaksikan, matahari berputar
+// S4a medium takjub (~63%H); S4b tracking berjalan mendekat ke tunas;
+// S4c medium merayakan + matahari berputar di langit.
+const S4a = sub(626, 94, [-1.8, 1.8, 8.6], [-3.4, 1.35, 3.8], [-3.4, 1.35, 3.8], 42, 40, 0.003);
+const S4b = sub(720, 80, [-2.6, 1.7, 7.6], [-4.0, 1.0, 3.2], [-4.5, 0.9, 2.7], 42, 40, 0.003);
+const S4c = sub(800, 61, [-2.4, 1.9, 7.4], [-4.5, 1.3, 2.7], [-4.5, 1.3, 2.7], 44, 42, 0.004);
 // shot 5: panen di tepi ladang (z -5..-6), gerabah di (5.5,-1)
-// FIX framing: kamera lama terlalu rapat — kedua pemotong (-3,-5) & (2.5,-6.2)
-// di luar/kepotong tepi frame (temuan audit f750). Ditarik mundur + fov 50
-// supaya keduanya utuh; perempuan (5,-0.4) tetap di luar frame (masuk di S5b).
-const S5a = (f: number) => dolly([-0.25, 2.7, 11.5], [-0.25, 1.0, -5.8], pushK(f, 861, 0.0010), { fov: 50 });
-const S5b = (f: number) => dolly([8.2, 2.0, 3.6], [1.6, 1.0, -5.6], pushK(f, 961, 0.0018), { fov: 44 });
-// shot 6: ternak masuk kandang dari barat (x 4 -> 15, z -3)
-const S6a = (f: number) => dolly([6.5, 2.7, 7.5], [12, 0.8, -3], pushK(f, 1061, 0.0016), { fov: 46 });
-const S6b = (f: number) => dolly([12.5, 2.3, 7.0], [10.5, 0.85, -5], pushK(f, 1159, 0.0018), { fov: 44 });
+// S5a/S5b ORBIT lateral mengelilingi pemotong (parallax latar penuh —
+// mencangkul di tempat hampir tak terbaca metrik Rule 26, step-diff S5 cuma
+// 2.83; kamera lama juga menembak tepat segaris batang gandum ke wajah (f968).
+// S5c medium perempuan menuang ke gerabah (pour ke-3, t 4.7).
+const S5a = track(861, 74, [-4.6, 2.8, 0.6], [-1.4, 2.8, 0.6], [-3.0, 1.0, -5.0], [-3.0, 1.0, -5.0], 42, 40);
+const S5b = track(935, 65, [1.0, 2.8, -0.6], [4.0, 2.8, -0.6], [2.5, 1.0, -6.2], [2.5, 1.0, -6.2], 42, 40);
+const S5c = sub(1000, 61, [6.8, 1.7, 3.6], [5.0, 0.95, -0.6], [5.0, 0.95, -0.6], 42, 40, 0.003);
+// shot 6: ternak masuk kandang dari barat (x 4 -> 15, z -3); penggembala
+// berjalan 8 m (t 1.1-5.8) lalu memanggil lagi (t 5.9)
+// S6a/S6b tracking medium DARI UTARA jalur (kamera selatan lama menembak
+// menembus kandang: domba menutup lensa, penggembala keluar tepi kiri —
+// f1098/f1172 tanpa penggembala; look lama juga mendahului langkahnya).
+// Gandum di x>8 hanya z<=-16, jadi sisi utara bersih; pohon (8,-14) dihindari
+// dengan kamera S6a di x 4.5. S6c dipertahankan (f1233 lolos). S6a: look
+// mengikuti LANGKAH NYATA penggembala (diam f1061-1094, jalan f1094-1135) —
+// drift() linier lama mendahului langkah 0.9 unit, penggembala keluar tepi
+// kanan (f1098); kamera dinaikkan ke 2.8 (gandum depan menutup frame).
+const S6a = (f: number) => {
+  const u = clamp01((f - 1094) / 41);
+  const hx = 5.6 + 2.33 * u, hz = -9.4 + (hx - 5.6) * 0.25;
+  // v3-fix3 (perintah Bos): kamera barat-utara + naik (3.0, 3.4, -15.0) —
+  // kamera lama (4.5, 2.8, -14) menatap lewat gandum depan + kambing dekat
+  // di sudut bawah. Hewan menghadap utara saat digiring, jadi kamera utara
+  // = muka hewan; sightline kini di atas kepala gandum (<=1.65).
+  return dolly([3.0, 3.4, -15.0], [hx, 1.1, hz], pushK(f, 1061, 0.003), { fov: 40 });
+};
+const S6b = sub(1135, 75, [10.0, 2.3, -13.5], [7.9, 1.1, -8.8], [12.1, 1.1, -7.8], 44, 42, 0.003);
+const S6c = sub(1210, 47, [13.6, 1.8, -2.4], [13.5, 1.15, -7.3], [13.5, 1.15, -7.3], 42, 40, 0.003);
 // shot 7: sawah Yangtze (-26, 16), petani membungkuk menanam.
-// FIX framing: plakat di (-27.3, 2.0, 16.8) + petani di (-24.6, 16.5) harus
-// SELALU utuh dalam frame (plakat tak boleh kepotong tepi kiri, kepala petani
-// tak boleh kepotong tepi kanan — temuan gate stills shot07, kini f1257-f1447).
-// Kedua kamera ditarik mundur + look digeser ke titik tengah plakat-petani
-// (x ~ -25.9), push-in diperlambat supaya margin tepi terjaga sampai akhir shot.
-const S7a = (f: number) => dolly([-25.9, 2.5, 31.1], [-25.9, 1.15, 16.6], pushK(f, 1257, 0.0008), { fov: 46 });
-const S7b = (f: number) => dolly([-19.9, 1.8, 27.5], [-26.0, 1.05, 16.6], pushK(f, 1352, 0.0010), { fov: 48 });
-// shot 8: desa membesar — wide ke gubuk + lumbung (22,-6), lalu lebih rapat
-// FIX framing: perempuan di (15,7) kepotong tepi kiri pada kamera lama
-// (temuan audit f1290). Kamera + look digeser ke barat supaya dia utuh
-// di dalam frame dan pemotong yang berjalan masuk frame dengan margin.
-const S8a = (f: number) => dolly([12.2, 4.4, 19.8], [17.4, 1.5, -4], pushK(f, 1448, 0.0015), { fov: 48 });
-const S8b = (f: number) => dolly([24.5, 2.8, 6.5], [21, 1.5, -3], pushK(f, 1577, 0.0018), { fov: 44 });
-// shot 9: petani membungkuk di ladang (-2,-10), bayangan memanjang
-const S9a = (f: number) => dolly([-2, 2.1, 0.5], [-2, 1.0, -5.8], pushK(f, 1707, 0.0016), { fov: 46 });
-const S9b = (f: number) => dolly([3.4, 1.5, 0.5], [-2, 0.9, -5.8], pushK(f, 1813, 0.0018), { fov: 42 });
+// S7a establishing (plakat + petani utuh — gate stills shot07 dipertahankan;
+// dist lama 9.5/fov 46 hanya selebar 4.5 unit: plakat terpotong kiri, petani
+// terpotong kanan di f1293 → mundur ke dist ~12, fov 50, lebar 6.3 unit).
+// S7b medium menanam (~64%H); S7c CU tangan di lumpur dari TENGGARA —
+// petani mundur 0.7 ke selatan (t 2.7-4.1), posisi S7c (-24.4, 17.2);
+// kamera barat lama menatap plakat, petani terlempar ke tepi kiri (f1424).
+const S7a = (f: number) => dolly([-25.9, 2.4, 28.5], [-25.9, 1.25, 16.6], pushK(f, 1257, 0.002), { fov: 50 });
+const S7b = sub(1330, 70, [-23.9, 1.8, 21.4], [-24.6, 1.05, 16.5], [-24.3, 1.05, 16.5], 44, 42, 0.003);
+const S7c = sub(1400, 48, [-22.5, 1.3, 20.5], [-24.4, 0.6, 17.2], [-24.4, 0.6, 17.2], 40, 38, 0.002);
+// shot 8: desa membesar — tiap sub-shot fokus ke kelompok karakter lain
+// (pengangkut -> lumbung -> anak + perempuan); tidak ada wide desa lagi.
+// S8a medium pengangkut (~56%H); S8b medium lumbung DARI UTARA (karung di
+// (20.4-21.25, -3.1) tepat di depan pekerja dari selatan — kamera dinaikkan
+// pun tak menolong, f1585; dari utara pekerja di depan, karung + lumbung
+// (22,-5) di belakangnya); S8c medium anak + perempuan.
+const S8a = sub(1448, 92, [13.4, 1.9, 4.8], [13.6, 1.1, 0.4], [14.6, 1.1, 0.0], 44, 42, 0.003);
+const S8b = sub(1540, 90, [21.4, 2.0, -8.0], [21.5, 1.1, -3.4], [21.5, 1.1, -3.4], 42, 40, 0.003);
+const S8c = sub(1630, 77, [15.6, 1.8, 10.8], [16.0, 1.05, 6.0], [16.0, 1.05, 6.0], 44, 42, 0.003);
+// shot 9: petani membungkuk di ladang (-2,-10), bayangan memanjang, fajar->gelap
+// S9a/S9b ORBIT lateral (mencangkul di tempat: step-diff S9 cuma 4.07).
+// S9c medium PROFIL dari timur (~63%H, petani merosot terbaca) — kamera lama
+// dist 9.3/fov 46 hanya 24%H, slump tak terbaca (f1892); fajar->gelap tetap
+// terbaca dari cahaya, bukan dari framing lebar.
+const S9a = track(1707, 83, [-3.8, 1.8, -0.8], [-0.2, 1.8, -0.8], [-2.0, 1.0, -5.8], [-2.0, 1.0, -5.8], 42, 40);
+const S9b = track(1790, 75, [-1.8, 1.6, -1.6], [0.0, 1.6, -1.6], [-2.0, 1.0, -5.6], [-2.0, 1.0, -5.6], 40, 38);
+const S9c = sub(1865, 54, [3.2, 2.6, -5.8], [-2.0, 1.15, -5.8], [-2.0, 1.15, -5.8], 42, 42, 0.001);
 // shot 10: close-up tangan menggenggam biji di (8, 6) -> GLIDE zoom out ke desa + ladang
-// FIX framing: S10a lama terlalu rapat — kepala perempuan kepotong tepi atas
-// (temuan audit f1650); ditarik mundur (z 8.8 -> 11.4) supaya kepala utuh +
-// ikat gandum tetap dominan. S10b: look digeser ke timur (12 -> 14) supaya
-// anak (14,8) & warga (18,2.5) tidak kepotong tepi kanan di wide penutup
-// (temuan audit f1770); plakat PETANI PERTAMA tetap utuh terbaca.
-const S10a = (f: number) => dolly([9.5, 1.7, 11.4], [8, 1.25, 6], 1, { fov: 38 });
+// S10a CU wajah + tangan (~76%H, kepala utuh di atas pita caption);
+// S10b glide zoom-out penutup (plakat PETANI PERTAMA tetap utuh terbaca).
+const S10a = sub(1919, 66, [9.2, 1.75, 10.8], [8.0, 1.5, 6.0], [8.0, 1.5, 6.0], 40, 38, 0.003);
 const S10b = (f: number) => dolly([1, 6.5, 27], [14, 1.6, -2], 1, { fov: 48 });
 
 const CAMS: Record<number, Key[]> = {
-  1: [{ f: 0, s: S1a }, { f: 114, cut: true, s: S1b }],
-  2: [{ f: 229, s: S2a }, { f: 336, cut: true, s: S2b }],
-  3: [{ f: 444, s: S3a }, { f: 535, cut: true, s: S3b }],
-  4: [{ f: 626, s: S4a }, { f: 743, cut: true, s: S4b }],
-  5: [{ f: 861, s: S5a }, { f: 961, cut: true, s: S5b }],
-  6: [{ f: 1061, s: S6a }, { f: 1159, cut: true, s: S6b }],
-  7: [{ f: 1257, s: S7a }, { f: 1352, cut: true, s: S7b }],
-  8: [{ f: 1448, s: S8a }, { f: 1577, cut: true, s: S8b }],
-  9: [{ f: 1707, s: S9a }, { f: 1813, cut: true, s: S9b }],
-  10: [{ f: 1919, s: S10a }, { f: 1954, dur: 115, s: S10b }],
+  1: [{ f: 0, s: S1a }, { f: 76, cut: true, s: S1b }, { f: 152, cut: true, s: S1c }],
+  2: [{ f: 229, s: S2a }, { f: 310, cut: true, s: S2b }, { f: 390, cut: true, s: S2c }],
+  3: [{ f: 444, s: S3a }, { f: 513, cut: true, s: S3b }, { f: 566, cut: true, s: S3c }],
+  4: [{ f: 626, s: S4a }, { f: 720, cut: true, s: S4b }, { f: 800, cut: true, s: S4c }],
+  5: [{ f: 861, s: S5a }, { f: 935, cut: true, s: S5b }, { f: 1000, cut: true, s: S5c }],
+  6: [{ f: 1061, s: S6a }, { f: 1135, cut: true, s: S6b }, { f: 1210, cut: true, s: S6c }],
+  7: [{ f: 1257, s: S7a }, { f: 1330, cut: true, s: S7b }, { f: 1400, cut: true, s: S7c }],
+  8: [{ f: 1448, s: S8a }, { f: 1540, cut: true, s: S8b }, { f: 1630, cut: true, s: S8c }],
+  9: [{ f: 1707, s: S9a }, { f: 1790, cut: true, s: S9b }, { f: 1865, cut: true, s: S9c }],
+  10: [{ f: 1919, s: S10a }, { f: 1985, dur: 91, s: S10b }],
 };
 export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
 
